@@ -9,7 +9,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   w.createImageBitmap=async()=>{throw 1};let u=0;w.URL.createObjectURL=()=>'blob:'+(++u);w.URL.revokeObjectURL=()=>{};
   w.WA_BUILD={code:3,name:'1.0.3'};w.open=u=>{w.__opened=u};w.fetch=async u=>/api\.github/.test(u)?{ok:true,json:async()=>({tag_name:'v1.0.5',body:'Neu',assets:[{name:'Werkstatt-Akte.apk',browser_download_url:'https://github.com/x/Werkstatt-Akte.apk'}]})}:{blob:async()=>new Blob(['jpeg-daten'],{type:'image/jpeg'})};
   const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
-    TextRecognition:{processImage:async()=>({text:ocrNext,blocks:[]})},
+    TextRecognition:{processImage:async()=>typeof ocrNext==='object'?ocrNext:({text:ocrNext,blocks:[]})},
     Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}}};
   w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
 const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
@@ -82,5 +82,17 @@ w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-XY 9';click('[da
 ok(d.querySelector('#af').elements.spec.value==='185/55 R15 86H XL HIFLY ALL-turi 221','Auftrag: Aufkleber füllt Reifenfeld');click('[data-act=asave]');await wait(200);
 ok((await docs('vehicles')).find(x=>x.id==='BORXY9')?.data.tires?.ean==='8935355571283','Auftrag: Reifendaten an neuer Akte');
 ok(w.__ocrFiles>5,'Texterkennung liest über Cache-Datei');
+// Auftrag mit Positionen (echte Reihenfolge der Handy-Erkennung ist durcheinander)
+{const Z=[['Arbeit:',780,555,880,585],['Kennzeichen:',168,375,425,405],['Name:',168,420,290,452],['Telefon:',168,468,320,500],['Termin',388,312,518,345],['11 00',185,305,330,350],
+ ['BOR-TW 211',530,378,890,425],['te Welscher',540,425,860,470],['0157-39398882',530,478,955,522],['Reifen:',165,540,270,570],['X Neu',155,600,240,650],['Menge',383,620,450,645],['4',538,590,575,655],
+ ['Auf- Abziehen',778,630,922,652],['Ja',833,658,855,680],['Menge',1060,662,1125,686],['Nein',1250,667,1290,690],['Lager',198,672,257,697],['bestellt/ reserviert',198,730,375,754],['welche?',160,815,242,837],
+ ['185/55 R15',165,865,450,910],['Hifly AS',160,925,410,985],['Eingelagert',192,1068,307,1092],['Lagerort',421,1070,505,1094],['im Auto',190,1125,268,1149],['lose',190,1183,231,1205],['Reifenreparatur',188,1240,347,1263],['wo?',462,1240,502,1263],
+ ['Label / Bemerkung',148,1300,433,1330],['- alte Reifen entsorgen',152,1355,655,1420],['getty 9878',152,1440,425,1510],['Kilometerstand',779,1900,1005,1935],['131737',1020,1885,1210,1935],['Monteur',780,1978,903,2010]];
+ const sh=[...Z].sort((a,b)=>(a[0].length*7)%5-(b[0].length*3)%5);ocrNext={text:sh.map(z=>z[0]).join('\n'),blocks:sh.map(z=>({text:z[0],lines:[{text:z[0],boundingBox:{left:z[1],top:z[2],right:z[3],bottom:z[4]}}]}))};}
+w.location.hash='start';await wait(30);click('[data-act=auftraggal]');await wait(150);{const E=d.querySelector('#af').elements;
+ok(E.plate.value==='BOR-TW 211','Geo: Kennzeichen');ok(E.name.value==='te Welscher','Geo: Name');ok(E.phone.value==='0157-39398882','Geo: Telefon');ok(E.time.value==='11:00','Geo: Uhrzeit');
+ok(E.qty.value==='4','Geo: Menge');ok(E.art.value==='Neu','Geo: Neu angekreuzt');ok(E.spec.value==='185/55 R15 Hifly AS','Geo: Reifen');ok(E.km.value==='131737','Geo: km');
+ok(E.note.value==='alte Reifen entsorgen\ngetty 9878','Geo: Bemerkung ohne fremde Felder');ok(!!d.querySelector('#af details pre'),'Erkannter Text einsehbar');click('[data-act=close]');await wait(30)}
+
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

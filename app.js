@@ -85,10 +85,10 @@ async function blobB64(b){const u=new Uint8Array(await b.arrayBuffer());let s=''
 /* Das Foto wird kurz als Datei im App-Cache abgelegt (klappt für Kamera und Galerie gleich), gelesen und sofort wieder gelöscht. */
 async function ocrFile(shot){const FS=plug('Filesystem');if(!FS||!shot?.blob)throw new Error('kein Dateizugriff');const p='ocr-'+Date.now()+'.jpg';
   await FS.writeFile({path:p,data:await blobB64(shot.blob),directory:'CACHE'});const r=await FS.getUri({path:p,directory:'CACHE'});return {path:r.uri,clean:()=>FS.deleteFile({path:p,directory:'CACHE'}).catch(()=>{})}}
-async function ocrText(shot){S.ocrErr='';const TR=plug('TextRecognition');if(!TR){S.ocrErr='Texterkennungs-Baustein nicht geladen';return null}
+async function ocrText(shot){S.ocrErr='';S.ocrRes=null;const TR=plug('TextRecognition');if(!TR){S.ocrErr='Texterkennungs-Baustein nicht geladen';return null}
   const paths=[];let f=null;try{f=await ocrFile(shot);paths.push(f.path)}catch(e){S.ocrErr=e?.message||String(e)}if(shot?.uri&&!paths.includes(shot.uri))paths.push(shot.uri);
   if(!paths.length){S.ocrErr=S.ocrErr||'kein Bild';return null}
-  try{for(const p of paths){try{const r=await TR.processImage({path:p});return r?.text||''}catch(e){console.warn(e);S.ocrErr=e?.message||String(e)}}return null}finally{f?.clean()}}
+  try{for(const p of paths){try{const r=await TR.processImage({path:p});S.ocrRes=r;return r?.text||''}catch(e){console.warn(e);S.ocrErr=e?.message||String(e)}}return null}finally{f?.clean()}}
 const ocrNA=()=>'Texterkennung hat nicht geklappt'+(S.ocrErr?' (Fehler: '+esc(S.ocrErr)+')':'')
 async function saveFile(name,blob){if(plug('Filesystem')){const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
     const w=await plug('Filesystem').writeFile({path:name,data,directory:'CACHE'});if(plug('Share'))await plug('Share').share({title:name,url:w.uri,dialogTitle:'Backup speichern (z. B. Google Drive oder Dateien)'});return}
@@ -470,6 +470,33 @@ function parseAuftrag(text){const raw=String(text||'');const ln=raw.split(/\n+/)
   i=at(/bemerkung/i);if(i>=0){const out=[];for(const l of ln.slice(i+1,i+6)){if(FLAB.test(l))break;out.push(l.replace(/^[-–•]\s*/,''))}if(out.length)o.note=out.join('\n')}
   if(/entsorg/i.test(o.note||''))o.arb.entsorg=true;
   return o}
+/* Formular-Auswertung über die Position der Textzeilen (Wert steht rechts neben bzw. unter dem gedruckten Feldnamen) */
+function ocrGeo(res){const L=[];for(const b of res?.blocks||[])for(const l of b.lines||[]){const r=l.boundingBox;if(r&&String(l.text||'').trim())L.push({t:String(l.text).trim(),x:r.left,y:r.top,r:r.right,b:r.bottom,h:Math.max(1,r.bottom-r.top)})}
+  if(!L.length)return null;L.sort((a,b)=>(a.y+a.b)-(b.y+b.b));const rows=[];
+  for(const l of L){const c=(l.y+l.b)/2;const row=rows.slice(-4).find(r=>Math.abs(r.c-c)<Math.min(r.h,l.h)*0.55);if(row){row.items.push(l);row.h=Math.max(row.h,l.h)}else rows.push({c,h:l.h,items:[l]})}
+  rows.forEach(r=>r.items.sort((a,b)=>a.x-b.x));const W=Math.max(...L.map(l=>l.r));const ar=L.find(l=>/^arbeit\b/i.test(l.t));
+  return {L,rows,W,mid:ar?ar.x-W*0.02:W*0.5,text:rows.map(r=>r.items.map(i=>i.t).join('  ')).join('\n')}}
+function geoRight(G,re,leftOnly){for(const row of G.rows){const i=row.items.findIndex(it=>re.test(it.t)&&(!leftOnly||it.x<G.mid));if(i<0)continue;const it=row.items[i];
+    const rest=it.t.slice(it.t.search(re)).replace(re,'').replace(/^[\s:.\-–]+/,'');const nx=row.items.slice(i+1).filter(x=>!leftOnly||x.x<G.mid).map(x=>x.t);return [rest,...nx].filter(Boolean).join(' ').trim()}return null}
+const geoFind=(G,re,leftOnly)=>G.L.find(l=>re.test(l.t)&&(!leftOnly||l.x<G.mid));
+function parseAuftragGeo(res){const G=ocrGeo(res);if(!G)return null;const o=parseAuftrag(G.text);o._raw=G.text;let v;
+  if((v=geoRight(G,/kennzeichen/i))!=null&&v){const p=pickPlate(v)||v.toUpperCase().replace(/[^A-ZÄÖÜ0-9\- ]/g,'').trim();if(p.length>=4)o.plate=p}
+  if((v=geoRight(G,/^name\b/i))&&!FLAB.test(v))o.name=v.replace(/^[:\s]+/,'');
+  if((v=geoRight(G,/telefon/i))){const d=v.replace(/[^\d+\-\/ ]/g,'').trim();if(d.replace(/\D/g,'').length>=6)o.phone=d}
+  if((v=geoRight(G,/kilometer\w*/i))){const d=v.replace(/[\s.,]/g,'').match(/\d{3,7}/);if(d)o.km=Number(d[0])}
+  if((v=geoRight(G,/monteur/i))&&!FLAB.test(v))o.monteur=v;
+  const tl=geoFind(G,/termin/i);if(tl){const row=G.rows.find(r=>r.items.includes(tl));const left=row.items.filter(x=>x.r<=tl.x+5).map(x=>x.t).join(' ');const t=nTime(left)||(/\d/.test(tl.t)?nTime(tl.t.replace(/termin/i,'')):'');if(t)o.time=t}
+  if((v=geoRight(G,/^menge\b/i,true))){const d=v.match(/^\D{0,2}([1-9]|1\d)(?!\d)/);if(d)o.qty=Number(d[1])}
+  for(const [re,val] of [[/neu\b/i,'Neu'],[/^[^a-z]*lager\b/i,'Lager'],[/bestellt/i,'bestellt/reserviert']]){const it=geoFind(G,re,true);if(!it)continue;const row=G.rows.find(r=>r.items.includes(it));
+    const mark=/^\s*[xX×✗✘]\s*\S/.test(it.t)||row.items.some(x=>x!==it&&x.r<=it.x+8&&it.x-x.r<it.h*2&&/^[xX×✗✘]$/.test(x.t));if(mark){o.art=val;break}}
+  const we=geoFind(G,/welche/i,true),ein=geoFind(G,/eingelagert/i,true);
+  if(we){const sp=G.L.filter(l=>l.x<G.mid&&l.y>we.y+we.h*0.6&&(!ein||l.b<ein.y+ein.h*0.3)&&!FLAB.test(l.t)).sort((a,b)=>a.y-b.y).map(l=>l.t);
+    if(sp.length){let s=sp.join(' ');const m=s.match(SIZE_RE);if(m)s=s.replace(m[0],`${m[1]}/${m[2]} R${m[3]}${m[4]?' '+m[4].replace(/\s/g,'').toUpperCase():''}`);o.spec=s.trim()}}
+  const bm=geoFind(G,/bemerkung/i,true);
+  if(bm){const nt=G.L.filter(l=>l.x<G.mid&&l.y>bm.y+bm.h*0.6&&!FLAB.test(l.t)).sort((a,b)=>a.y-b.y).map(l=>l.t.replace(/^[-–•]\s*/,''));o.note=nt.slice(0,6).join('\n')}
+  o.arb=o.arb||{};if(/entsorg/i.test(o.note||''))o.arb.entsorg=true;
+  return o}
+
 async function readAuftrag(shot){
   if(S.sample&&S.imgOK){const r=await askJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Werkstatt-Arbeitsauftrag (Reifenservice). Lies ihn genau aus. Antworte ausschließlich mit JSON:
 {"uhrzeit": "HH:MM" oder null (Termin oben links, "11⁰⁰" = "11:00"), "kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"), "name": string oder null, "telefon": string oder null,
@@ -479,10 +506,10 @@ async function readAuftrag(shot){
 "druck_va": Zahl oder null, "druck_ha": Zahl oder null, "km": Zahl oder null, "bemerkung": string oder null (Zeilen mit \\n trennen), "monteur": string oder null}
 Leere Felder sind null. Handschrift genau abschreiben, nichts raten oder erfinden.`,{images:[shot.blob]});
     const s=x=>x==null?'':String(x).trim();return {src:'KI',o:{time:nTime(r.uhrzeit),plate:s(r.kennzeichen).toUpperCase(),name:s(r.name),phone:s(r.telefon),art:RART.includes(r.reifen_art)?r.reifen_art:'',qty:r.reifen_menge??'',spec:s(r.reifen),raeder:RORT.includes(r.raeder)?r.raeder:'',lagerort:s(r.lagerort),arb:Object.fromEntries(ARB.map(([k])=>[k,!!r.arbeiten?.[k]])),druckVA:r.druck_va??'',druckHA:r.druck_ha??'',km:r.km??'',note:s(r.bemerkung),monteur:s(r.monteur)}}}
-  const t=await ocrText(shot);if(t==null)return {src:'none',o:{}};return {src:'Texterkennung',o:parseAuftrag(t)}}
+  const t=await ocrText(shot);if(t==null)return {src:'none',o:{}};const g=parseAuftragGeo(S.ocrRes);if(g)return {src:'Texterkennung',o:g};const o=parseAuftrag(t);o._raw=t;return {src:'Texterkennung',o}}
 async function auftragScan(src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   modal('Arbeitsauftrag',`<div class="row"><span class="spin"></span>Auftrag wird gelesen …</div>`);let o={},info='';
-  try{const r=await readAuftrag(shot);o=r.o;const cnt=['time','plate','name','phone','art','qty','spec','raeder','km','note'].filter(k=>o[k]!=null&&o[k]!=='').length+ARB.filter(([k])=>o.arb?.[k]).length;
+  try{const r=await readAuftrag(shot);o=r.o;delete o._rawCount;const cnt=['time','plate','name','phone','art','qty','spec','raeder','km','note'].filter(k=>o[k]!=null&&o[k]!=='').length+ARB.filter(([k])=>o.arb?.[k]).length;
     info=r.src==='none'?ocrNA()+' – bitte die Felder ausfüllen.':!cnt?'Auf dem Foto wurde nichts erkannt. Zettel gerade, scharf und formatfüllend fotografieren – oder die Felder selbst ausfüllen.'
       :`${cnt} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Handschrift und Kreuzchen erkennt die Texterkennung ohne KI nur teilweise.'}`}
   catch(e){info=esc(e.message)+' – bitte die Felder selbst ausfüllen.'}
@@ -504,6 +531,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <h3>Arbeit</h3><div class="chks">${ARB.map(([k,l])=>`<label class="row${!xid&&o.arb?.[k]?' ai':''}"><input type="checkbox" name="arb" value="${k}"${o.arb?.[k]?' checked':''}> ${l}</label>`).join('')}</div>
   <div class="fgrid">${inp('druckVA','Reifendruck VA (bar)','text',' inputmode="decimal"')}${inp('druckHA','Reifendruck HA (bar)','text',' inputmode="decimal"')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}${inp('monteur','Monteur')}</div>
   <label class="f">Bemerkung<textarea name="note"${mk('note')} placeholder="z. B. alte Reifen entsorgen">${esc(o.note||'')}</textarea></label>
+  ${o._raw?`<details class="small"><summary class="mute">Erkannter Text anzeigen</summary><pre style="white-space:pre-wrap;font-size:12px;background:#0c0e0f;padding:8px;border-radius:6px;user-select:text">${esc(o._raw)}</pre></details>`:''}
   ${blob?`<div class="row"><button type="button" class="btn sm" data-act="akeep">${ic('cam')}Foto speichern</button><span class="mute small">Sonst wird das Foto vom Zettel nur zum Auslesen benutzt.</span></div>`:''}
   <div class="row"><button type="button" class="btn pri" data-act="asave">${xid?'Speichern':'Auftrag übernehmen'}</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
 function auftragText(o){const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];
