@@ -1,0 +1,16 @@
+{
+  "name": "werkstatt-akte",
+  "version": "1.0.0",
+  "description": "Werkstatt-Akte – digitales Fahrzeuggedächtnis für die Kfz-Werkstatt (alle Daten lokal auf dem Gerät)",
+  "private": true,
+  "scripts": { "www": "node make_www.mjs", "test": "node tests/app.test.cjs" },
+  "dependencies": {
+    "@capacitor-mlkit/text-recognition": "8.2.2",
+    "@capacitor/android": "8.3.8",
+    "@capacitor/camera": "8.2.7",
+    "@capacitor/cli": "8.3.8",
+    "@capacitor/core": "8.3.8",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3"
+  }
+}

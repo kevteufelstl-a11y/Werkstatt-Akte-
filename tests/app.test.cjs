@@ -1,0 +1,53 @@
+// Oberflächentest (jsdom, nachgebauter Gerätespeicher und Kamera). Aufruf: node tests/app.test.cjs
+const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');const FIDB=require('fake-indexeddb');
+const root=path.join(__dirname,'..');
+const html=fs.readFileSync(root+'/index.html','utf8').replace(/<script src="[^"]+"><\/script>/g,'');
+const app=fs.readFileSync(root+'/app.js','utf8');const jszip=fs.readFileSync(root+'/vendor/jszip.min.js','utf8');
+let ocrNext='';const shared=[];
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',beforeParse(w){
+  w.setImmediate=(f,...a)=>setTimeout(()=>f(...a),0);w.indexedDB=FIDB.indexedDB;w.IDBKeyRange=FIDB.IDBKeyRange;w.requestAnimationFrame=f=>setTimeout(f,0);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
+  w.createImageBitmap=async()=>{throw 1};let u=0;w.URL.createObjectURL=()=>'blob:'+(++u);w.URL.revokeObjectURL=()=>{};
+  w.WA_BUILD={code:3,name:'1.0.3'};w.open=u=>{w.__opened=u};w.fetch=async u=>/api\.github/.test(u)?{ok:true,json:async()=>({tag_name:'v1.0.5',body:'Neu',assets:[{name:'Werkstatt-Akte.apk',browser_download_url:'https://github.com/x/Werkstatt-Akte.apk'}]})}:{blob:async()=>new Blob(['jpeg-daten'],{type:'image/jpeg'})};
+  const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
+    TextRecognition:{processImage:async()=>({text:ocrNext,blocks:[]})},
+    Filesystem:{writeFile:async o=>{w.__zip=o.data;return {uri:'file:///cache/'+o.path}}},Share:{share:async o=>{shared.push(o)}}};
+  w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
+const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+for(const code of [jszip,app]){const s=d.createElement('script');s.textContent=code;d.body.append(s)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let fail=0;const ok=(c,m)=>{console.log((c?'OK      ':'FEHLER  ')+m);if(!c)fail++};
+const click=sel=>{const el=d.querySelector(sel);if(!el)throw new Error('fehlt: '+sel);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const docs=async col=>{const db=await new Promise(r=>{const q=w.indexedDB.open('werkstatt-akte',1);q.onsuccess=()=>r(q.result)});return new Promise(r=>{const q=db.transaction('docs').objectStore('docs').getAll();q.onsuccess=()=>r(q.result.filter(x=>x.col===col))})};
+(async()=>{await wait(150);
+ok(/Update verfügbar/.test(d.querySelector('#mt').textContent)&&/v1\.0\.5/.test(d.querySelector('#mb').textContent),'Update-Abfrage beim Start');click('[data-act=doupdate]');await wait(10);ok(/Werkstatt-Akte\.apk$/.test(w.__opened||''),'Update-Download gestartet');click('[data-act=close]');await wait(10);
+ok(!!d.querySelector('#view h1'),'Start');ok((await docs('checklists')).length===4,'Standard-Checklisten beim ersten Start');
+for(const r of ['aufnehmen','fahrzeuge','historie','schwachstellen','technik','checklisten','arbeit','wartung','suche','einstellungen']){w.location.hash=r;await wait(25);ok(!!d.querySelector('#view h1'),'Ansicht '+r)}
+// Fahrzeugschein per Kamera + Texterkennung
+ocrNext=`ZULASSUNGSBESCHEINIGUNG TEIL I\nA BOR-AB 123\nB 14.03.2015\n2.1 0005\n2.2 BLH000123\nD.1 BMW\nD.2 3B\nD.3 320D\nE WBA8E31070K123456\nP.1 1995\nP.2/P.4 140 / 4000\nP.3 DIESEL\n15.1 225/45 R17 91W\nI 02.11.2020`;
+w.location.hash='aufnehmen';await wait(25);click('[data-act=capschein]');await wait(120);
+ok(d.querySelector('#plIn').value==='BOR-AB 123','Kennzeichen aus Fahrzeugschein');click('[data-act=newveh]');await wait(20);
+const f=d.querySelector('#vf');const val=k=>f.elements[k].value;
+ok(val('hsn')==='0005'&&val('tsn')==='BLH','HSN/TSN erkannt');ok(val('make')==='BMW'&&val('model')==='320D','Hersteller/Modell');ok(val('vin')==='WBA8E31070K123456','FIN');ok(val('ez')==='2015-03-14'&&val('year')==='2015','Erstzulassung/Baujahr');
+ok(val('power')==='140'&&val('displacement')==='1995'&&val('fuel')==='Diesel'&&val('tire')==='225/45 R17 91W','Leistung/Hubraum/Kraftstoff/Reifen');ok(/2,0 l Diesel 140 kW \(190 PS\)/.test(val('engine')),'Motorisierung abgeleitet: '+val('engine'));
+f.elements.series.value='F30';f.elements.engineCode.value='B47D20A';f.elements.cname.value='Max Muster';f.elements.km.value='150000';
+click('[data-act=vehsave]');await wait(120);ok(w.location.hash==='#akte-BORAB123','Akte angelegt');ok((await docs('vehicles')).length===1,'Fahrzeug lokal gespeichert');
+// Bemerkung mit Foto
+click('[data-act=notenew]');await wait(20);d.querySelector('#nText').value='Sommerreifen im Kofferraum, in Tüten';click('[data-act=ncam]');await wait(60);click('[data-act=notesave]');await wait(120);
+const nt=await docs('notes');ok(nt.length===1&&nt[0].data.photos.length===1,'Bemerkung mit Foto gespeichert');ok(/Kofferraum/.test(d.querySelector('#view').textContent),'Bemerkung in der Akte sichtbar');
+// Messung per Foto
+click('[data-act=meas]');await wait(20);ocrNext='DRUCK 2.4 BAR';click('[data-act=mcam][data-k=druck_VL]');await wait(80);ok(d.querySelector('#mf').elements.druck_VL.value==='2,4','Reifendruck per Foto');
+ocrNext='5,5';click('[data-act=mcam][data-k=profil_VL]');await wait(80);ok(d.querySelector('#mf').elements.profil_VL.value==='5,5','Profiltiefe per Foto');
+ocrNext='ODO 151.230 km TRIP 312.4';click('[data-act=mcam][data-k=km]');await wait(80);ok(d.querySelector('#mf').elements.km.value==='151230','Kilometerstand per Foto');
+d.querySelector('#mf').elements.profil_HR.value='1,2';click('[data-act=meassave]');await wait(150);
+const ms=(await docs('visits')).find(x=>x.data.type==='messung');ok(ms&&ms.data.measures.druck.VL===2.4&&ms.data.photos.length===3,'Messung + 3 Fotos gespeichert');ok(/1,6 mm/.test(ms?.data.defects||''),'Profil unter 1,6 mm als Mangel');
+ok((await docs('vehicles'))[0].data.km===151230,'Km-Stand am Fahrzeug aktualisiert');
+// Foto in der Akte
+click('[data-act=tab][data-t=fotos]');await wait(40);ok(d.querySelectorAll('#view section.card:last-child .thumbs img').length===4,'Fotos-Reiter zeigt alle Fotos');
+// Kennzeichen per Foto -> bekanntes Fahrzeug
+w.location.hash='aufnehmen';await wait(25);ocrNext='D BOR AB 123';click('[data-act=capcam]');await wait(100);ok(/Bekanntes Fahrzeug/.test(d.querySelector('#plMatch').textContent),'Kennzeichen erkannt, Akte gefunden');
+// Suche HSN
+w.location.hash='suche';await wait(25);const q=d.querySelector('#sq');q.value='B47';q.dispatchEvent(new w.Event('input',{bubbles:true}));ok(d.querySelectorAll('#sres .li').length===1,'Suche');
+// Sicherung
+w.location.hash='einstellungen';await wait(40);click('[data-act=backup]');await wait(1500);ok(shared.length===1&&/\.zip$/.test(shared[0].title),'Sicherung erstellt und geteilt');
+const zb=Buffer.from(w.__zip||'','base64');const file=new w.File([Uint8Array.from(zb)],'s.zip',{type:'application/zip'});const inp=d.querySelector('#rsIn');Object.defineProperty(inp,'files',{value:[file],configurable:true});inp.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(800);ok(/Einspielen/.test(d.querySelector('#mb').textContent),'Sicherung lesbar');click('[data-act=yes]');await wait(800);ok([...d.querySelectorAll('#toast .t')].some(x=>/Sicherung eingespielt: 1 Fahrzeuge, 4 Fotos/.test(x.textContent)),'Sicherung eingespielt');
+ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
+console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

@@ -1,0 +1,652 @@
+{
+/* ---------- Helfer ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=s=>String(s??'').toLowerCase().replace(/\s+/g,' ').trim();
+const nk=s=>n(s).replace(/[\s\-_.\/]/g,'');
+const pk=p=>String(p||'').toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/[^A-Z0-9]/g,'');
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const now=()=>new Date().toISOString();
+const fd=d=>{if(!d)return '–';const x=new Date(d);return isNaN(x)?esc(d):x.toLocaleDateString('de-DE')};
+const fkm=k=>(k||k===0)&&k!==''?Number(k).toLocaleString('de-DE')+' km':'–';
+const addMonths=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+Number(m));return x.toISOString().slice(0,10)};
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+
+const P={cam:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',warn:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',check:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 16h8"/>',doc:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M9 8h3"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',home:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>',ai:'<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',gauge:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.5"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]||''}</svg>`;
+const CAR=`<svg class="carfig" viewBox="0 0 240 92" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 66H14c-3 0-4-2-4-5v-9c0-8 6-13 14-14l32-6 20-17c4-4 9-6 15-6h42c5 0 10 1 14 4l30 20 31 5c6 1 9 4 9 10v8c0 6-3 10-8 10h-17"/><path d="M166 66H62"/><path d="M84 32l13-13h38l25 13z" opacity=".55"/><path d="M118 19v13" opacity=".55"/><circle cx="46" cy="66" r="15"/><circle cx="46" cy="66" r="5"/><circle cx="182" cy="66" r="15"/><circle cx="182" cy="66" r="5"/><path d="M8 86h224" opacity=".22"/><g stroke-width="5" transform="skewX(-24)"><path d="M126 50h22" stroke="#81c4ff"/><path d="M151 50h22" stroke="#1f5aa6"/><path d="M176 50h22" stroke="#e4202e"/></g></svg>`;
+
+const MENU=[['aufnehmen','Fahrzeug aufnehmen','cam'],['fahrzeuge','Kunden & Fahrzeuge','users'],['historie','Fahrzeughistorie','hist'],['schwachstellen','Schwachstellen','warn'],['technik','Technische Datenbank','db'],['checklisten','Werkstatt-Checklisten','check'],['arbeit','Arbeiten dokumentieren','doc'],['wartung','Wartung & Erinnerungen','bell'],['suche','Suche','search'],['einstellungen','Einstellungen','gear']];
+
+const VF=[['plate','Kennzeichen *','text','z. B. BOR-AB 123'],['make','Hersteller','text','z. B. BMW'],['model','Modell','text','z. B. 320d'],['series','Baureihe','text','z. B. F30'],['typ','Typ/Variante (D.2)','text'],['hsn','Schlüsselnr. HSN (2.1)','text','z. B. 0005'],['tsn','Schlüsselnr. TSN (2.2)','text','z. B. BLH'],['year','Baujahr','number','z. B. 2015'],['ez','Erstzulassung','date'],['engine','Motorisierung','text','z. B. 2.0 Diesel 184 PS'],['engineCode','Motorcode','text','z. B. N47D20C'],['fuel','Kraftstoffart','select',['','Benzin','Diesel','Hybrid (Benzin)','Hybrid (Diesel)','Plug-in-Hybrid','Elektro','Erdgas (CNG)','Autogas (LPG)']],['power','Leistung (kW)','number'],['displacement','Hubraum (cm³)','number'],['gearbox','Getriebe','text','z. B. 8-Gang Automatik'],['drive','Antrieb','select',['','Frontantrieb','Heckantrieb','Allrad']],['brakes','Bremsanlage','text','z. B. VA 330 mm belüftet'],['km','Kilometerstand','number'],['vin','Fahrgestellnummer (FIN)','text'],['tire','Reifengröße','text','z. B. 225/45 R17 91W']];
+const NUM=['year','power','displacement','km'];
+const L=Object.fromEntries(VF.map(f=>[f[0],f[1].replace(' *','')]));
+
+/* Kategorien technischer Daten + welche Fahrzeugmerkmale zusätzlich exakt passen müssen */
+const CATS={'Radschrauben-Drehmoment':[],'Motoröl-Füllmenge':[],'Ölspezifikation / Freigabe':[],'Getriebeöl':['gearbox','drive'],'Kühlmittel':[],'Bremsflüssigkeit':['brakes'],'Bremsanlage':['brakes'],'Reifendruck':['tire'],'Reifengrößen (zulässig)':[],'Zündkerzen-Drehmoment':[],'Anzugsdrehmoment Bauteil':[],'Wartungsintervall':[],'Batterie':[],'Sicherungsbelegung':[],'Verschleißgrenze':['brakes'],'Fahrwerk':['drive'],'Flüssigkeitsmenge (sonstige)':[],'Technische Besonderheit':[]};
+const STAT={geprueft:['geprüft','b-ok'],ungeprueft:['ungeprüft','b-warn'],uebernommen:['übernommen – bitte prüfen','b-info']};
+const WCATS=['Motor','Steuertrieb','Turbolader','Getriebe','Fahrwerk','Bremsanlage','Elektronik','Kühlsystem','Ölundichtigkeit','Rost','Sensorik','Rückruf','Sonstiges'];
+const REL={hoch:'b-red',mittel:'b-warn',gering:'b-info'};
+const REMP=['Ölwechsel','Inspektion','Bremsflüssigkeitswechsel','Reifenwechsel','HU/AU','Zahnriemenwechsel','Zündkerzen','Luftfilter','Innenraumfilter'];
+
+/* ---------- Zustand ---------- */
+const COLS=['vehicles','customers','visits','tech','weak','checklists','reminders','notes'];
+const S={wname:'',online:navigator.onLine,assets:true,sample:null,imgOK:false,kiReady:false,canWrite:true,dbState:'laden',dbErr:'',
+  data:Object.fromEntries(COLS.map(c=>[c,[]])),loaded:new Set(),cur:null,tab:'uebersicht',q:'',ftab:'v',cap:null,m:null,weakAI:{},chat:[],raf:0,dirty:false};
+const D=S.data;
+const veh=id=>D.vehicles.find(v=>v.id===id);
+const custOf=v=>v&&D.customers.find(c=>c.id===v.customerId);
+const visitsOf=id=>D.visits.filter(x=>x.vehicleId===id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+const techOf=id=>D.tech.filter(t=>t.vehicleId===id);
+const remOf=id=>D.reminders.filter(r=>r.vehicleId===id);
+const vname=v=>v?([v.make,v.model,v.engine].filter(Boolean).join(' ')||'Fahrzeug ohne Angaben'):'';
+const plate=(p,sm)=>`<span class="plate${sm?' sm':''}"><span class="eu">D</span><b>${esc(p||'—')}</b></span>`;
+const empty=t=>`<div class="empty">${esc(t)}</div>`;
+const vsorted=()=>[...D.vehicles].sort((a,b)=>String(a.plate).localeCompare(String(b.plate)));
+const setting=()=>({name:S.wname});
+
+/* ---------- Datenbank ---------- */
+const BUILD=window.WA_BUILD||{code:0,name:'Entwicklerversion'};const APPV=BUILD.name;const REPO='kevteufelstl-a11y/Werkstatt-Akte-';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const clean=o=>JSON.parse(JSON.stringify(o));
+const newId=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'');
+
+/* ---------- Lokaler Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
+let IDB=null;
+const idbReq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('werkstatt-akte',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('docs'))d.createObjectStore('docs',{keyPath:['col','id']});if(!d.objectStoreNames.contains('files'))d.createObjectStore('files')};r.onsuccess=()=>{IDB=r.result;res(IDB)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('Speicher ist blockiert'))})}
+function idbWrite(store,fn){return new Promise((res,rej)=>{let t;try{t=IDB.transaction(store,'readwrite')}catch(e){return rej(e)}t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error||new Error('Speichern fehlgeschlagen'));fn(t.objectStore(store))})}
+const idbAll=st=>idbReq(IDB.transaction(st).objectStore(st).getAll());
+const idbGet=(st,k)=>idbReq(IDB.transaction(st).objectStore(st).get(k));
+const idbKeys=st=>idbReq(IDB.transaction(st).objectStore(st).getAllKeys());
+const memErr=e=>new Error(/quota/i.test(String(e?.name)+String(e?.message))?'Der Speicher des Geräts ist voll – bitte Platz schaffen oder alte Fotos löschen.':'Speichern fehlgeschlagen: '+(e?.message||e));
+function need(){if(!IDB)throw new Error('Der Speicher der App ist nicht bereit.')}
+function applyLocal(col,id,data){const arr=D[col];if(!arr)return;const i=arr.findIndex(x=>x.id===id);if(data===null){if(i>=0)arr.splice(i,1)}else{const d={...data,id};if(i>=0)arr[i]=d;else arr.push(d)}}
+const put=async(c,id,d)=>{need();const data=clean(d);delete data.id;try{await idbWrite('docs',st=>st.put({col:c,id,data}))}catch(e){throw memErr(e)}applyLocal(c,id,data);schedule()};
+const upd=async(c,id,d)=>{const cur=D[c].find(x=>x.id===id);if(!cur)throw new Error('Eintrag nicht gefunden.');await put(c,id,{...cur,...d})};
+const del=async(c,id)=>{need();await idbWrite('docs',st=>st.delete([c,id]));applyLocal(c,id,null);schedule()};
+async function upload(blob){need();const id=newId()+'.jpg';try{await idbWrite('files',st=>st.put(blob,id))}catch(e){throw memErr(e)}return id}
+const URLC=new Map();
+async function removeFiles(ids){ids=ids.filter(Boolean);if(!ids.length)return;try{await idbWrite('files',st=>ids.forEach(id=>st.delete(id)))}catch(e){}for(const id of ids){const u=URLC.get(id);if(u){URL.revokeObjectURL(u);URLC.delete(id)}}}
+async function hydrate(){if(!IDB)return;for(const e of document.querySelectorAll('[data-ph]')){const id=e.dataset.ph;let u=URLC.get(id);if(!u){const b=await idbGet('files',id).catch(()=>null);if(!b)continue;u=URL.createObjectURL(b);URLC.set(id,u)}if(e.getAttribute('src')!==u)e.src=u}}
+
+/* ---------- Kamera (Fotos nur in der App, nie in der Galerie) ---------- */
+const CAP=()=>window.Capacitor;const native=()=>!!CAP()?.isNativePlatform?.();const PLUG={};
+const plug=nm=>{const c=CAP();if(!c||!native())return null;if(PLUG[nm])return PLUG[nm];if(c.Plugins?.[nm])return PLUG[nm]=c.Plugins[nm];if(typeof c.registerPlugin==='function'){try{return PLUG[nm]=c.registerPlugin(nm)}catch(e){}}return null};
+const isCancel=e=>/cancel|abgebrochen|no image|no photo/i.test(String(e?.message||e));
+async function fromUri(uri,webPath){const r=await fetch(webPath||CAP().convertFileSrc(uri));const blob=await r.blob();return {blob:await shrink(blob,2000),uri}}
+async function takePhoto(){if(plug('Camera')){try{const r=await plug('Camera').takePhoto({quality:85,targetWidth:2000,targetHeight:2000,correctOrientation:true,saveToGallery:false});return await fromUri(r.uri,r.webPath)}catch(e){if(isCancel(e))return null;throw new Error('Kamera: '+(e?.message||e))}}
+  return (await pickWeb(true,false))[0]||null}
+async function choosePhotos(multi=true){if(plug('Camera')){try{const r=await plug('Camera').chooseFromGallery({mediaType:0,allowMultipleSelection:multi,limit:multi?10:1});const out=[];for(const x of r.results||[])out.push(await fromUri(x.uri,x.webPath));return out}catch(e){if(isCancel(e))return [];throw new Error('Galerie: '+(e?.message||e))}}
+  return pickWeb(false,multi)}
+function pickWeb(camera,multi){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(camera)i.capture='environment';if(multi)i.multiple=true;i.onchange=async()=>{const out=[];for(const f of [...(i.files||[])])out.push({blob:await shrink(f,2000),uri:null});res(out)};i.click()})}
+/* Texterkennung direkt auf dem Gerät (Google ML Kit, offline) */
+async function ocrText(shot){const TR=plug('TextRecognition');if(!shot?.uri||!TR)return null;try{const r=await TR.processImage({path:shot.uri});return r?.text||''}catch(e){console.warn(e);return null}}
+async function saveFile(name,blob){if(plug('Filesystem')){const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+    const w=await plug('Filesystem').writeFile({path:name,data,directory:'CACHE'});if(plug('Share'))await plug('Share').share({title:name,url:w.uri,dialogTitle:'Backup speichern (z. B. Google Drive oder Dateien)'});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
+
+/* ---------- Oberfläche ---------- */
+function toast(t,err){const d=document.createElement('div');d.className='t'+(err?' err':'');d.textContent=t;$('#toast').append(d);setTimeout(()=>d.remove(),err?6500:3200)}
+async function busy(btn,label,fn){if(btn?.disabled)return;const old=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML=`<span class="spin"></span> ${esc(label)}`}
+  try{return await fn()}catch(e){console.error(e);toast(e?.message||String(e),true)}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=old}}}
+function modal(title,html){$('#mt').textContent=title;$('#mb').innerHTML=html;$('#modal').hidden=false;$('#mb').scrollTop=0;hydrate()}
+function closeM(){$('#modal').hidden=true;$('#mb').innerHTML='';S.m=null}
+function ask(text,yes,fn){S.m={type:'ask',fn};modal('Bitte bestätigen',`<p>${esc(text)}</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="yes">${esc(yes)}</button><button class="btn" data-act="close">Abbrechen</button></div>`)}
+const route=()=>{const h=decodeURIComponent(location.hash.slice(1))||'start';const i=h.indexOf('-');return i<0?{r:h,arg:''}:{r:h.slice(0,i),arg:h.slice(i+1)}};
+function schedule(){if(S.raf)return;S.raf=requestAnimationFrame(()=>{S.raf=0;const a=document.activeElement;if(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.dirty=true;return}render()})}
+function render(){S.dirty=false;const {r,arg}=route();if(r==='akte'&&arg&&S.cur!==arg){S.cur=arg}
+  const nm=setting().name;
+  $('#side').innerHTML=`<div class="brand">${esc(nm||'Werkstatt-Akte')}<i></i></div><a class="navi${r==='start'?' on':''}" href="#start">${ic('home')}Start</a>`+MENU.map(m=>`<a class="navi${r===m[0]?' on':''}" href="#${m[0]}">${ic(m[2])}${m[1]}</a>`).join('');
+  const B=[['start','Start','home'],['fahrzeuge','Fahrzeuge','users'],['aufnehmen','Aufnehmen','cam'],['suche','Suche','search'],['einstellungen','Mehr','gear']];
+  $('#bottom').innerHTML=B.map(b=>b[0]==='aufnehmen'?`<a class="cam" href="#aufnehmen" aria-label="Fahrzeug aufnehmen"><span class="c">${ic('cam')}</span></a>`:`<a class="${r===b[0]?'on':''}" href="#${b[0]}">${ic(b[2])}${b[1]}</a>`).join('');
+  const f=V[r]||V.start;
+  try{$('#view').innerHTML=status()+f(arg)}catch(e){console.error(e);$('#view').innerHTML=`<div class="banner err">Anzeige-Fehler: ${esc(e.message)}</div>`}
+  hydrate();if(r==='einstellungen')storageInfo();
+  if(r==='suche'){const q=$('#sq');if(q&&!q.dataset.f){q.dataset.f=1;q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+}
+function status(){if(S.dbState==='fehler')return `<div class="banner err">Der Speicher der App konnte nicht geöffnet werden: ${esc(S.dbErr)}</div>`;
+  const lb=LS.get('wa-lastbackup',0);const days=lb?Math.floor((Date.now()-lb)/864e5):null;
+  if(D.vehicles.length&&(days===null||days>=14))return `<div class="banner"><span class="grow">${days===null?'Noch keine Datensicherung.':'Letzte Datensicherung vor '+days+' Tagen.'} Alle Daten liegen nur auf diesem Gerät.</span><button class="btn sm" data-act="backup">Jetzt sichern</button></div>`;
+  return ''}
+const picker=(act='pickveh')=>`<label class="f">Fahrzeug<select data-chg="${act}"><option value="">– Fahrzeug wählen –</option>${vsorted().map(v=>`<option value="${esc(v.id)}"${v.id===S.cur?' selected':''}>${esc(v.plate)} · ${esc(vname(v))}</option>`).join('')}</select></label>`;
+function vRow(v,extra=''){const c=custOf(v);const lv=visitsOf(v.id)[0];return `<a class="li" href="#akte-${esc(v.id)}" data-gotab="uebersicht">${plate(v.plate,1)}<div class="grow"><b>${esc(vname(v))}</b><div class="mute small">${esc(c?.name||'kein Kunde')} · ${lv?'zuletzt '+fd(lv.date):'noch kein Besuch'}${extra}</div></div></a>`}
+
+/* ---------- Konfigurationsabgleich (Datenübernahme) ---------- */
+function cfgMatch(a,b,cat){const miss=[],diff=[];const eq=(x,y)=>nk(x)===nk(y);
+  for(const f of ['make','series']){if(!a[f]||!b[f])miss.push(L[f]);else if(!eq(a[f],b[f]))diff.push(L[f])}
+  if(a.engineCode&&b.engineCode){if(!eq(a.engineCode,b.engineCode))diff.push('Motorcode')}
+  else if(a.engine&&b.engine){if(!eq(a.engine,b.engine))diff.push('Motorisierung')}
+  else miss.push('Motorisierung/Motorcode');
+  for(const f of ['fuel','power','displacement'])if(a[f]&&b[f]&&!eq(a[f],b[f]))diff.push(L[f]);
+  if(a.hsn&&b.hsn&&a.tsn&&b.tsn&&!(eq(a.hsn,b.hsn)&&eq(a.tsn,b.tsn)))diff.push('Schlüsselnummer');
+  if(!a.year||!b.year)miss.push('Baujahr');else if(Math.abs(Number(a.year)-Number(b.year))>1)diff.push('Baujahr');
+  for(const f of (CATS[cat]||[])){if(!a[f]||!b[f])miss.push(L[f]);else if(!eq(a[f],b[f]))diff.push(L[f])}
+  return {ok:!miss.length&&!diff.length,miss,diff}}
+function candidates(v){const have=new Set(techOf(v.id).map(t=>nk(t.cat)+'|'+nk(t.name)));const ok=[],blocked=[],seen=new Set();
+  for(const e of D.tech){if(e.vehicleId===v.id||e.status!=='geprueft')continue;const w=veh(e.vehicleId);if(!w)continue;const key=nk(e.cat)+'|'+nk(e.name);if(have.has(key)||seen.has(key))continue;
+    const m=cfgMatch(v,w,e.cat);if(m.ok){ok.push({e,w});seen.add(key)}else if(!m.diff.some(d=>['Hersteller','Baureihe'].includes(d))&&nk(v.make)===nk(w.make))blocked.push({e,w,m})}
+  return {ok,blocked}}
+async function takeOver(v,list){for(const {e,w} of list){const id=newId('tech');await put('tech',id,{vehicleId:v.id,cat:e.cat,name:e.name,value:e.value,unit:e.unit||'',note:e.note||'',source:`Übernommen von ${w.plate} (${vname(w)}) – dort geprüft${e.checkedAt?' am '+fd(e.checkedAt):''}. Originalquelle: ${e.source||'–'}`,status:'uebernommen',from:w.id,fromEntry:e.id,createdAt:now()})}return list.length}
+
+/* ---------- Schwachstellen-Abgleich ---------- */
+function weakFor(v){if(!v)return[];return D.weak.filter(w=>{if(!w.make||nk(w.make)!==nk(v.make))return false;
+  if(w.series&&!(nk(w.series)===nk(v.series)))return false;
+  if(!w.series&&w.model&&nk(w.model)!==nk(v.model))return false;
+  if(w.engineCode&&v.engineCode&&nk(w.engineCode)!==nk(v.engineCode))return false;
+  if(v.year&&((w.yearFrom&&Number(v.year)<Number(w.yearFrom))||(w.yearTo&&Number(v.year)>Number(w.yearTo))))return false;return true})
+  .sort((a,b)=>['hoch','mittel','gering'].indexOf(a.relevance)-['hoch','mittel','gering'].indexOf(b.relevance))}
+
+/* ---------- Erinnerungen ---------- */
+function kmRate(v){const l=[...(v?.kmLog||[])].filter(x=>x.date&&x.km!=='').sort((a,b)=>a.date.localeCompare(b.date));if(l.length<2)return 0;const a=l[0],b=l[l.length-1];const days=(new Date(b.date)-new Date(a.date))/864e5;return days>=30?(b.km-a.km)/days:0}
+function due(r){const v=veh(r.vehicleId);let dDate=null,dKm=null;
+  if(r.dueDate)dDate=new Date(r.dueDate);else if(r.lastDate&&r.everyMonths)dDate=new Date(addMonths(r.lastDate,r.everyMonths));
+  if(r.lastKm!==''&&r.lastKm!=null&&r.everyKm)dKm=Number(r.lastKm)+Number(r.everyKm);
+  const km=Number(v?.km)||0;const daysLeft=dDate?Math.ceil((dDate-new Date(today()))/864e5):null;const kmLeft=dKm!=null&&km?dKm-km:null;
+  const rate=kmRate(v);const projDate=kmLeft!=null&&kmLeft>0&&rate>0?new Date(Date.now()+kmLeft/rate*864e5):null;
+  let st='ok';if(dDate==null&&dKm==null)st='none';else if((daysLeft!=null&&daysLeft<0)||(kmLeft!=null&&kmLeft<0))st='over';else if((daysLeft!=null&&daysLeft<=30)||(kmLeft!=null&&kmLeft<=1000))st='soon';
+  return {dDate,dKm,daysLeft,kmLeft,projDate,st}}
+const DST={over:['Überfällig','b-red'],soon:['Bald fällig','b-warn'],ok:['In Ordnung','b-ok'],none:['Kein Intervall','b-mute']};
+function dueText(d){const p=[];if(d.dDate)p.push(`fällig ${fd(d.dDate)} (${d.daysLeft<0?'seit '+(-d.daysLeft)+' Tagen':'in '+d.daysLeft+' Tagen'})`);
+  if(d.dKm!=null)p.push(`bei ${fkm(d.dKm)} (${d.kmLeft==null?'Km-Stand unbekannt':d.kmLeft<0?fkm(-d.kmLeft)+' drüber':'noch '+fkm(d.kmLeft)})`);
+  if(d.projDate&&(!d.dDate||d.projDate<d.dDate))p.push(`nach Fahrleistung ca. ${fd(d.projDate)}`);return p.join(' · ')||'Kein Intervall hinterlegt – bitte Herstellervorgabe eintragen'}
+const allDue=()=>D.reminders.map(r=>({r,v:veh(r.vehicleId),d:due(r)})).filter(x=>x.v).sort((a,b)=>{const o={over:0,soon:1,ok:2,none:3};return o[a.d.st]-o[b.d.st]||(a.d.daysLeft??9e9)-(b.d.daysLeft??9e9)});
+const remRow=x=>`<a class="li" href="#akte-${esc(x.v.id)}" data-gotab="wartung">${plate(x.v.plate,1)}<div class="grow"><b>${esc(x.r.title)}</b><div class="mute small">${esc(dueText(x.d))}</div></div><span class="badge ${DST[x.d.st][1]}">${DST[x.d.st][0]}</span></a>`;
+
+/* ---------- KI ---------- */
+function aiErr(e){const c=e?.code;if(c==='not_granted')return new Error('KI ist nicht eingerichtet (Einstellungen → KI).');if(c==='bad_key')return new Error('Der KI-Schlüssel ist ungültig – bitte in den Einstellungen prüfen.');if(c==='offline')return new Error(e.message||'Keine Internetverbindung.');if(c==='rate_limited')return new Error('KI ist gerade ausgelastet – bitte in einer Minute erneut versuchen.');return new Error('KI-Fehler: '+(e?.message||'unbekannt'))}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res({type:blob.type||'image/jpeg',data:String(r.result).split(',')[1]});r.onerror=rej;r.readAsDataURL(blob)});
+const kiKey=()=>LS.get('wa-ki-key','');
+async function kiCall(messages,images){const key=kiKey();if(!key)throw {code:'not_granted'};if(!navigator.onLine)throw {code:'offline',message:'Keine Internetverbindung – KI braucht Internet.'};
+  const msgs=messages.map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content||'')}));
+  if(images?.length){const last=msgs[msgs.length-1];const parts=[];for(const b of images){const x=await b64(b);parts.push({type:'image',source:{type:'base64',media_type:/png|webp/.test(x.type)?x.type:'image/jpeg',data:x.data}})}last.content=[...parts,{type:'text',text:last.content}]}
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:LS.get('wa-ki-model','')||'claude-sonnet-5-5',max_tokens:2500,messages:msgs})})}catch(e){throw {code:'offline',message:'KI nicht erreichbar.'}}
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw {code:r.status===401?'bad_key':r.status===429?'rate_limited':'error',message:d?.error?.message||('Fehler '+r.status)};
+  return {text:(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}}
+function makeSample(){const f=async(input,opts={})=>{const messages=typeof input==='string'?[{role:'user',content:input}]:input;const r=await kiCall(messages,opts.images);opts.onText?.({text:r.text,delta:r.text});return r};f.limits=async()=>({images:true});return f}
+function kiCheck(){S.kiReady=!!kiKey();S.sample=S.kiReady?makeSample():null;S.imgOK=S.kiReady}
+function pickPlate(text){const t=String(text||'').toUpperCase().replace(/[|\[\]{}()]/g,' ');const cands=[];
+  const re=/([A-ZÄÖÜ]{1,3})[\s\-.:·•]+([A-Z]{1,2})[\s\-.:]*([0-9]{1,4})(\s?[EH])?(?![0-9])/g;let m;
+  while((m=re.exec(t))){const len=m[1].length+m[2].length+m[3].length;if(len<=8)cands.push({p:`${m[1]}-${m[2]} ${m[3]}${(m[4]||'').trim()}`,s:len})}
+  cands.sort((a,b)=>b.s-a.s);return cands[0]?.p||null}
+/* Fahrzeugschein (Zulassungsbescheinigung Teil I) */
+const FUEL=s=>{s=n(s);if(!s)return '';if(s.includes('plug'))return 'Plug-in-Hybrid';if(s.includes('hybr'))return s.includes('diesel')?'Hybrid (Diesel)':'Hybrid (Benzin)';if(s.includes('diesel'))return 'Diesel';if(s.includes('elektr'))return 'Elektro';if(s.includes('lpg')||s.includes('flüssig'))return 'Autogas (LPG)';if(s.includes('cng')||s.includes('erdgas'))return 'Erdgas (CNG)';if(s.includes('benzin')||s.includes('super')||s.includes('otto'))return 'Benzin';return ''};
+const BRANDS=['ALFA ROMEO','AUDI','BMW','CITROEN','CUPRA','DACIA','DS','FIAT','FORD','HONDA','HYUNDAI','JAGUAR','JEEP','KIA','LAND ROVER','LEXUS','MAZDA','MERCEDES-BENZ','MINI','MITSUBISHI','NISSAN','OPEL','PEUGEOT','PORSCHE','RENAULT','SEAT','SKODA','SMART','SUBARU','SUZUKI','TESLA','TOYOTA','VOLKSWAGEN','VOLVO','VW'];
+function parseSchein(text){const T=String(text||'').toUpperCase();const one=T.replace(/\s+/g,' ');const o={};let m;
+  m=one.match(/\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-Z])[A-HJ-NPR-Z0-9]{17}\b/);if(m)o.vin=m[0];
+  const ds=[...one.matchAll(/\b(\d{2})\.(\d{2})\.(\d{4})\b/g)].map(x=>`${x[3]}-${x[2]}-${x[1]}`).filter(d=>d>='1950'&&d<=today()).sort();if(ds.length){o.ez=ds[0];o.year=Number(ds[0].slice(0,4))}
+  m=one.match(/\b2\.1\s*[:.]?\s*(\d{4})\b/);if(m)o.hsn=m[1];
+  m=one.match(/\b2\.2\s*[:.]?\s*([A-Z0-9]{3})/);if(m)o.tsn=m[1];
+  m=one.match(/\bP\.?\s?1\s*[:.]?\s*(\d{3,4})\b/);if(m)o.displacement=Number(m[1]);
+  m=one.match(/\b(\d{2,3})\s*\/\s*\d{4}\b/);if(m)o.power=Number(m[1]);
+  const f=FUEL(one);if(f)o.fuel=f;
+  m=one.match(/\b(\d{3})\s*\/\s*(\d{2})\s*Z?R\s*(\d{2})(?:\s*(\d{2,3}\s?[A-Z]))?/);if(m)o.tire=`${m[1]}/${m[2]} R${m[3]}${m[4]?' '+m[4].replace(/\s/g,''):''}`;
+  const b=BRANDS.find(x=>new RegExp('(^|[^A-Z])'+x.replace('-','\\-')+'([^A-Z]|$)').test(one));if(b)o.make=b==='VW'?'VOLKSWAGEN':b;
+  m=T.match(/D\.3\s*[:.]?\s*([^\n]{2,30})/);if(m)o.model=m[1].trim();
+  m=T.match(/D\.2\s*[:.]?\s*([^\n]{2,40})/);if(m)o.typ=m[1].trim();
+  const p=pickPlate(one);if(p)o.plate=p;return o}
+function engineLabel(o){if(!o.displacement&&!o.power)return '';return [o.displacement?(Number(o.displacement)/1000).toFixed(1).replace('.',',')+' l':'',o.fuel||'',o.power?`${o.power} kW (${Math.round(o.power*1.35962)} PS)`:''].filter(Boolean).join(' ')}
+async function readSchein(shot){let o;
+  if(S.sample&&S.imgOK){const r=await askJSON(`Dies ist ein Foto einer deutschen Zulassungsbescheinigung Teil I (Fahrzeugschein). Lies nur die folgenden Felder. Lies KEINE Halterdaten (Name/Anschrift). Wenn ein Feld nicht eindeutig lesbar ist: null – niemals raten.
+Antworte ausschließlich mit JSON: {"kennzeichen": Feld A, "erstzulassung": Feld B als "JJJJ-MM-TT", "hsn": Feld 2.1 (4 Ziffern), "tsn": Feld 2.2 (nur die ersten 3 Zeichen), "hersteller": Feld D.1 als Markenname, "typ": Feld D.2 (Typ/Variante/Version), "handelsbezeichnung": Feld D.3, "fin": Feld E, "hubraum": Feld P.1 als Zahl, "leistung_kw": Feld P.2 als Zahl (nur erste Zahl), "kraftstoff": Feld P.3, "reifen": Feld 15.1}`,{images:[shot.blob]});
+    o={plate:r.kennzeichen,ez:r.erstzulassung,year:r.erstzulassung?Number(String(r.erstzulassung).slice(0,4)):null,hsn:r.hsn,tsn:r.tsn,make:r.hersteller,typ:r.typ,model:r.handelsbezeichnung,vin:r.fin,displacement:r.hubraum,power:r.leistung_kw,fuel:FUEL(r.kraftstoff),tire:r.reifen};o.src='KI'}
+  else{const t=await ocrText(shot);if(t==null)throw new Error('Die Texterkennung ist auf diesem Gerät nicht verfügbar – bitte Daten eintippen.');o=parseSchein(t);o.src='Texterkennung'}
+  for(const k of Object.keys(o))if(o[k]==null||o[k]==='')delete o[k];if(o.plate)o.plate=String(o.plate).toUpperCase();const e=engineLabel(o);if(e)o.engine=e;return o}
+/* Messwerte per Foto */
+const MEAS={km:{label:'Kilometerstand',unit:'km',ki:'Das Foto zeigt den Kilometerzähler eines Autos. Lies den Gesamtkilometerstand (nicht den Tageskilometerzähler).',parse:t=>{const ns=[...String(t).replace(/(\d)[.\s](\d{3})\b/g,'$1$2').matchAll(/\b\d{3,7}\b/g)].map(x=>Number(x[0])).filter(x=>x>=100);return ns.length?Math.max(...ns):null}},
+  druck:{label:'Reifendruck',unit:'bar',ki:'Das Foto zeigt ein Reifendruck-Messgerät oder die Reifendruckanzeige im Auto. Lies den Druck in bar (bei psi oder kPa in bar umrechnen, auf 0,1 runden).',parse:t=>{const ns=[...String(t).replace(/,/g,'.').matchAll(/(?<![\d.])(\d(?:\.\d{1,2})?)(?![\d.])/g)].map(x=>Number(x[1])).filter(x=>x>=0.8&&x<=5);return ns.length?ns[0]:null}},
+  profil:{label:'Profiltiefe',unit:'mm',ki:'Das Foto zeigt einen Profiltiefenmesser am Reifen. Lies die Profiltiefe in mm.',parse:t=>{const ns=[...String(t).replace(/,/g,'.').matchAll(/(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?![\d.])/g)].map(x=>Number(x[1])).filter(x=>x>=0&&x<=15);return ns.length?ns[0]:null}}};
+async function readValue(kind,shot){const M=MEAS[kind];
+  if(S.sample&&S.imgOK){const r=await askJSON(`${M.ki} Antworte nur als JSON: {"wert": Zahl oder null}. Ist der Wert nicht eindeutig lesbar: null. Nichts raten.`,{images:[shot.blob],modelTier:'quick'});return {v:r.wert==null||r.wert===''?null:Number(r.wert),src:'KI'}}
+  const t=await ocrText(shot);if(t==null)return {v:null,src:'none'};return {v:M.parse(t),src:'Texterkennung'}}
+async function askJSON(prompt,opts={}){if(!S.sample)throw new Error('KI ist in dieser Ansicht nicht verfügbar.');
+  let r;try{r=await S.sample(prompt,{modelTier:'default',...opts})}catch(e){throw aiErr(e)}
+  const t=r?.text||'';const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw new Error('Die KI-Antwort war nicht lesbar.');try{return JSON.parse(m[0])}catch(e){throw new Error('Die KI-Antwort war nicht lesbar.')}}
+async function shrink(file,max=1600){try{const img=await createImageBitmap(file);const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch(e){return file}}
+function vctx(v){if(!v)return '{}';const f={};for(const [k] of VF)if(k!=='plate'&&v[k]!==''&&v[k]!=null)f[L[k]]=v[k];
+  return JSON.stringify({fahrzeug:f,hinweis_naechster_besuch:v.nextHint||'',letzte_besuche:visitsOf(v.id).slice(0,12).map(x=>({datum:x.date,km:x.km,arbeiten:x.work,teile:x.parts,maengel:x.defects,notizen:x.notes,checkliste_nicht_io:x.checklist?x.checklist.items.filter(i=>i.res==='bad').map(i=>i.t+(i.v?' ('+i.v+')':'')):undefined})),
+    technische_daten:techOf(v.id).map(t=>({kategorie:t.cat,bezeichnung:t.name,wert:`${t.value} ${t.unit||''}`.trim(),status:STAT[t.status]?.[0],quelle:t.source})),
+    schwachstellen_datenbank:weakFor(v).map(w=>({titel:w.title,status:w.status==='bestaetigt'?'bestätigt':'unbestätigt',relevanz:w.relevance,symptome:w.symptoms,pruefung:w.checks,quelle:w.source})),
+    wartung:remOf(v.id).map(r=>({titel:r.title,stand:dueText(due(r))}))})}
+const AIRULES=`Du bist der Werkstattassistent eines Kfz-Mechatronikers. Regeln:
+1. Antworte auf Deutsch, knapp und praxisnah. Keine Markdown-Formatierung außer Listen mit "- " oder "1.".
+2. Stütze dich zuerst auf die WERKSTATTDATEN. Kennzeichne Aussagen mit ihrer Herkunft: [Akte], [DB geprüft], [DB ungeprüft] oder [Allgemeinwissen – nicht verifiziert].
+3. Nenne NIE konkrete technische Sollwerte (Drehmomente, Füllmengen, Drücke, Ölfreigaben, Intervalle, Verschleißgrenzen), die nicht in den Werkstattdaten stehen. Schreibe stattdessen: "Kein verlässlicher Wert hinterlegt – bitte in den Herstellerunterlagen prüfen."
+4. Erfinde keine Schwachstellen, Rückrufe, Teilenummern oder Quellen. Wenn du unsicher bist, sag es deutlich.`;
+
+/* ---------- Ansichten ---------- */
+const V={};
+V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,6);const dl=allDue().filter(x=>x.d.st==='over'||x.d.st==='soon');
+  return `<div class="stack-v"><section class="card hero"><div><h1>${esc(setting().name||'Fahrzeuggedächtnis')}</h1><p class="mute">Fahrzeug fotografieren, Kennzeichen erkennen lassen, Akte öffnen.</p>
+  <div class="row" style="margin-top:12px"><input type="search" id="hq" placeholder="Kennzeichen, Kunde, FIN …" data-enter="gosearch" aria-label="Suche" style="flex:1;min-width:180px"><button class="btn" data-act="gosearch">${ic('search')}Suchen</button></div></div>
+  <a class="bigcam" href="#aufnehmen">${ic('cam')}<span>Fahrzeug aufnehmen</span></a></section>
+  <div class="tiles">${MENU.slice(1).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
+  <div class="grid g2"><div class="card"><h2>Zuletzt bearbeitet</h2>${rec.length?rec.map(v=>vRow(v)).join(''):empty('Noch keine Fahrzeuge. Nimm dein erstes Fahrzeug mit der Kamera auf.')}</div>
+  <div class="card"><h2>Fällige Arbeiten</h2>${dl.length?dl.slice(0,6).map(remRow).join(''):empty('Aktuell ist nichts fällig.')}</div></div></div>`};
+
+V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
+  return `<div class="stack-v"><h1>Fahrzeug aufnehmen</h1><section class="card stack-v">
+  <div class="grid g2"><button class="bigcam" data-act="capcam">${ic('cam')}<span>Kennzeichen fotografieren</span></button><button class="bigcam alt" data-act="capschein">${ic('doc')}<span>Fahrzeugschein fotografieren</span></button></div>
+  <div class="row"><button class="btn ghost sm" data-act="capgal">Kennzeichen aus Galerie</button><span class="mute small">${ki?'Erkennung per KI.':'Erkennung direkt auf dem Handy, auch ohne Internet.'} Fotos landen nur in der App, nicht in der Galerie.</span></div>
+  ${c?.url?`<img src="${c.url}" alt="Aufnahme" style="width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#0c0e0f">`:''}
+  ${c?.state==='lesen'?`<div class="banner"><span class="spin"></span>${c.kind==='schein'?'Fahrzeugschein wird gelesen …':'Kennzeichen wird erkannt …'}</div>`:''}
+  ${c?.state==='fehler'?`<div class="banner err">${esc(c.err)}</div>`:''}
+  ${c?.state==='fertig'?`<div class="banner">Erkannt (${esc(c.conf||'?')}) – bitte kontrollieren.${c.make?` Fahrzeug: ${esc([c.make,c.model].filter(Boolean).join(' '))}.`:''}</div>`:''}
+  <label class="f">Kennzeichen<input id="plIn" value="${esc(c?.plate||'')}" placeholder="z. B. BOR-AB 123" data-inp="plate" autocapitalize="characters" autocomplete="off" class="platein"></label>
+  <div id="plMatch">${matchHTML()}</div></section>
+  <p class="mute small">Datenschutz: Alle Daten und Fotos bleiben auf diesem Gerät. Es findet keine Halterabfrage in externen Datenbanken statt.${ki?' Ist die KI eingeschaltet, wird das Foto nur zum Auslesen an Claude (Anthropic) geschickt und dort nicht in deiner App gespeichert.':''}</p></div>`};
+function matchHTML(){const key=pk(S.cap?.plate);if(!key)return '';const v=veh(key);
+  if(v){const c=custOf(v);return `<div class="c2 row between"><div><span class="badge b-ok">Bekanntes Fahrzeug</span><div style="margin-top:6px"><b>${esc(vname(v))}</b></div><div class="mute small">${esc(c?.name||'kein Kunde')} · ${visitsOf(v.id).length} Besuche</div></div><div class="row"><a class="btn pri" href="#akte-${esc(v.id)}" data-gotab="uebersicht">Akte öffnen</a>${S.cap?.blob?`<button class="btn" data-act="capphoto">Foto zur Akte</button>`:''}${S.cap?.schein?`<button class="btn" data-act="scheinmerge" data-id="${esc(v.id)}">Daten aus Schein ergänzen</button>`:''}</div></div>`}
+  return `<div class="c2 row between"><div><span class="badge b-info">Neues Fahrzeug</span><div class="mute small" style="margin-top:6px">Für dieses Kennzeichen gibt es noch keine Akte.</div></div><button class="btn pri" data-act="newveh">${ic('plus')}Neue Fahrzeugakte</button></div>`}
+
+V.fahrzeuge=()=>`<div class="stack-v"><div class="row between"><h1>Kunden & Fahrzeuge</h1><button class="btn pri" data-act="vehnew">${ic('plus')}Fahrzeug</button></div>
+  <div class="tabs"><button class="${S.ftab==='v'?'on':''}" data-act="ftab" data-t="v">Fahrzeuge (${D.vehicles.length})</button><button class="${S.ftab==='k'?'on':''}" data-act="ftab" data-t="k">Kunden (${D.customers.length})</button></div>
+  <input type="search" placeholder="Filtern …" data-inp="flt" id="flt" value="${esc(S.flt||'')}"><div class="card" id="flist">${flist()}</div></div>`;
+function flist(){const q=n(S.flt);if(S.ftab==='v'){const l=vsorted().filter(v=>!q||n([v.plate,vname(v),custOf(v)?.name,v.series].join(' ')).includes(q));return l.length?l.map(v=>vRow(v)).join(''):empty(D.vehicles.length?'Keine Treffer.':'Noch keine Fahrzeuge angelegt.')}
+  const l=[...D.customers].sort((a,b)=>String(a.name).localeCompare(String(b.name))).filter(c=>!q||n([c.name,c.phone,c.email].join(' ')).includes(q));
+  return l.length?l.map(c=>{const vs=D.vehicles.filter(v=>v.customerId===c.id);return `<div class="li"><div class="grow"><b>${esc(c.name||'Ohne Namen')}</b><div class="mute small">${esc(c.phone||'')} ${c.email?'· '+esc(c.email):''}</div><div class="row" style="margin-top:6px">${vs.map(v=>`<a href="#akte-${esc(v.id)}" data-gotab="uebersicht">${plate(v.plate,1)}</a>`).join('')||'<span class="mute small">kein Fahrzeug</span>'}</div></div><button class="icb" data-act="custedit" data-id="${esc(c.id)}" aria-label="Kunde bearbeiten">${ic('edit')}</button></div>`}).join(''):empty('Keine Kunden gefunden.')}
+
+V.akte=arg=>{const v=veh(arg);if(!v)return S.dbState==='ok'?empty('Diese Fahrzeugakte wurde nicht gefunden.'):'';const c=custOf(v);const lv=visitsOf(v.id)[0];
+  const T=[['uebersicht','Übersicht'],['historie','Historie'],['technik','Technik'],['schwachstellen','Schwachstellen'],['wartung','Wartung'],['fotos','Fotos']];
+  const panel={uebersicht:overview,historie:timeline,technik:techPanel,schwachstellen:weakPanel,wartung:remPanel,fotos:photoPanel}[S.tab]||overview;
+  return `<div class="stack-v"><section class="card akh"><div class="stack-v" style="gap:12px">${plate(v.plate)}<div><h1>${esc(vname(v))}</h1>
+  <p class="mute">${[v.series&&'Baureihe '+esc(v.series),v.year&&'Bj. '+esc(v.year),v.engineCode&&esc(v.engineCode),v.km!==''&&v.km!=null&&fkm(v.km)].filter(Boolean).join(' · ')}</p>
+  ${c?`<p><b>${esc(c.name)}</b>${c.phone?` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}${c.email?` · <span class="mute">${esc(c.email)}</span>`:''}</p>`:''}</div>
+  <div class="row"><button class="btn pri" data-act="visitnew" data-id="${esc(v.id)}">${ic('doc')}Arbeit</button><button class="btn" data-act="meas" data-id="${esc(v.id)}">${ic('gauge')}Reifen & km</button><button class="btn" data-act="notenew" data-id="${esc(v.id)}">${ic('cam')}Bemerkung</button>${S.sample?`<button class="btn" data-act="ai" data-id="${esc(v.id)}">${ic('ai')}KI fragen</button>`:''}<button class="btn ghost" data-act="vehedit" data-id="${esc(v.id)}">${ic('edit')}Bearbeiten</button></div></div>${CAR}</section>
+  ${notesCard(v)}
+  ${v.nextHint?`<div class="card hint"><b>Hinweis für diesen Besuch</b><p style="white-space:pre-wrap">${esc(v.nextHint)}</p></div>`:''}
+  <div class="card last"><div class="mute small">Zuletzt gemacht</div>${lv?`<h3 style="margin-top:4px">${fd(lv.date)} · ${fkm(lv.km)}</h3><p style="white-space:pre-wrap">${esc(lv.work)}</p>${lv.defects?`<p class="small"><span class="badge b-red">Mängel</span> ${esc(lv.defects)}</p>`:''}`:'<p>Noch kein Werkstattbesuch dokumentiert.</p>'}</div>
+  <div class="tabs" role="tablist">${T.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <section class="card">${panel(v)}</section></div>`};
+function notesOf(id){return D.notes.filter(x=>x.vehicleId===id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')))}
+function noteItem(x){return `<div class="li" style="align-items:flex-start"><div class="grow"><div class="mute small">${fd(x.date)}</div><p style="white-space:pre-wrap;margin:.2em 0">${esc(x.text||'(Foto)')}</p>${(x.photos||[]).length?`<div class="thumbs">${x.photos.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="Foto zur Bemerkung"></button>`).join('')}</div>`:''}</div><div class="row" style="flex:none">${x.done?'':`<button class="btn sm" data-act="notedone" data-id="${esc(x.id)}">Erledigt</button>`}<button class="icb" data-act="noteedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div></div>`}
+function notesCard(v){const l=notesOf(v.id);const open=l.filter(x=>!x.done),done=l.filter(x=>x.done);if(!l.length)return '';
+  return `<div class="card hint"><div class="row between"><h3>Bemerkungen</h3><button class="btn sm" data-act="notenew" data-id="${esc(v.id)}">${ic('plus')}Neu</button></div>${open.map(noteItem).join('')||'<p class="mute small">Keine offenen Bemerkungen.</p>'}${done.length?`<details><summary>Erledigt (${done.length})</summary>${done.map(noteItem).join('')}</details>`:''}</div>`}
+const WHEELS=[['VL','vorne links'],['VR','vorne rechts'],['HL','hinten links'],['HR','hinten rechts']];
+function lastMeasure(v){return visitsOf(v.id).find(x=>x.measures&&(Object.values(x.measures.druck||{}).some(y=>y!=='')||Object.values(x.measures.profil||{}).some(y=>y!=='')))}
+function measGrid(ms){if(!ms)return '';const cell=(k,w)=>{const val=ms[k]?.[w];if(val===''||val==null)return '–';const num=Number(val);const cls=k==='profil'?(num<1.6?'b-red':num<3?'b-warn':''):'';return `<b class="${cls?'tc '+cls:''}">${esc(String(val).replace('.',','))}</b>`};
+  return `<table class="mt"><thead><tr><th></th>${WHEELS.map(w=>`<th>${w[0]}</th>`).join('')}</tr></thead><tbody>${ms.druck&&Object.values(ms.druck).some(y=>y!=='')?`<tr><td class="mute">Druck bar</td>${WHEELS.map(w=>`<td>${cell('druck',w[0])}</td>`).join('')}</tr>`:''}${ms.profil&&Object.values(ms.profil).some(y=>y!=='')?`<tr><td class="mute">Profil mm</td>${WHEELS.map(w=>`<td>${cell('profil',w[0])}</td>`).join('')}</tr>`:''}</tbody></table>${ms.season?`<p class="small mute">${esc(ms.season)}${ms.spare?' · Reserve '+esc(String(ms.spare).replace('.',','))+' bar':''}</p>`:''}`}
+function overview(v){const d=remOf(v.id).map(r=>({r,v,d:due(r)})).filter(x=>x.d.st==='over'||x.d.st==='soon');const wk=weakFor(v).filter(w=>w.relevance==='hoch').slice(0,3);const cand=candidates(v).ok.length;
+  const log=[...(v.kmLog||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6);
+  const lm=lastMeasure(v);
+  return `<div class="stack-v">${lm?`<div class="c2"><div class="row between"><b>Reifen (${fd(lm.date)})</b><button class="btn sm ghost" data-act="meas" data-id="${esc(v.id)}">Neu messen</button></div>${measGrid(lm.measures)}</div>`:''}<div class="kv">${VF.slice(1).map(([k])=>`<div><span>${L[k]}</span><b>${k==='km'?fkm(v[k]):k==='ez'?fd(v[k]):k==='power'&&v.power?esc(v.power)+' kW / '+Math.round(v.power*1.35962)+' PS':esc(v[k]||'–')}</b></div>`).join('')}</div>
+  ${cand?`<div class="c2 row between"><span>${cand} geprüfte Werte von baugleichen Fahrzeugen verfügbar.</span><button class="btn sm" data-act="tab" data-t="technik">Ansehen</button></div>`:''}
+  ${d.length?`<div><h3>Fällig</h3>${d.map(remRow).join('')}</div>`:''}
+  ${wk.length?`<div><h3>Wichtige Schwachstellen</h3>${wk.map(w=>`<div class="li"><span class="badge ${w.status==='bestaetigt'?'b-ok':'b-warn'}">${w.status==='bestaetigt'?'bestätigt':'unbestätigt'}</span><b class="grow">${esc(w.title)}</b></div>`).join('')}</div>`:''}
+  <div><h3>Kilometerstände</h3>${log.length?`<table><tbody>${log.map(l=>`<tr><td>${fd(l.date)}</td><td class="v" style="text-align:right">${fkm(l.km)}</td></tr>`).join('')}</tbody></table>`:empty('Noch keine Kilometerstände erfasst.')}</div></div>`}
+function timeline(v){const vs=visitsOf(v.id);
+  return `<div class="row between"><h2>Fahrzeughistorie</h2><button class="btn sm pri" data-act="visitnew" data-id="${esc(v.id)}">${ic('plus')}Eintrag</button></div>
+  ${vs.length?`<div class="tl" style="margin-top:16px">${vs.map((x,i)=>{const cl=x.checklist;const ok=cl?cl.items.filter(t=>t.res==='ok').length:0,bad=cl?cl.items.filter(t=>t.res==='bad'):[];const ph=[...(x.before||[]).map(p=>({...p,l:'vorher'})),...(x.after||[]).map(p=>({...p,l:'nachher'})),...(x.photos||[]).map(p=>({...p,l:p.label||'Foto'}))];
+    return `<div class="tli c2${i?'':' first'}"><div class="row between"><b>${fd(x.date)} · ${fkm(x.km)}</b><div class="row"><button class="icb" data-act="visitedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div></div>
+    <p style="white-space:pre-wrap">${esc(x.work)}</p>${x.measures?measGrid(x.measures):''}
+    ${lines(x.parts).length?`<div class="small mute">Ersatzteile</div><ul>${lines(x.parts).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}
+    ${cl?`<p class="small"><span class="badge b-info">${esc(cl.name)}</span> ${ok} i.O.${bad.length?` · <span style="color:var(--red)">${bad.length} n.i.O.: ${esc(bad.map(b=>b.t+(b.v?' ('+b.v+')':'')).join(', '))}</span>`:''}</p>`:''}
+    ${x.defects?`<p class="small"><span class="badge b-red">Mängel</span> ${esc(x.defects)}</p>`:''}
+    ${x.custNote?`<p class="small"><span class="mute">Kunde:</span> ${esc(x.custNote)}</p>`:''}${x.notes?`<p class="small"><span class="mute">Notiz:</span> ${esc(x.notes)}</p>`:''}
+    ${ph.length?`<div class="thumbs">${ph.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="Foto ${p.l}"><small>${p.l}</small></button>`).join('')}</div>`:''}</div>`}).join('')}
+    <div class="tli"><span class="mute small">${fd(v.createdAt)} · Akte angelegt</span></div></div>`:`<div style="margin-top:12px">${empty('Noch keine Einträge. Tippe auf „Eintrag“, um die erste Arbeit zu dokumentieren.')}</div>`}`}
+function techPanel(v){const t=techOf(v.id);const {ok,blocked}=candidates(v);const g={};t.forEach(e=>(g[e.cat]=g[e.cat]||[]).push(e));
+  return `<div class="row between"><h2>Technische Daten</h2><button class="btn sm pri" data-act="techadd" data-id="${esc(v.id)}">${ic('plus')}Wert</button></div>
+  ${t.length?Object.keys(g).sort().map(c=>`<h3 style="margin-top:18px">${esc(c)}</h3><table class="stack"><thead><tr><th>Bezeichnung</th><th>Wert</th><th>Status</th><th>Quelle</th><th></th></tr></thead><tbody>${g[c].map(e=>`<tr><td>${esc(e.name)}${e.note?`<div class="mute small">${esc(e.note)}</div>`:''}</td><td class="v">${esc(e.value)} ${esc(e.unit||'')}</td><td><span class="badge ${STAT[e.status]?.[1]||'b-mute'}">${STAT[e.status]?.[0]||'?'}</span></td><td class="small mute">${esc(e.source||'keine Quelle')}</td><td><div class="row">${e.status!=='geprueft'?`<button class="btn sm" data-act="techok" data-id="${esc(e.id)}">Geprüft</button>`:''}<button class="icb" data-act="techedit" data-id="${esc(e.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div></td></tr>`).join('')}</tbody></table>`).join('')
+  :`<div style="margin-top:12px">${empty('Für dieses Fahrzeug sind noch keine verlässlichen technischen Daten hinterlegt. Trage Werte aus den Herstellerunterlagen ein und markiere sie als geprüft – dann stehen sie bei baugleichen Fahrzeugen automatisch bereit.')}</div>`}
+  ${ok.length?`<div class="c2" style="margin-top:18px"><div class="row between"><h3>Von baugleichen Fahrzeugen (${ok.length})</h3><button class="btn sm pri" data-act="techtakeall" data-id="${esc(v.id)}">Alle übernehmen</button></div><p class="mute small">Hersteller, Baureihe, Motor, Baujahr (±1) und für den jeweiligen Wert relevante Merkmale stimmen überein. Nur dort geprüfte Werte.</p>${ok.map((x,i)=>`<div class="li"><div class="grow"><b>${esc(x.e.cat)}: ${esc(x.e.name)}</b> <span class="v" style="color:var(--m1);font-weight:700">${esc(x.e.value)} ${esc(x.e.unit||'')}</span><div class="mute small">von ${esc(x.w.plate)} · ${esc(vname(x.w))}</div></div><button class="btn sm" data-act="techtake" data-id="${esc(v.id)}" data-i="${i}">Übernehmen</button></div>`).join('')}</div>`:''}
+  ${blocked.length?`<details style="margin-top:12px"><summary>${blocked.length} Werte ähnlicher Fahrzeuge wurden bewusst nicht übernommen</summary>${blocked.slice(0,30).map(x=>`<div class="li small"><div class="grow">${esc(x.e.cat)}: ${esc(x.e.name)} von ${esc(x.w.plate)}<div class="mute">${x.m.diff.length?'Abweichend: '+esc(x.m.diff.join(', ')):''}${x.m.diff.length&&x.m.miss.length?' · ':''}${x.m.miss.length?'Fehlt zum Abgleich: '+esc(x.m.miss.join(', ')):''}</div></div></div>`).join('')}</details>`:''}`}
+function weakCard(w,actions=true){const st=w.status==='bestaetigt';return `<div class="c2 wk ${esc(w.relevance||'')}" style="margin-top:12px"><div class="row between"><h3>${esc(w.title)}</h3><div class="row"><span class="badge ${REL[w.relevance]||'b-mute'}">Relevanz ${esc(w.relevance||'?')}</span><span class="badge ${st?'b-ok':'b-warn'}">${st?'bestätigt':'unbestätigt'}</span>${w.origin==='ki'?'<span class="badge b-info">KI-Vorschlag</span>':''}</div></div>
+  <p class="mute small">${esc([w.cat,w.make,w.series||w.model,w.engineCode,(w.yearFrom||w.yearTo)?`Bj. ${w.yearFrom||'?'}–${w.yearTo||'?'}`:''].filter(Boolean).join(' · '))}</p>
+  <p style="white-space:pre-wrap">${esc(w.desc)}</p>
+  <details><summary>Details, Prüfung & Reparatur</summary><dl>${[['Typische Symptome',w.symptoms],['Betroffene Motorisierungen',w.engines],['Bekannte Ursachen',w.causes],['Prüfmöglichkeiten',w.checks],['Mögliche Reparatur',w.repairs],['Quelle',w.source||'keine Quelle angegeben']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b||'–')}</dd>`).join('')}</dl></details>
+  ${actions?`<div class="row" style="margin-top:8px">${st?'':`<button class="btn sm" data-act="weakok" data-id="${esc(w.id)}">Als bestätigt markieren</button>`}<button class="btn sm ghost" data-act="weakedit" data-id="${esc(w.id)}">${ic('edit')}Bearbeiten</button></div>`:''}</div>`}
+function weakPanel(v){const l=weakFor(v);const ai=S.weakAI[v.id];
+  return `<div class="row between"><h2>Fahrzeug-Schwachstellen</h2><div class="row"><button class="btn sm pri" data-act="weakadd" data-id="${esc(v.id)}">${ic('plus')}Eigene</button>${S.sample?`<button class="btn sm" data-act="weakai" data-id="${esc(v.id)}">${ic('ai')}KI-Recherche</button>`:''}</div></div>
+  <p class="mute small">Automatisch geladen nach Hersteller, Baureihe/Modell, Motorcode und Baujahr. KI-Vorschläge bleiben „unbestätigt“, bis du sie selbst geprüft hast.</p>
+  ${l.length?l.map(w=>weakCard(w)).join(''):`<div style="margin-top:12px">${empty('Für diese Konfiguration sind noch keine Schwachstellen in deiner Datenbank. Trage eigene Erfahrungen ein oder starte eine KI-Recherche.')}</div>`}
+  ${ai?`<div class="c2" style="margin-top:18px;border-color:var(--blue)"><div class="row between"><h3>KI-Vorschläge – nicht verifiziert</h3><div class="row">${ai.length?`<button class="btn sm" data-act="weaksaveall" data-id="${esc(v.id)}">Alle als unbestätigt speichern</button>`:''}<button class="btn sm ghost" data-act="weakdrop" data-id="${esc(v.id)}">Verwerfen</button></div></div>
+    ${ai.length?ai.map((w,i)=>weakCard(w,false)+`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="weaksave" data-id="${esc(v.id)}" data-i="${i}">Speichern (unbestätigt)</button></div>`).join(''):'<p>Die KI hat keine gesicherten Schwachstellen für diese Konfiguration genannt.</p>'}</div>`:''}`}
+function remPanel(v){const l=remOf(v.id).map(r=>({r,v,d:due(r)})).sort((a,b)=>({over:0,soon:1,ok:2,none:3})[a.d.st]-({over:0,soon:1,ok:2,none:3})[b.d.st]);
+  return `<div class="row between"><h2>Wartung & Erinnerungen</h2><button class="btn sm pri" data-act="remadd" data-id="${esc(v.id)}">${ic('plus')}Erinnerung</button></div>
+  <p class="mute small">Fällig nach Datum und/oder Kilometerstand. Intervalle bitte laut Herstellervorgabe eintragen.</p>
+  ${l.length?l.map(x=>`<div class="li"><div class="grow"><b>${esc(x.r.title)}</b> <span class="badge ${DST[x.d.st][1]}">${DST[x.d.st][0]}</span><div class="mute small">${esc(dueText(x.d))}</div>${x.r.note?`<div class="small">${esc(x.r.note)}</div>`:''}</div><div class="row"><button class="btn sm" data-act="remdone" data-id="${esc(x.r.id)}">Erledigt</button><button class="icb" data-act="remedit" data-id="${esc(x.r.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div></div>`).join('')
+  :`<div class="chips" style="margin-top:12px">${REMP.map(p=>`<button class="btn sm ghost" data-act="remadd" data-id="${esc(v.id)}" data-p="${esc(p)}">${ic('plus')}${esc(p)}</button>`).join('')}</div>`}`}
+function photoPanel(v){const all=[...(v.photos||[]).map(p=>({...p})),...notesOf(v.id).flatMap(x=>(x.photos||[]).map(p=>({...p,label:'Bemerkung',date:x.date}))),...visitsOf(v.id).flatMap(x=>[...(x.before||[]).map(p=>({...p,label:'vorher',date:x.date})),...(x.after||[]).map(p=>({...p,label:'nachher',date:x.date})),...(x.photos||[]).map(p=>({...p,label:p.label||'Messung',date:x.date}))])];
+  return `<div class="row between"><h2>Fotos</h2><div class="row"><button class="btn sm pri" data-act="pcam" data-id="${esc(v.id)}">${ic('cam')}Kamera</button><button class="btn sm" data-act="pgal" data-id="${esc(v.id)}">Galerie</button></div></div>
+  ${all.length?`<div class="thumbs" style="margin-top:12px">${all.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="${esc(p.label||'Foto')}"><small>${esc(p.label||'')} ${fd(p.date)}</small></button>`).join('')}</div>`:`<div style="margin-top:12px">${empty('Noch keine Fotos.')}</div>`}`}
+const vehView=(title,fn)=>()=>{const v=veh(S.cur);return `<div class="stack-v"><h1>${title}</h1><div class="card">${picker()}</div>${v?`<a href="#akte-${esc(v.id)}" data-gotab="uebersicht" class="row" style="text-decoration:none">${plate(v.plate,1)}<span>${esc(vname(v))} – Akte öffnen</span></a>`:''}${fn(v)}</div>`};
+V.historie=vehView('Fahrzeughistorie',v=>{if(v)return `<section class="card">${timeline(v)}</section>`;const r=[...D.visits].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25);
+  return `<section class="card"><h2>Letzte Werkstattbesuche</h2>${r.length?r.map(x=>{const w=veh(x.vehicleId);return w?`<a class="li" href="#akte-${esc(w.id)}" data-gotab="historie">${plate(w.plate,1)}<div class="grow"><b>${fd(x.date)} · ${fkm(x.km)}</b><div class="mute small">${esc(String(x.work||'').slice(0,120))}</div></div></a>`:''}).join(''):empty('Noch keine Besuche dokumentiert.')}</section>`});
+V.schwachstellen=vehView('Fahrzeug-Schwachstellen',v=>v?`<section class="card">${weakPanel(v)}</section>`:`<section class="card"><h2>Alle Einträge (${D.weak.length})</h2>${D.weak.length?[...D.weak].sort((a,b)=>String(a.make+a.series).localeCompare(String(b.make+b.series))).map(w=>weakCard(w)).join(''):empty('Die Schwachstellen-Datenbank ist noch leer. Wähle ein Fahrzeug, um Einträge anzulegen.')}</section>`);
+V.technik=vehView('Technische Datenbank',v=>v?`<section class="card">${techPanel(v)}</section>`:`<section class="card"><div class="fgrid"><label class="f">Kategorie<select data-chg="tcat"><option value="">Alle</option>${Object.keys(CATS).map(c=>`<option${S.tcat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="f">Fahrzeug / Wert filtern<input type="search" data-inp="tflt" value="${esc(S.tflt||'')}" placeholder="z. B. F30, N47, Reifendruck"></label></div><div id="tlist" style="margin-top:14px">${tlist()}</div></section>`);
+function tlist(){const q=n(S.tflt);const l=D.tech.filter(e=>(!S.tcat||e.cat===S.tcat)).map(e=>({e,w:veh(e.vehicleId)})).filter(x=>x.w&&(!q||n([x.w.make,x.w.model,x.w.series,x.w.engineCode,x.w.engine,x.e.cat,x.e.name].join(' ')).includes(q)));
+  if(!l.length)return empty(D.tech.length?'Keine passenden Werte.':'Noch keine technischen Werte gespeichert. Wähle oben ein Fahrzeug und trage geprüfte Werte ein.');
+  const g={};l.forEach(x=>{const k=[x.w.make,x.w.series,x.w.engineCode||x.w.engine].filter(Boolean).join(' · ')||'ohne Konfiguration';(g[k]=g[k]||[]).push(x)});
+  return Object.keys(g).sort().map(k=>`<h3 style="margin-top:14px">${esc(k)}</h3><table class="stack"><thead><tr><th>Kategorie</th><th>Bezeichnung</th><th>Wert</th><th>Status</th><th>Fahrzeug</th></tr></thead><tbody>${g[k].map(x=>`<tr><td>${esc(x.e.cat)}</td><td>${esc(x.e.name)}</td><td class="v">${esc(x.e.value)} ${esc(x.e.unit||'')}</td><td><span class="badge ${STAT[x.e.status]?.[1]}">${STAT[x.e.status]?.[0]}</span></td><td><a href="#akte-${esc(x.w.id)}" data-gotab="technik">${esc(x.w.plate)}</a> <span class="mute small">Bj. ${esc(x.w.year||'?')}</span></td></tr>`).join('')}</tbody></table>`).join('')}
+V.checklisten=()=>{const l=[...D.checklists].sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(String(b.name)));
+  return `<div class="stack-v"><div class="row between"><h1>Werkstatt-Checklisten</h1><button class="btn pri" data-act="clnew">${ic('plus')}Neue Checkliste</button></div>
+  ${l.length?`<div class="grid g2">${l.map(c=>`<div class="card stack-v" style="gap:10px"><div class="row between"><h2>${esc(c.name)}</h2><span class="mute small">${(c.items||[]).length} Punkte</span></div><p class="mute small">${esc((c.items||[]).slice(0,4).map(i=>i.t).join(' · '))}${(c.items||[]).length>4?' …':''}</p><div class="row"><button class="btn pri" data-act="clrun" data-id="${esc(c.id)}">Durchführen</button><button class="btn ghost" data-act="cledit" data-id="${esc(c.id)}">${ic('edit')}Bearbeiten</button></div></div>`).join('')}</div>`
+  :`<div class="card">${empty('Noch keine Checklisten vorhanden.')}<button class="btn" style="margin-top:12px" data-act="cldefaults">Standard-Checklisten anlegen</button></div>`}</div>`};
+V.arbeit=()=>{const v=veh(S.cur);const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,8);
+  return `<div class="stack-v"><h1>Arbeiten dokumentieren</h1><div class="card stack-v">${picker()}${v?`<button class="bigcam" data-act="visitnew" data-id="${esc(v.id)}">${ic('doc')}<span>Neuer Eintrag für ${esc(v.plate)}</span></button>`:'<p class="mute">Wähle ein Fahrzeug oder tippe unten auf ein zuletzt bearbeitetes.</p>'}</div>
+  <div class="card"><h2>Zuletzt bearbeitet</h2>${rec.length?rec.map(w=>`<div class="li">${plate(w.plate,1)}<div class="grow">${esc(vname(w))}</div><button class="btn sm pri" data-act="visitnew" data-id="${esc(w.id)}">Eintrag</button></div>`).join(''):empty('Noch keine Fahrzeuge.')}</div></div>`};
+V.wartung=()=>{const all=allDue();const f=S.wf||'faellig';const l=f==='faellig'?all.filter(x=>x.d.st==='over'||x.d.st==='soon'):all;
+  return `<div class="stack-v"><h1>Wartung & Erinnerungen</h1><div class="tabs"><button class="${f==='faellig'?'on':''}" data-act="wf" data-t="faellig">Fällig (${all.filter(x=>x.d.st==='over'||x.d.st==='soon').length})</button><button class="${f==='alle'?'on':''}" data-act="wf" data-t="alle">Alle (${all.length})</button></div>
+  <div class="card">${l.length?l.map(remRow).join(''):empty(f==='faellig'?'Nichts fällig.':'Noch keine Erinnerungen. Lege sie in der Fahrzeugakte unter „Wartung“ an.')}</div>
+  <div class="card stack-v">${picker()}${veh(S.cur)?`<button class="btn pri" data-act="remadd" data-id="${esc(S.cur)}">${ic('plus')}Erinnerung für ${esc(veh(S.cur).plate)}</button>`:''}</div></div>`};
+V.suche=()=>`<div class="stack-v"><h1>Suche</h1><input type="search" id="sq" data-inp="sq" value="${esc(S.q)}" placeholder="Kennzeichen, Kunde, Hersteller, Modell, Motor, Baureihe, FIN" style="font-size:20px;min-height:56px"><div class="card" id="sres">${sres()}</div></div>`;
+function sres(){const q=n(S.q);if(!q)return `<p class="mute">Tippe los – Ergebnisse erscheinen sofort.</p>`;const qk=nk(S.q);const F=[['plate','Kennzeichen'],['make','Hersteller'],['model','Modell'],['engine','Motorisierung'],['engineCode','Motorcode'],['series','Baureihe'],['vin','FIN']];
+  const hits=[];for(const v of D.vehicles){const c=custOf(v);const why=[];for(const [k,l] of F)if(v[k]&&(n(v[k]).includes(q)||nk(v[k]).includes(qk)))why.push(l);if(c&&(n(c.name).includes(q)||nk(c.phone).includes(qk)))why.push('Kunde');if(why.length)hits.push({v,why,s:why.includes('Kennzeichen')?0:1})}
+  hits.sort((a,b)=>a.s-b.s);const cs=D.customers.filter(c=>n(c.name).includes(q)&&!D.vehicles.some(v=>v.customerId===c.id));
+  return (hits.length?hits.slice(0,50).map(h=>vRow(h.v,' · Treffer: '+esc(h.why.join(', ')))).join(''):'')+cs.map(c=>`<div class="li"><b class="grow">${esc(c.name)}</b><span class="mute small">Kunde ohne Fahrzeug</span></div>`).join('')||empty('Keine Treffer.')}
+V.einstellungen=()=>{const key=kiKey();
+  return `<div class="stack-v"><h1>Einstellungen</h1>
+  <div class="card stack-v"><h2>Werkstatt</h2><label class="f">Name der Werkstatt<input id="setName" value="${esc(S.wname||'')}" placeholder="z. B. Kfz-Technik Muster"></label><div><button class="btn pri" data-act="setsave">Speichern</button></div></div>
+  <div class="card stack-v"><h2>Datensicherung</h2><p>Alle Daten und Fotos liegen <b>nur auf diesem Gerät</b>. Wird die App gelöscht oder geht das Handy kaputt, sind sie ohne Sicherung weg. Erstelle regelmäßig eine Sicherung und lege sie z. B. in Google Drive oder auf einen USB-Stick. Mit derselben Datei überträgst du die Daten auch aufs Tablet.</p>
+  <p class="mute small">Letzte Sicherung: ${LS.get('wa-lastbackup',0)?new Date(LS.get('wa-lastbackup',0)).toLocaleString('de-DE'):'noch nie'} · <span id="stUse">Speicher wird ermittelt …</span></p>
+  <div class="row"><button class="btn pri" data-act="backup">Sicherung erstellen</button><label class="btn" for="rsIn">Sicherung einspielen</label><input type="file" id="rsIn" accept=".zip,application/zip" hidden data-chg="restore"></div></div>
+  <div class="card stack-v"><h2>KI (optional)</h2><p>Ohne KI liest die App Kennzeichen, Fahrzeugschein und Messwerte direkt auf dem Handy aus – kostenlos und ohne Internet. Mit KI wird das Auslesen deutlich genauer (auch Zeigerinstrumente), und es gibt den Werkstattassistenten und die Schwachstellen-Recherche. Dafür brauchst du einen eigenen API-Schlüssel von Anthropic (console.anthropic.com, kostenpflichtig pro Anfrage). Beim Auslesen werden nur die Fotos bzw. Fahrzeugdaten geschickt, nie Kundenname, Telefon oder E-Mail.</p>
+  <label class="f">Anthropic-API-Schlüssel<input type="password" id="kiKey" value="${esc(key)}" placeholder="sk-ant-…" autocomplete="off"></label>
+  <div class="row"><button class="btn pri" data-act="kisave">Speichern</button>${key?'<button class="btn" data-act="kitest">Testen</button><button class="btn danger" data-act="kidel">Entfernen</button>':''}<span class="badge ${S.kiReady?'b-ok':'b-mute'}">${S.kiReady?'KI an':'KI aus'}</span></div></div>
+  <div class="card"><h2>Datenschutz (DSGVO)</h2><ul><li>Kundendaten, Fahrzeugakten und Fotos werden ausschließlich lokal in der App auf diesem Gerät gespeichert – ohne Cloud und ohne Server.</li><li>Fotos aus der App landen nicht in der Galerie des Handys.</li><li>Kennzeichen werden nicht in externen Halter-Datenbanken abgefragt.</li><li>Die Sicherungsdatei enthält alle Kundendaten: sicher aufbewahren und nicht weitergeben.</li><li>Auskunft: Sicherung erstellen. Löschung: in der Fahrzeugakte unter „Bearbeiten“ bzw. beim Kunden.</li></ul></div>
+  <div class="card row between"><div><h2>App-Version</h2><p class="mute small">${esc(APPV)} · ${D.vehicles.length} Fahrzeuge · ${D.customers.length} Kunden · ${D.visits.length} Einträge · ${D.notes.length} Bemerkungen</p></div><button class="btn" data-act="updcheck">Nach Updates suchen</button></div></div>`};
+
+/* ---------- Formulare ---------- */
+function vehForm(id,pre={},marks=[],note=''){const v=id?veh(id):pre;const c=id?custOf(v)||{}:{};S.m={type:'veh',id};
+  const fld=([k,l,t,o])=>{const val=v?.[k]??'';if(t==='select')return `<label class="f">${l}<select name="${k}">${o.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+    return `<label class="f">${l}<input name="${k}" type="${t}" value="${esc(val)}" ${o?`placeholder="${esc(o)}"`:''}${k==='plate'&&id?' readonly':''}${k==='plate'?' autocapitalize="characters"':''}${t==='number'?' inputmode="numeric"':''}${marks.includes(k)?' class="ai"':''}></label>`};
+  modal(id?'Fahrzeug bearbeiten':'Neue Fahrzeugakte',`<form id="vf" class="stack-v" onsubmit="return false">
+  <div class="c2 row between"><span class="small grow">Fahrzeugschein fotografieren – Hersteller, Modell, Typ, Schlüsselnummern, FIN, Erstzulassung, Leistung, Hubraum, Kraftstoff und Reifen werden eingetragen.</span><button type="button" class="btn sm pri" data-act="scan">${ic('cam')}Fahrzeugschein scannen</button></div><div id="scanMsg">${note?`<div class="banner">${esc(note)}</div>`:''}</div>
+  <h3>Fahrzeug</h3><div class="fgrid">${VF.map(fld).join('')}</div>
+  ${id?'<p class="mute small">Das Kennzeichen ist die Fahrzeug-ID und kann nicht geändert werden.</p>':''}
+  <h3>Kunde</h3><div class="fgrid"><label class="f">Kundenname<input name="cname" value="${esc(c.name||'')}" list="custList" autocomplete="off"></label><label class="f">Telefon<input name="cphone" type="tel" value="${esc(c.phone||'')}"></label><label class="f">E-Mail<input name="cemail" type="email" value="${esc(c.email||'')}"></label></div>
+  <datalist id="custList">${D.customers.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
+  <label class="f">Hinweise für den nächsten Besuch<textarea name="nextHint">${esc(v?.nextHint||'')}</textarea></label>
+  <div class="row"><button type="button" class="btn pri" data-act="vehsave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${id?`<button type="button" class="btn danger" data-act="vehdel" data-id="${esc(id)}">Akte löschen</button>`:''}</div></form>`)}
+async function vehSave(){const fd=Object.fromEntries(new FormData($('#vf')));const plateV=String(fd.plate||'').trim().toUpperCase().replace(/\s+/g,' ');const isNew=!S.m.id;const key=isNew?pk(plateV):S.m.id;
+  if(!key)throw new Error('Bitte ein Kennzeichen eingeben.');if(isNew&&veh(key))throw new Error('Für dieses Kennzeichen gibt es bereits eine Akte.');
+  if(fd.year&&(fd.year<1900||fd.year>2100))throw new Error('Bitte ein gültiges Baujahr eingeben.');
+  const old=isNew?{}:clean(veh(key));delete old.id;
+  let cid=old.customerId||'';const cn=String(fd.cname||'').trim(),cp=String(fd.cphone||'').trim(),ce=String(fd.cemail||'').trim();
+  if(cn||cp||ce){if(!cid){const ex=D.customers.find(c=>n(c.name)===n(cn)&&cn&&(!cp||!c.phone||nk(c.phone)===nk(cp)));cid=ex?.id||newId('customers')}
+    const prev=D.customers.find(c=>c.id===cid)||{};const nd={name:cn||prev.name||'',phone:cp||prev.phone||'',email:ce||prev.email||''};
+    if(nd.name!==prev.name||nd.phone!==prev.phone||nd.email!==prev.email)await put('customers',cid,{...nd,createdAt:prev.createdAt||now(),updatedAt:now()})}
+  const v={...old};for(const [k] of VF){const raw=String(fd[k]??'').trim();v[k]=NUM.includes(k)?(raw===''?'':Number(raw)):raw}
+  v.plate=plateV;v.customerId=cid;v.nextHint=String(fd.nextHint||'').trim();v.kmLog=[...(old.kmLog||[])];if(v.km!==''&&v.km!==old.km)v.kmLog.push({date:today(),km:v.km});
+  if(!v.year&&v.ez)v.year=Number(v.ez.slice(0,4));v.photos=old.photos||[];v.createdAt=old.createdAt||now();v.updatedAt=now();
+  if(isNew&&S.cap?.blob&&pk(S.cap.plate)===key&&S.assets){try{v.photos=[{id:await upload(S.cap.blob),kind:'foto',label:'Fahrzeugaufnahme',date:today()}]}catch(e){toast(e.message,true)}}
+  await put('vehicles',key,v);
+  if(isNew){S.cap=null;const cand=candidates({...v,id:key}).ok;if(cand.length){const k=await takeOver({...v,id:key},cand);toast(`${k} technische Werte von baugleichen Fahrzeugen übernommen – bitte prüfen.`)}}
+  closeM();S.cur=key;S.tab='uebersicht';location.hash='akte-'+key;toast('Fahrzeugakte gespeichert');schedule()}
+async function scan(btn){const shot=await takePhoto();if(!shot)return;const msg=$('#scanMsg');msg.innerHTML=`<div class="banner"><span class="spin"></span>Fahrzeugschein wird gelesen …</div>`;
+  try{const o=await readSchein(shot);const f=$('#vf');if(!f)return;let set=0;const diff=[];
+    for(const [k,val] of Object.entries(o)){if(k==='src')continue;const el=f.elements[k];if(!el||el.readOnly)continue;
+      if(!el.value){if(el.tagName==='SELECT'&&![...el.options].some(x=>x.value===String(val)))continue;el.value=String(val);el.classList.add('ai');set++}else if(nk(el.value)!==nk(val))diff.push(`${L[k]}: Schein „${val}“`)}
+    msg.innerHTML=`<div class="banner">${set?`${set} Felder per ${esc(o.src)} eingetragen (gelb markiert) – bitte prüfen.`:'Keine neuen Felder erkannt – Foto gerade, scharf und ohne Spiegelung aufnehmen.'} Der Motorcode steht nicht im Fahrzeugschein.${diff.length?' Abweichungen zu deinen Eingaben: '+esc(diff.join('; ')):''}</div>`}
+  catch(e){msg.innerHTML=`<div class="banner err">${esc(e.message)}</div>`}}
+
+function visitForm(vid,xid){const x=xid?D.visits.find(y=>y.id===xid):null;const v=veh(x?x.vehicleId:vid);if(!v)return toast('Bitte zuerst ein Fahrzeug wählen.',true);
+  S.m={type:'visit',vid:v.id,xid,files:{before:[],after:[]}};const rems=remOf(v.id).filter(r=>r.everyMonths||r.everyKm);
+  const ta=(k,l,ph='')=>`<label class="f full">${l}<textarea name="${k}" placeholder="${esc(ph)}">${esc(x?.[k]||'')}</textarea></label>`;
+  modal(xid?'Eintrag bearbeiten':'Arbeit dokumentieren – '+v.plate,`<form id="wf" class="stack-v" onsubmit="return false"><div class="fgrid"><label class="f">Datum<input type="date" name="date" value="${esc(x?.date||today())}"></label><label class="f">Kilometerstand<input type="number" inputmode="numeric" name="km" value="${esc(x?.km??v.km??'')}"></label>
+  ${ta('work','Durchgeführte Arbeiten *','z. B. Inspektion, Öl + Filter gewechselt')}${ta('parts','Verwendete Ersatzteile (eine Zeile pro Teil)','z. B. Ölfilter Mann HU 816 x')}${ta('defects','Festgestellte Mängel')}${ta('custNote','Kundenhinweise')}${ta('notes','Eigene Notizen')}
+  <label class="f full">Hinweis für den nächsten Besuch<textarea name="nextHint">${esc(v.nextHint||'')}</textarea></label></div>
+  <div class="grid g2">${['before','after'].map(k=>`<div class="c2"><div class="row between"><b>Fotos ${k==='before'?'vorher':'nachher'}</b><div class="row"><button type="button" class="btn sm" data-act="fcam" data-k="${k}">${ic('cam')}Foto</button><button type="button" class="btn sm ghost" data-act="fgal" data-k="${k}">Galerie</button></div></div><div class="thumbs" id="pv-${k}" style="margin-top:8px">${(x?.[k]||[]).map(p=>`<img data-ph="${esc(p.id)}" alt="">`).join('')}</div></div>`).join('')}</div>
+  ${rems.length&&!xid?`<div class="c2"><b>Bei diesem Besuch erledigt</b>${rems.map(r=>`<label class="row" style="margin-top:8px"><input type="checkbox" name="rem" value="${esc(r.id)}"> ${esc(r.title)}</label>`).join('')}</div>`:''}
+  <div class="row"><button type="button" class="btn pri" data-act="visitsave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Eintrag löschen</button>`:''}</div></form>`)}
+async function visitSave(btn){const f=$('#wf');const fd=new FormData(f);const g=k=>String(fd.get(k)||'').trim();const m=S.m;const v=veh(m.vid);
+  if(!g('work'))throw new Error('Bitte die durchgeführten Arbeiten eintragen.');if(!g('date'))throw new Error('Bitte ein Datum angeben.');
+  const old=m.xid?clean(D.visits.find(y=>y.id===m.xid)):{};const km=g('km')===''?'':Number(g('km'));
+  const ups={before:[...(old.before||[])],after:[...(old.after||[])]};let i=0;const tot=m.files.before.length+m.files.after.length;
+  for(const k of ['before','after'])for(const blob of m.files[k]){i++;btn.innerHTML=`<span class="spin"></span> Foto ${i}/${tot}`;ups[k].push({id:await upload(blob),kind:'foto',date:g('date')})}
+  const id=m.xid||newId('visits');const doc={...old,vehicleId:v.id,date:g('date'),km,work:g('work'),parts:g('parts'),defects:g('defects'),custNote:g('custNote'),notes:g('notes'),before:ups.before,after:ups.after,createdAt:old.createdAt||now(),updatedAt:now()};delete doc.id;
+  await put('visits',id,doc);await vehAfterVisit(v,g('date'),km,g('nextHint'));
+  for(const rid of fd.getAll('rem')){const r=D.reminders.find(x=>x.id===rid);if(r)await markDone(r,g('date'),km)}
+  closeM();toast('Eintrag in der Fahrzeughistorie gespeichert');schedule()}
+async function vehAfterVisit(v,date,km,hint){const nv=clean(v);delete nv.id;nv.updatedAt=now();if(hint!==undefined)nv.nextHint=hint;
+  if(km!==''&&km!=null){nv.kmLog=[...(nv.kmLog||[])];if(!nv.kmLog.some(l=>l.date===date&&l.km===km))nv.kmLog.push({date,km});if(!nv.km||km>=Number(nv.km))nv.km=km}
+  await put('vehicles',v.id,nv)}
+async function markDone(r,date,km){const v=veh(r.vehicleId);const d={lastDate:date,lastKm:km!==''&&km!=null?km:(v?.km??'')};if(r.dueDate&&r.everyMonths)d.dueDate=addMonths(date,r.everyMonths);await upd('reminders',r.id,d)}
+
+function measForm(vid){const v=veh(vid);if(!v)return;const lm=lastMeasure(v);const soll=techOf(v.id).filter(t=>t.cat==='Reifendruck');
+  S.m={type:'meas',vid:v.id,ph:{}};const cam=k=>`<button type="button" class="icb" data-act="mcam" data-k="${k}" aria-label="Wert per Foto">${ic('cam')}</button>`;
+  const fld=(k,label,ph,val='')=>`<label class="f">${label}<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="${k}" inputmode="decimal" placeholder="${esc(ph)}" value="${esc(val)}">${cam(k)}</span></label>`;
+  modal('Reifen & Kilometer – '+v.plate,`<form id="mf" class="stack-v" onsubmit="return false">
+  <p class="mute small">Kamera-Symbol antippen und Tacho, Druckanzeige oder Profiltiefenmesser fotografieren – der Wert wird eingetragen. Digitale Anzeigen klappen am besten${S.sample?'':', Zeigerinstrumente ohne KI meist nicht'}. Das Foto wird zur Messung gespeichert.</p>
+  <div class="fgrid"><label class="f">Datum<input type="date" name="date" value="${today()}"></label>${fld('km','Kilometerstand','z. B. 151230',v.km??'')}
+  <label class="f">Bereifung<select name="season"><option></option>${['Sommerreifen','Winterreifen','Ganzjahresreifen'].map(x=>`<option${lm?.measures?.season===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
+  ${soll.length?`<div class="c2 small">Sollwerte (Technik): ${soll.map(t=>`${esc(t.name)} ${esc(t.value)} ${esc(t.unit||'')} <span class="badge ${STAT[t.status]?.[1]}">${STAT[t.status]?.[0]}</span>`).join(' · ')}</div>`:''}
+  <h3>Reifendruck (bar)</h3><div class="fgrid">${WHEELS.map(w=>fld('druck_'+w[0],w[0]+' – '+w[1],'z. B. 2,3')).join('')}${fld('spare','Reserverad','')}</div>
+  <h3>Profiltiefe (mm)</h3><div class="fgrid">${WHEELS.map(w=>fld('profil_'+w[0],w[0]+' – '+w[1],'z. B. 5,5')).join('')}</div>
+  <label class="f">Bemerkung<textarea name="note" placeholder="z. B. Reifen innen abgefahren, DOT 2219"></textarea></label>
+  <div id="mmsg"></div><div class="row"><button type="button" class="btn pri" data-act="meassave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button></div></form>`)}
+async function measSave(){const f=$('#mf');const fd=new FormData(f);const g=k=>String(fd.get(k)||'').trim().replace(',','.');const m=S.m;const v=veh(m.vid);
+  const num=k=>{const x=g(k);if(x==='')return '';const y=Number(x);if(!isFinite(y))throw new Error('Ungültige Zahl bei '+k.replace('_',' '));return y};
+  const druck={},profil={};for(const [w] of WHEELS){druck[w]=num('druck_'+w);profil[w]=num('profil_'+w)}
+  for(const [w] of WHEELS){if(druck[w]!==''&&(druck[w]<0.5||druck[w]>6))throw new Error(`Reifendruck ${w} unplausibel (${druck[w]} bar).`);if(profil[w]!==''&&(profil[w]<0||profil[w]>20))throw new Error(`Profiltiefe ${w} unplausibel.`)}
+  const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&!isFinite(km))throw new Error('Ungültiger Kilometerstand.');
+  if(km!==''&&v.km&&km<Number(v.km)&&!m.kmOk){m.kmOk=true;throw new Error(`Kilometerstand ${km} ist kleiner als der gespeicherte (${v.km}). Nochmal „Speichern“ tippen, wenn er stimmt.`)}
+  const date=String(fd.get('date')||today());const photos=[];for(const [k,b] of Object.entries(m.ph))photos.push({id:await upload(b),kind:'foto',label:k==='km'?'Tacho':k.replace('_',' ').replace('druck','Druck').replace('profil','Profil'),date});
+  const any=Object.values(druck).some(x=>x!=='')||Object.values(profil).some(x=>x!=='');if(!any&&km===''&&!g('note'))throw new Error('Bitte mindestens einen Wert eintragen.');
+  const parts=[km!==''?'Kilometerstand':'' ,Object.values(druck).some(x=>x!=='')?'Reifendruck':'',Object.values(profil).some(x=>x!=='')?'Profiltiefe':''].filter(Boolean);
+  await put('visits',newId(),{vehicleId:v.id,type:'messung',date,km,work:'Messung: '+(parts.join(', ')||'Bemerkung')+(fd.get('note')?'\n'+String(fd.get('note')).trim():''),measures:{druck,profil,spare:num('spare'),season:String(fd.get('season')||'')},photos,parts:'',defects:Object.entries(profil).filter(([w,x])=>x!==''&&x<1.6).map(([w,x])=>`Profiltiefe ${w} ${x} mm unter 1,6 mm`).join('; '),createdAt:now(),updatedAt:now()});
+  await vehAfterVisit(v,date,km);closeM();toast('Messung gespeichert');schedule()}
+function noteForm(vid,nid){const x=nid?D.notes.find(y=>y.id===nid):null;const v=veh(x?x.vehicleId:vid);if(!v)return;S.m={type:'note',vid:v.id,nid,files:[],keep:[...(x?.photos||[])]};drawNote(x)}
+function drawNote(x){const m=S.m;const v=veh(m.vid);modal((m.nid?'Bemerkung bearbeiten – ':'Bemerkung – ')+v.plate,`<form id="nf" class="stack-v" onsubmit="return false">
+  <label class="f">Bemerkung<textarea name="text" id="nText" placeholder="z. B. Sommerreifen im Kofferraum, in Tüten verpackt">${esc(x?.text||$('#nText')?.value||'')}</textarea></label>
+  <div class="row"><button type="button" class="btn pri" data-act="ncam">${ic('cam')}Foto aufnehmen</button><button type="button" class="btn" data-act="ngal">Aus Galerie</button></div>
+  <div class="thumbs" id="npv">${m.keep.map(p=>`<img data-ph="${esc(p.id)}" alt="">`).join('')}</div>
+  <p class="mute small">Fotos werden nur in der App gespeichert, nicht in der Galerie.</p>
+  <div class="row"><button type="button" class="btn pri" data-act="notesave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${m.nid?`<button type="button" class="btn danger" data-act="notedel" data-id="${esc(m.nid)}">Löschen</button>`:''}</div></form>`)}
+function addPreview(sel,blob){const pv=$(sel);if(!pv)return;const i=document.createElement('img');i.src=URL.createObjectURL(blob);i.alt='';pv.append(i)}
+
+function techForm(vid,eid){const e=eid?D.tech.find(t=>t.id===eid):null;S.m={type:'tech',vid:e?e.vehicleId:vid,eid};
+  modal(eid?'Technischen Wert bearbeiten':'Technischen Wert eintragen',`<form id="tf" class="stack-v" onsubmit="return false"><div class="fgrid">
+  <label class="f">Kategorie<select name="cat">${Object.keys(CATS).map(c=>`<option${e?.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+  <label class="f">Bezeichnung *<input name="name" value="${esc(e?.name||'')}" placeholder="z. B. Vorderachse Volllast"></label>
+  <label class="f">Wert *<input name="value" value="${esc(e?.value||'')}" placeholder="z. B. 2,5"></label>
+  <label class="f">Einheit<input name="unit" value="${esc(e?.unit||'')}" placeholder="bar, Nm, l, mm …" list="units"></label>
+  <label class="f full">Quelle *<input name="source" value="${esc(e?.source||'')}" placeholder="z. B. Herstellerunterlagen, Tankdeckel-Aufkleber, Betriebsanleitung S. 212"></label>
+  <label class="f full">Bemerkung<input name="note" value="${esc(e?.note||'')}"></label>
+  <label class="f">Prüfstatus<select name="status">${Object.entries(STAT).map(([k,s])=>`<option value="${k}"${(e?.status||'ungeprueft')===k?' selected':''}>${s[0]}</option>`).join('')}</select></label></div>
+  <datalist id="units">${['bar','Nm','l','ml','mm','V','Ah','A','km','Monate','%'].map(u=>`<option value="${u}">`).join('')}</datalist>
+  <p class="mute small">„Geprüft“ nur wählen, wenn der Wert aus verlässlichen Herstellerangaben stammt. Nur geprüfte Werte werden auf baugleiche Fahrzeuge übertragen.</p>
+  <div class="row"><button type="button" class="btn pri" data-act="techsave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${eid?`<button type="button" class="btn danger" data-act="techdel" data-id="${esc(eid)}">Löschen</button>`:''}</div></form>`)}
+function weakForm(vid,wid,pre){const w=wid?D.weak.find(x=>x.id===wid):(pre||{});const v=veh(vid);S.m={type:'weak',wid};const b=w.make?w:{make:v?.make,model:v?.model,series:v?.series,engineCode:v?.engineCode,relevance:'mittel',status:'unbestaetigt',origin:'werkstatt'};
+  const i=(k,l,ph='')=>`<label class="f">${l}<input name="${k}" value="${esc(b[k]??'')}" placeholder="${esc(ph)}"></label>`,t=(k,l)=>`<label class="f full">${l}<textarea name="${k}">${esc(b[k]||'')}</textarea></label>`;
+  modal(wid?'Schwachstelle bearbeiten':'Schwachstelle eintragen',`<form id="kf" class="stack-v" onsubmit="return false"><div class="fgrid">
+  <label class="f full">Titel *<input name="title" value="${esc(b.title||'')}" placeholder="z. B. Steuerkette längt sich"></label>
+  <label class="f">Kategorie<select name="cat">${WCATS.map(c=>`<option${b.cat===c?' selected':''}>${c}</option>`).join('')}</select></label>
+  <label class="f">Relevanz<select name="relevance">${['hoch','mittel','gering'].map(c=>`<option${b.relevance===c?' selected':''}>${c}</option>`).join('')}</select></label>
+  <label class="f">Status<select name="status"><option value="unbestaetigt"${b.status!=='bestaetigt'?' selected':''}>unbestätigt</option><option value="bestaetigt"${b.status==='bestaetigt'?' selected':''}>bestätigt</option></select></label>
+  ${i('make','Hersteller *')}${i('model','Modell')}${i('series','Baureihe')}${i('engineCode','Motorcode (leer = alle)')}${i('yearFrom','Baujahr von')}${i('yearTo','Baujahr bis')}
+  ${t('desc','Beschreibung')}${t('symptoms','Typische Symptome')}${t('engines','Betroffene Motorisierungen')}${t('causes','Bekannte Fehlerursachen')}${t('checks','Prüfmöglichkeiten')}${t('repairs','Mögliche Reparaturmaßnahmen')}
+  <label class="f full">Quellenangabe<input name="source" value="${esc(b.source||'')}" placeholder="z. B. eigene Werkstatterfahrung (3 Fälle), Herstellerinfo, KBA-Rückruf"></label></div>
+  <div class="row"><button type="button" class="btn pri" data-act="weaksaveform">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${wid?`<button type="button" class="btn danger" data-act="weakdel" data-id="${esc(wid)}">Löschen</button>`:''}</div></form>`);S.m.origin=b.origin||'werkstatt'}
+function remForm(vid,rid,preset){const r=rid?D.reminders.find(x=>x.id===rid):{title:preset||''};const v=veh(rid?r.vehicleId:vid);S.m={type:'rem',vid:v.id,rid};const isHU=/HU/.test(r.title||'');
+  modal(rid?'Erinnerung bearbeiten':'Erinnerung – '+v.plate,`<form id="rf" class="stack-v" onsubmit="return false"><div class="fgrid">
+  <label class="f full">Arbeit *<input name="title" value="${esc(r.title||'')}" list="remList"></label>
+  <label class="f">Zuletzt erledigt am<input type="date" name="lastDate" value="${esc(r.lastDate||'')}"></label><label class="f">bei Kilometerstand<input type="number" inputmode="numeric" name="lastKm" value="${esc(r.lastKm??'')}"></label>
+  <label class="f">Intervall Monate<input type="number" inputmode="numeric" name="everyMonths" value="${esc(r.everyMonths??(isHU&&!rid?24:''))}" placeholder="lt. Hersteller"></label><label class="f">Intervall km<input type="number" inputmode="numeric" name="everyKm" value="${esc(r.everyKm??'')}" placeholder="lt. Hersteller"></label>
+  <label class="f">Fester Termin${isHU?' (laut Prüfplakette)':''}<input type="date" name="dueDate" value="${esc(r.dueDate||'')}"></label>
+  <label class="f full">Notiz<input name="note" value="${esc(r.note||'')}"></label></div><datalist id="remList">${REMP.map(p=>`<option value="${p}">`).join('')}</datalist>
+  <p class="mute small">Ein fester Termin hat Vorrang vor dem Monats-Intervall. Fällig ist, was zuerst eintritt – Datum oder Kilometer.</p>
+  <div class="row"><button type="button" class="btn pri" data-act="remsave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${rid?`<button type="button" class="btn danger" data-act="remdel" data-id="${esc(rid)}">Löschen</button>`:''}</div></form>`)}
+
+function clForm(id){const c=id?D.checklists.find(x=>x.id===id):{name:'',items:[]};S.m={type:'cl',id,name:c.name,items:clean(c.items||[])};drawCl()}
+function drawCl(){const m=S.m;modal(m.id?'Checkliste bearbeiten':'Neue Checkliste',`<div class="stack-v"><label class="f">Name<input data-inp="clname" value="${esc(m.name)}"></label><div id="clItems">${m.items.map((it,i)=>`<div class="ritem"><input data-inp="cli" data-i="${i}" data-k="t" value="${esc(it.t)}" style="max-width:none"><label class="row small"><input type="checkbox" data-chg="clval" data-i="${i}"${it.val?' checked':''}> Messwert</label><div class="row">${it.val?`<input data-inp="cli" data-i="${i}" data-k="unit" value="${esc(it.unit||'')}" placeholder="Einheit" style="width:90px">`:''}<button class="icb" data-act="clup" data-i="${i}" aria-label="Nach oben">↑</button><button class="icb" data-act="cldel" data-i="${i}" aria-label="Entfernen" style="color:var(--red)">−</button></div></div>`).join('')}</div>
+  <div class="row"><button class="btn" data-act="cladd">${ic('plus')}Punkt hinzufügen</button></div><div class="row"><button class="btn pri" data-act="clsave">Speichern</button><button class="btn" data-act="close">Abbrechen</button>${m.id?`<button class="btn danger" data-act="clremove">Checkliste löschen</button>`:''}</div></div>`)}
+function runForm(id){const c=D.checklists.find(x=>x.id===id);S.m={type:'run',name:c.name,vid:S.cur||'',items:(c.items||[]).map(i=>({t:i.t,val:!!i.val,unit:i.unit||'',res:'',v:''}))};drawRun()}
+function drawRun(){const m=S.m;const v=veh(m.vid);modal('Checkliste: '+m.name,`<div class="stack-v">${picker('runveh')}${v?`<p class="mute small">${esc(v.plate)} · ${esc(vname(v))}${v.km?' · '+fkm(v.km):''}</p>`:''}
+  <label class="f">Kilometerstand<input type="number" inputmode="numeric" data-inp="runkm" value="${esc(m.km??v?.km??'')}"></label>
+  <div id="runItems">${m.items.map((it,i)=>`<div class="ritem"><div>${esc(it.t)}${it.ai?' <span class="badge b-info">KI-Vorschlag</span>':''}${it.why?`<div class="mute small">${esc(it.why)}</div>`:''}</div>${it.val?`<input data-inp="runval" data-i="${i}" value="${esc(it.v)}" placeholder="${esc(it.unit||'Wert')}" inputmode="decimal">`:'<span></span>'}<div class="seg">${[['ok','i.O.'],['bad','n.i.O.'],['na','–']].map(([r,l])=>`<button class="${it.res===r?'on '+r:''}" data-act="res" data-i="${i}" data-r="${r}">${l}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="row">${S.sample&&v?`<button class="btn" data-act="runai">${ic('ai')}Für dieses Fahrzeug ergänzen</button>`:''}<button class="btn ghost" data-act="runall">Rest i.O.</button></div>
+  <div class="row"><button class="btn pri" data-act="runsave">In Fahrzeugakte speichern</button><button class="btn" data-act="close">Abbrechen</button></div></div>`)}
+const DEFCL=[{name:'Inspektion',order:1,items:['Motoröl prüfen','Ölfilter wechseln','Luftfilter prüfen','Innenraumfilter prüfen','Bremsflüssigkeit prüfen','Kühlmittel prüfen','Beleuchtung prüfen','Batterie prüfen','Scheibenwaschanlage prüfen','Sichtprüfung Motorraum']},{name:'Reifenservice',order:2,items:['Reifengröße kontrollieren','Profiltiefe messen|mm','Reifen auf Schäden prüfen','Luftdruck einstellen|bar','RDKS kontrollieren','Radschrauben mit Drehmoment anziehen','Anzugsdrehmoment dokumentieren|Nm']},{name:'Bremsenservice',order:3,items:['Bremsbeläge prüfen|mm','Bremsscheiben prüfen|mm','Bremssättel kontrollieren','Bremsleitungen prüfen','Bremsflüssigkeit prüfen|%']},{name:'Fahrzeugdiagnose',order:4,items:['Fehlerspeicher auslesen','Fehlercodes dokumentieren|Code','Messwerte prüfen','Fehlerursache eingrenzen','Reparatur dokumentieren','Probefahrt durchführen']}].map(c=>({...c,items:c.items.map(s=>{const [t,u]=s.split('|');return u?{t,val:true,unit:u}:{t}})}));
+
+function aiOpen(vid){S.chat=[];S.m={type:'ai',vid};drawAI()}
+function drawAI(){const v=veh(S.m.vid);const Q=['Welche typischen Schwachstellen hat dieser Motor?','Was wurde bei diesem Fahrzeug zuletzt gemacht?','Was muss ich bei dieser Inspektion kontrollieren?','Welche Wartungen stehen an?'];
+  modal('KI-Werkstattassistent',`<div class="stack-v">${v?`<div class="row">${plate(v.plate,1)}<span>${esc(vname(v))}</span></div>`:''}${S.sample?'':'<div class="banner err">Der KI-Assistent ist in dieser Ansicht nicht verfügbar.</div>'}
+  <p class="mute small">Antworten stützen sich auf deine Akte und Datenbank. Allgemeinwissen wird als „nicht verifiziert“ gekennzeichnet. Kundendaten werden nicht übermittelt.</p>
+  <div class="chips">${Q.map(q=>`<button class="btn sm ghost" data-act="aichip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  <div class="chat" id="chat"></div><div class="row"><textarea id="aiq" placeholder="Frage zum Fahrzeug …" style="flex:1;min-height:56px"></textarea><button class="btn pri" data-act="aisend" id="aibtn">Fragen</button></div></div>`);drawChat()}
+function drawChat(){const c=$('#chat');if(!c)return;c.innerHTML='';for(const m of S.chat){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');d.textContent=m.content||'…';c.append(d)}}
+async function aiSend(q){q=String(q||'').trim();if(!q||S.aiBusy)return;if(!S.sample)return toast('KI nicht verfügbar.',true);const v=veh(S.m.vid);
+  S.chat.push({role:'user',content:q},{role:'assistant',content:'Denke nach …'});drawChat();S.aiBusy=true;const btn=$('#aibtn');if(btn)btn.disabled=true;
+  const msgs=S.chat.slice(0,-1).map((m,i)=>i===0?{role:'user',content:`${AIRULES}\n\nWERKSTATTDATEN (JSON):\n${vctx(v)}\n\nFRAGE: ${m.content}`}:m);
+  const last=S.chat[S.chat.length-1];
+  try{const r=await S.sample(msgs,{cache:false,onText:({text})=>{last.content=text;const els=document.querySelectorAll('#chat .msg');if(els.length)els[els.length-1].textContent=text}});last.content=r.text||last.content}
+  catch(e){last.content=aiErr(e).message}finally{S.aiBusy=false;if(btn&&btn.isConnected)btn.disabled=false;drawChat();const c=$('#chat');if(c)c.lastElementChild?.scrollIntoView({block:'nearest'})}}
+
+/* ---------- Aktionen ---------- */
+const ACT={
+  close:closeM,
+  yes:b=>busy(b,'Bitte warten',async()=>{await S.m.fn();closeM()}),
+  gosearch:()=>{S.q=$('#hq')?.value||'';location.hash='suche'},
+  tab:b=>{S.tab=b.dataset.t;render()},ftab:b=>{S.ftab=b.dataset.t;render()},wf:b=>{S.wf=b.dataset.t;render()},
+  newveh:()=>{const sc=S.cap?.schein;if(sc){const pre={...sc,plate:String(S.cap.plate||sc.plate||'').toUpperCase()};vehForm(null,pre,Object.keys(sc).filter(k=>k!=='src'),`Aus dem Fahrzeugschein gelesen (${sc.src}) – gelb markierte Felder bitte prüfen. Der Motorcode steht nicht im Fahrzeugschein.`)}else vehForm(null,{plate:String(S.cap?.plate||'').toUpperCase(),make:S.cap?.make||'',model:S.cap?.model||''},S.cap?.make?['make','model']:[],S.cap?.make?'Hersteller/Modell aus dem Foto geschätzt – bitte prüfen.':'')},
+  capcam:b=>capture(b,'plate','cam'),capgal:b=>capture(b,'plate','gal'),capschein:b=>capture(b,'schein','cam'),
+  scheinmerge:b=>busy(b,'Ergänze',async()=>{const v=veh(b.dataset.id);const sc=S.cap?.schein||{};const add={};for(const [k,val] of Object.entries(sc)){if(k==='src'||k==='plate')continue;if(v[k]===''||v[k]==null)add[k]=val}const n2=Object.keys(add).length;if(n2)await upd('vehicles',v.id,{...add,updatedAt:now()});toast(n2?`${n2} Felder ergänzt – bitte in der Akte prüfen.`:'Keine fehlenden Felder zu ergänzen.')}),
+  scan:b=>scan(b),
+  vehnew:()=>vehForm(null,{}),vehedit:b=>vehForm(b.dataset.id),vehsave:b=>busy(b,'Speichere',vehSave),
+  vehdel:b=>{const v=veh(b.dataset.id);ask(`Fahrzeugakte ${v.plate} mit allen Besuchen, Fotos, technischen Werten und Erinnerungen endgültig löschen?`,'Endgültig löschen',async()=>{
+    const ph=[...(v.photos||[]),...visitsOf(v.id).flatMap(x=>[...(x.before||[]),...(x.after||[]),...(x.photos||[])]),...notesOf(v.id).flatMap(x=>x.photos||[])].map(p=>p.id);
+    for(const x of visitsOf(v.id))await del('visits',x.id);for(const x of notesOf(v.id))await del('notes',x.id);for(const t of techOf(v.id))await del('tech',t.id);for(const r of remOf(v.id))await del('reminders',r.id);
+    await removeFiles(ph);await del('vehicles',v.id);S.cur=null;location.hash='fahrzeuge';toast('Akte gelöscht')})},
+  capphoto:b=>busy(b,'Lade hoch',async()=>{const v=veh(pk(S.cap.plate));const id=await upload(S.cap.blob);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:'Fahrzeugaufnahme',date:today()}],updatedAt:now()});S.cap.blob=null;toast('Foto zur Akte hinzugefügt');schedule()}),
+  visitnew:b=>visitForm(b.dataset.id||S.cur),visitedit:b=>visitForm(null,b.dataset.id),visitsave:b=>busy(b,'Speichere',()=>visitSave(b)),
+  visitdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag aus der Historie löschen?','Löschen',async()=>{await del('visits',id);toast('Eintrag gelöscht')})},
+  techadd:b=>techForm(b.dataset.id),techedit:b=>techForm(null,b.dataset.id),
+  techsave:b=>busy(b,'Speichere',async()=>{const fd=Object.fromEntries(new FormData($('#tf')));const m=S.m;for(const k of ['name','value','source'])if(!String(fd[k]||'').trim())throw new Error('Bitte Bezeichnung, Wert und Quelle ausfüllen.');
+    const old=m.eid?clean(D.tech.find(t=>t.id===m.eid)):{};delete old.id;const d={...old,vehicleId:m.vid,cat:fd.cat,name:fd.name.trim(),value:fd.value.trim(),unit:fd.unit.trim(),source:fd.source.trim(),note:fd.note.trim(),status:fd.status,createdAt:old.createdAt||now(),updatedAt:now()};
+    if(fd.status==='geprueft'&&old.status!=='geprueft')d.checkedAt=today();await put('tech',m.eid||newId('tech'),d);closeM();toast('Wert gespeichert')}),
+  techok:b=>busy(b,'…',async()=>{await upd('tech',b.dataset.id,{status:'geprueft',checkedAt:today()});toast('Als geprüft markiert')}),
+  techdel:b=>{const id=b.dataset.id;ask('Diesen technischen Wert löschen?','Löschen',async()=>{await del('tech',id)})},
+  techtake:b=>busy(b,'…',async()=>{const v=veh(b.dataset.id);const c=candidates(v).ok[+b.dataset.i];if(c){await takeOver(v,[c]);toast('Übernommen – bitte prüfen')}}),
+  techtakeall:b=>busy(b,'Übernehme',async()=>{const v=veh(b.dataset.id);const k=await takeOver(v,candidates(v).ok);toast(`${k} Werte übernommen – bitte prüfen`)}),
+  weakadd:b=>weakForm(b.dataset.id),weakedit:b=>weakForm(S.cur,b.dataset.id),
+  weaksaveform:b=>busy(b,'Speichere',async()=>{const fd=Object.fromEntries(new FormData($('#kf')));if(!fd.title.trim()||!fd.make.trim())throw new Error('Titel und Hersteller sind Pflicht.');const m=S.m;const old=m.wid?clean(D.weak.find(w=>w.id===m.wid)):{origin:m.origin};delete old.id;
+    const d={...old,...Object.fromEntries(Object.entries(fd).map(([k,v])=>[k,String(v).trim()])),createdAt:old.createdAt||now(),updatedAt:now()};if(d.status==='bestaetigt'&&old.status!=='bestaetigt')d.confirmedAt=today();await put('weak',m.wid||newId('weak'),d);closeM();toast('Schwachstelle gespeichert')}),
+  weakok:b=>busy(b,'…',async()=>{await upd('weak',b.dataset.id,{status:'bestaetigt',confirmedAt:today()});toast('Bestätigt')}),
+  weakdel:b=>{const id=b.dataset.id;ask('Diese Schwachstelle löschen?','Löschen',async()=>{await del('weak',id)})},
+  weakai:b=>busy(b,'Recherchiere',async()=>{const v=veh(b.dataset.id);const f={};for(const [k] of VF)if(!['plate','km','vin','tire'].includes(k)&&v[k])f[L[k]]=v[k];
+    const r=await askJSON(`Du unterstützt einen Kfz-Mechatroniker. Nenne bekannte, in Fachkreisen mehrfach dokumentierte typische Schwachstellen für genau dieses Fahrzeug: ${JSON.stringify(f)}.
+Regeln: Nur Probleme, die du sicher kennst und die zu Hersteller, Baureihe, Motor und Baujahr passen. Bei Unsicherheit weglassen – lieber eine leere Liste. Keine erfundenen Rückrufnummern, Teilenummern oder Zahlenwerte. Quelle konkret benennen (z. B. Herstellerinformation, KBA-Rückrufdatenbank, ADAC-Pannenstatistik); kennst du keine konkrete Quelle, schreibe "keine konkrete Quelle bekannt". Maximal 8 Einträge.
+Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"eine aus: ${WCATS.join(', ')}","beschreibung":"","symptome":"","betroffene_motorisierungen":"","motorcode":"oder leer","baujahr_von":"","baujahr_bis":"","ursachen":"","pruefung":"","reparatur":"","quelle":"","relevanz":"hoch|mittel|gering"}]}`,{modelTier:'complex'});
+    S.weakAI[v.id]=(r.schwachstellen||[]).filter(x=>x&&x.titel).map(x=>({title:String(x.titel),cat:WCATS.includes(x.kategorie)?x.kategorie:'Sonstiges',desc:x.beschreibung||'',symptoms:x.symptome||'',engines:x.betroffene_motorisierungen||'',engineCode:x.motorcode||'',yearFrom:String(x.baujahr_von||''),yearTo:String(x.baujahr_bis||''),causes:x.ursachen||'',checks:x.pruefung||'',repairs:x.reparatur||'',source:'KI-Vorschlag (Claude), nicht verifiziert. Genannte Quelle: '+(x.quelle||'keine'),relevance:['hoch','mittel','gering'].includes(x.relevanz)?x.relevanz:'mittel',status:'unbestaetigt',origin:'ki',make:v.make,model:v.model,series:v.series}));render()}),
+  weaksave:b=>busy(b,'…',async()=>{const l=S.weakAI[b.dataset.id];const w=l.splice(+b.dataset.i,1)[0];await put('weak',newId('weak'),{...w,createdAt:now()});render();toast('Als unbestätigt gespeichert')}),
+  weaksaveall:b=>busy(b,'Speichere',async()=>{const l=S.weakAI[b.dataset.id]||[];for(const w of l)await put('weak',newId('weak'),{...w,createdAt:now()});delete S.weakAI[b.dataset.id];render();toast(`${l.length} Einträge als unbestätigt gespeichert`)}),
+  weakdrop:b=>{delete S.weakAI[b.dataset.id];render()},
+  remadd:b=>remForm(b.dataset.id,null,b.dataset.p),remedit:b=>remForm(null,b.dataset.id),
+  remsave:b=>busy(b,'Speichere',async()=>{const fd=Object.fromEntries(new FormData($('#rf')));if(!fd.title.trim())throw new Error('Bitte die Arbeit benennen.');const nm=k=>fd[k]===''?'':Number(fd[k]);
+    const d={vehicleId:S.m.vid,title:fd.title.trim(),lastDate:fd.lastDate,lastKm:nm('lastKm'),everyMonths:nm('everyMonths'),everyKm:nm('everyKm'),dueDate:fd.dueDate,note:fd.note.trim(),updatedAt:now()};
+    if(!d.dueDate&&!(d.lastDate&&d.everyMonths)&&!(d.lastKm!==''&&d.everyKm))toast('Hinweis: Ohne Termin bzw. „zuletzt erledigt“ + Intervall kann keine Fälligkeit berechnet werden.',true);
+    const old=S.m.rid?D.reminders.find(r=>r.id===S.m.rid):null;await put('reminders',S.m.rid||newId('reminders'),{...d,createdAt:old?.createdAt||now()});closeM();toast('Erinnerung gespeichert')}),
+  remdone:b=>{const r=D.reminders.find(x=>x.id===b.dataset.id);const v=veh(r.vehicleId);
+    if(r.dueDate&&!r.everyMonths){S.m={type:'hu',r};modal(r.title+' erledigt',`<label class="f">Nächster Termin<input type="date" id="huNext" value="${addMonths(today(),24)}"></label><div class="row" style="margin-top:14px"><button class="btn pri" data-act="husave">Speichern</button><button class="btn" data-act="close">Abbrechen</button></div>`);return}
+    busy(b,'…',async()=>{await markDone(r,today(),v?.km??'');toast('Als erledigt eingetragen')})},
+  husave:b=>busy(b,'…',async()=>{await upd('reminders',S.m.r.id,{dueDate:$('#huNext').value,lastDate:today()});closeM()}),
+  remdel:b=>{const id=b.dataset.id;ask('Diese Erinnerung löschen?','Löschen',async()=>{await del('reminders',id)})},
+  clnew:()=>clForm(null),cledit:b=>clForm(b.dataset.id),
+  cladd:()=>{S.m.items.push({t:''});drawCl();const l=document.querySelectorAll('#clItems input[data-k="t"]');l[l.length-1]?.focus()},
+  cldel:b=>{S.m.items.splice(+b.dataset.i,1);drawCl()},clup:b=>{const i=+b.dataset.i;if(i>0){const a=S.m.items;[a[i-1],a[i]]=[a[i],a[i-1]];drawCl()}},
+  clsave:b=>busy(b,'Speichere',async()=>{const m=S.m;if(!m.name.trim())throw new Error('Bitte einen Namen eingeben.');const items=m.items.filter(i=>i.t.trim()).map(i=>i.val?{t:i.t.trim(),val:true,unit:i.unit||''}:{t:i.t.trim()});
+    const old=m.id?D.checklists.find(c=>c.id===m.id):null;await put('checklists',m.id||newId('checklists'),{name:m.name.trim(),items,order:old?.order??99,updatedAt:now()});closeM();toast('Checkliste gespeichert')}),
+  clremove:()=>{const id=S.m.id;ask('Diese Checkliste löschen? Bereits gespeicherte Ergebnisse in den Akten bleiben erhalten.','Löschen',async()=>{await del('checklists',id)})},
+  cldefaults:b=>busy(b,'Lege an',async()=>{for(const c of DEFCL)await put('checklists',newId('checklists'),{...c,updatedAt:now()});toast('Standard-Checklisten angelegt')}),
+  clrun:b=>runForm(b.dataset.id),
+  res:b=>{const it=S.m.items[+b.dataset.i];it.res=it.res===b.dataset.r?'':b.dataset.r;const seg=b.parentElement;[...seg.children].forEach(x=>x.className='');if(it.res)b.className='on '+it.res},
+  runall:()=>{S.m.items.forEach(i=>{if(!i.res)i.res='ok'});drawRun()},
+  runai:b=>busy(b,'KI denkt',async()=>{const m=S.m;const v=veh(m.vid);const r=await askJSON(`${AIRULES}\n\nWERKSTATTDATEN:\n${vctx(v)}\n\nAufgabe: Für die Checkliste "${m.name}" bei diesem Fahrzeug. Vorhandene Punkte: ${JSON.stringify(m.items.map(i=>i.t))}. Schlage bis zu 8 ZUSÄTZLICHE sinnvolle Prüfpunkte vor, begründet durch Kilometerstand, Alter, Historie oder die Schwachstellen in den Werkstattdaten. Keine Sollwerte nennen. Antworte nur als JSON: {"punkte":[{"text":"","grund":"kurz, mit Herkunft [Akte]/[DB geprüft]/[DB ungeprüft]/[Allgemeinwissen – nicht verifiziert]","messwert":false,"einheit":""}]}`);
+    const add=(r.punkte||[]).filter(p=>p&&p.text&&!m.items.some(i=>n(i.t)===n(p.text))).map(p=>({t:String(p.text),why:String(p.grund||''),ai:true,val:!!p.messwert,unit:String(p.einheit||''),res:'',v:''}));m.items.push(...add);drawRun();toast(add.length?`${add.length} Punkte ergänzt`:'Keine weiteren Punkte vorgeschlagen')}),
+  runsave:b=>busy(b,'Speichere',async()=>{const m=S.m;const v=veh(m.vid);if(!v)throw new Error('Bitte ein Fahrzeug wählen.');const done=m.items.filter(i=>i.res);if(!done.length)throw new Error('Bitte mindestens einen Punkt bewerten.');
+    const bad=m.items.filter(i=>i.res==='bad');const km=m.km!==undefined&&m.km!==''?Number(m.km):(v.km??'');
+    await put('visits',newId('visits'),{vehicleId:v.id,date:today(),km,work:`Checkliste ${m.name} durchgeführt`,parts:'',defects:bad.map(i=>i.t+(i.v?' ('+i.v+' '+(i.unit||'')+')':'')).join('; '),custNote:'',notes:'',before:[],after:[],checklist:{name:m.name,items:m.items.map(i=>({t:i.t,res:i.res,v:i.v,unit:i.unit,ai:!!i.ai}))},createdAt:now(),updatedAt:now()});
+    await vehAfterVisit(v,today(),km);closeM();S.cur=v.id;S.tab='historie';location.hash='akte-'+v.id;toast('Checkliste in der Akte gespeichert');schedule()}),
+  ai:b=>aiOpen(b.dataset.id),aichip:b=>aiSend(b.dataset.q),aisend:()=>{const t=$('#aiq');const q=t.value;t.value='';aiSend(q)},
+  photo:b=>modal('Foto',`<img data-ph="${esc(b.dataset.id)}" alt="Foto" style="width:100%;border-radius:12px;min-height:120px;background:#0c0e0f">`),
+  custedit:b=>{const c=D.customers.find(x=>x.id===b.dataset.id);S.m={type:'cust',id:c.id};modal('Kunde bearbeiten',`<form id="cf" class="stack-v" onsubmit="return false"><div class="fgrid"><label class="f">Name<input name="name" value="${esc(c.name||'')}"></label><label class="f">Telefon<input name="phone" type="tel" value="${esc(c.phone||'')}"></label><label class="f">E-Mail<input name="email" type="email" value="${esc(c.email||'')}"></label></div><div class="row"><button class="btn pri" data-act="custsave">Speichern</button><button class="btn" data-act="close">Abbrechen</button><button class="btn danger" data-act="custdel">Kundendaten löschen</button></div></form>`)},
+  custsave:b=>busy(b,'Speichere',async()=>{const fd=Object.fromEntries(new FormData($('#cf')));await upd('customers',S.m.id,{name:fd.name.trim(),phone:fd.phone.trim(),email:fd.email.trim(),updatedAt:now()});closeM();toast('Kunde gespeichert')}),
+  custdel:()=>{const id=S.m.id;ask('Kundendaten (Name, Telefon, E-Mail) löschen? Die Fahrzeugakten bleiben ohne Kundenzuordnung erhalten.','Löschen',async()=>{for(const v of D.vehicles.filter(v=>v.customerId===id))await upd('vehicles',v.id,{customerId:''});await del('customers',id);toast('Kundendaten gelöscht')})},
+  setsave:b=>{S.wname=$('#setName').value.trim();LS.set('wa-name',S.wname);render();toast('Gespeichert')},
+  kisave:()=>{const k=$('#kiKey').value.trim();if(k&&!/^sk-ant-/.test(k))return toast('Das sieht nicht wie ein Anthropic-Schlüssel aus (beginnt mit sk-ant-).',true);LS.set('wa-ki-key',k);kiCheck();render();toast(k?'KI-Schlüssel gespeichert':'KI ausgeschaltet')},
+  doupdate:()=>{const url=S.m?.url;if(!url)return;modal('Update wird geladen',`<p>Die neue Version wird jetzt im Browser heruntergeladen. Danach die Meldung „Download abgeschlossen“ antippen und <b>Installieren</b> wählen. Beim ersten Mal fragt Android, ob Chrome Apps installieren darf – das einmal erlauben.</p><div class="row"><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Download erneut starten</a><button class="btn" data-act="close">Schließen</button></div>`);window.open(url,'_blank')},
+  updcheck:b=>busy(b,'Prüfe',()=>checkUpdate(true)),
+  kidel:()=>{LS.del('wa-ki-key');kiCheck();render();toast('KI ausgeschaltet')},
+  kitest:b=>busy(b,'Teste',async()=>{try{const r=await kiCall([{role:'user',content:'Antworte nur mit dem Wort OK.'}]);toast('KI funktioniert: '+r.text.slice(0,40))}catch(e){throw aiErr(e)}}),
+  meas:b=>measForm(b.dataset.id),meassave:b=>busy(b,'Speichere',measSave),
+  mcam:b=>busy(b,'…',async()=>{const k=b.dataset.k;const shot=await takePhoto();if(!shot)return;S.m.ph[k]=shot.blob;const kind=k==='km'?'km':k.split('_')[0]==='spare'?'druck':k.split('_')[0];const inp=$('#mf').elements[k];
+    const r=await readValue(kind,shot);const msg=$('#mmsg');if(r.v==null){msg.innerHTML=`<div class="banner">${r.src==='none'?'Texterkennung hier nicht verfügbar – Foto ist gespeichert, Wert bitte eintippen.':'Wert nicht sicher erkannt – Foto ist gespeichert, bitte eintippen.'}</div>`;inp.focus();return}
+    inp.value=String(r.v).replace('.',',');inp.classList.add('ai');msg.innerHTML=`<div class="banner">${esc(MEAS[kind].label)} ${esc(inp.value)} ${MEAS[kind].unit} erkannt (${r.src}) – bitte prüfen.</div>`}),
+  fcam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(shot){S.m.files[b.dataset.k].push(shot.blob);addPreview('#pv-'+b.dataset.k,shot.blob)}}),
+  fgal:b=>busy(b,'…',async()=>{for(const shot of await choosePhotos(true)){S.m.files[b.dataset.k].push(shot.blob);addPreview('#pv-'+b.dataset.k,shot.blob)}}),
+  notenew:b=>noteForm(b.dataset.id),noteedit:b=>noteForm(null,b.dataset.id),
+  ncam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(shot){S.m.files.push(shot.blob);addPreview('#npv',shot.blob)}}),
+  ngal:b=>busy(b,'…',async()=>{for(const shot of await choosePhotos(true)){S.m.files.push(shot.blob);addPreview('#npv',shot.blob)}}),
+  notesave:b=>busy(b,'Speichere',async()=>{const m=S.m;const text=$('#nText').value.trim();if(!text&&!m.files.length&&!m.keep.length)throw new Error('Bitte Text eingeben oder ein Foto aufnehmen.');
+    const old=m.nid?clean(D.notes.find(x=>x.id===m.nid)):{};const photos=[...m.keep];for(const bl of m.files)photos.push({id:await upload(bl),kind:'foto',date:today()});
+    await put('notes',m.nid||newId(),{...old,vehicleId:m.vid,text,photos,date:old.date||today(),done:!!old.done,createdAt:old.createdAt||now(),updatedAt:now()});
+    const v=veh(m.vid);await upd('vehicles',v.id,{updatedAt:now()});closeM();toast('Bemerkung gespeichert')}),
+  notedone:b=>busy(b,'…',async()=>{await upd('notes',b.dataset.id,{done:true,doneAt:today()});toast('Als erledigt markiert')}),
+  notedel:b=>{const x=D.notes.find(y=>y.id===b.dataset.id);ask('Diese Bemerkung mit ihren Fotos löschen?','Löschen',async()=>{await removeFiles((x.photos||[]).map(p=>p.id));await del('notes',x.id)})},
+  pcam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(!shot)return;const v=veh(b.dataset.id);const id=await upload(shot.blob);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',date:today()}],updatedAt:now()});toast('Foto gespeichert')}),
+  pgal:b=>busy(b,'…',async()=>{const shots=await choosePhotos(true);if(!shots.length)return;const v=veh(b.dataset.id);const add=[];for(const sh of shots)add.push({id:await upload(sh.blob),kind:'foto',date:today()});await upd('vehicles',v.id,{photos:[...(v.photos||[]),...add],updatedAt:now()});toast(`${add.length} Foto(s) gespeichert`)}),
+  backup:b=>busy(b,'Erstelle Sicherung',async()=>{if(!window.JSZip)throw new Error('Sicherungs-Baustein fehlt.');const zip=new JSZip();zip.file('daten.json',JSON.stringify({app:'Werkstatt-Akte',version:APPV,erstellt:now(),werkstatt:S.wname,daten:D}));
+    const keys=await idbKeys('files');const ff=zip.folder('fotos');for(const k of keys){const bl=await idbGet('files',k);if(bl&&bl.arrayBuffer)ff.file(String(k),Uint8Array.from(new Uint8Array(await bl.arrayBuffer())))}
+    const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const name=`werkstatt-akte-sicherung-${today()}.zip`;
+    try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
+};
+const CHG={
+  restore:async el=>{const f=el.files?.[0];el.value='';if(!f)return;try{if(!window.JSZip)throw new Error('Sicherungs-Baustein fehlt.');const zip=await JSZip.loadAsync(f);const dj=zip.file('daten.json');if(!dj)throw new Error('Das ist keine Sicherung der Werkstatt-Akte.');const j=JSON.parse(await dj.async('string'));if(j.app!=='Werkstatt-Akte'||!j.daten)throw new Error('Das ist keine Sicherung der Werkstatt-Akte.');
+    const cnt=(j.daten.vehicles||[]).length;ask(`Sicherung vom ${fd(j.erstellt)} mit ${cnt} Fahrzeugen einspielen? Gleiche Einträge werden überschrieben, alles andere bleibt erhalten.`,'Einspielen',async()=>{
+      const files=Object.keys(zip.files).filter(p=>p.startsWith('fotos/')&&!zip.files[p].dir);for(const p of files){const bl=await zip.file(p).async('blob');const id=p.slice(6);await idbWrite('files',st=>st.put(new Blob([bl],{type:'image/jpeg'}),id))}
+      for(const c of COLS)for(const d of (j.daten[c]||[])){if(!d||!d.id)continue;const data={...d};delete data.id;await idbWrite('docs',st=>st.put({col:c,id:String(d.id),data}));applyLocal(c,String(d.id),data)}
+      if(j.werkstatt&&!S.wname){S.wname=j.werkstatt;LS.set('wa-name',S.wname)}toast(`Sicherung eingespielt: ${cnt} Fahrzeuge, ${files.length} Fotos`);schedule()})}
+    catch(e){toast(e.message||'Sicherung nicht lesbar.',true)}},
+  pickveh:el=>{S.cur=el.value||null;el.blur();render()},
+  runveh:el=>{S.m.vid=el.value;S.m.km=undefined;drawRun()},
+  tcat:el=>{S.tcat=el.value;$('#tlist').innerHTML=tlist()},
+  clval:el=>{S.m.items[+el.dataset.i].val=el.checked;drawCl()},
+};
+const INP={
+  plate:el=>{if(!S.cap)S.cap={plate:'',state:'manuell'};S.cap.plate=el.value;$('#plMatch').innerHTML=matchHTML()},
+  flt:el=>{S.flt=el.value;$('#flist').innerHTML=flist()},sq:el=>{S.q=el.value;$('#sres').innerHTML=sres()},tflt:el=>{S.tflt=el.value;$('#tlist').innerHTML=tlist()},
+  runval:el=>{S.m.items[+el.dataset.i].v=el.value},runkm:el=>{S.m.km=el.value},
+  clname:el=>{S.m.name=el.value},cli:el=>{S.m.items[+el.dataset.i][el.dataset.k]=el.value},
+};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-gotab]');if(g){S.tab=g.dataset.gotab;if(g.getAttribute('href')==='#'+location.hash.slice(1))schedule()}
+  const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f){e.preventDefault();try{f(el,e)}catch(err){toast(err.message,true)}}});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el,e)});
+document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(el&&INP[el.dataset.inp])INP[el.dataset.inp](el,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){const el=e.target.closest('[data-enter]');if(el){e.preventDefault();ACT[el.dataset.enter]?.(el,e)}if(e.target.id==='aiq'){e.preventDefault();ACT.aisend()}}if(e.key==='Escape'&&!$('#modal').hidden)closeM()});
+$('#view').addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty)schedule()},60));
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+
+/* ---------- Start ---------- */
+async function capture(btn,kind,src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
+  S.cap={url:URL.createObjectURL(shot.blob),blob:shot.blob,plate:'',state:'lesen',kind};render();
+  try{if(kind==='schein'){const o=await readSchein(shot);if(!S.cap)return;S.cap.schein=o;S.cap.blob=null;
+      if(!o.plate&&!o.vin&&!o.make){S.cap.state='fehler';S.cap.err='Im Fahrzeugschein wurde nichts erkannt. Foto gerade, scharf, ohne Spiegelung und formatfüllend aufnehmen.'}
+      else Object.assign(S.cap,{state:'fertig',plate:o.plate||'',conf:o.src,make:o.make||'',model:o.model||''})}
+    else if(S.sample&&S.imgOK){const r=await askJSON(`Lies das Kfz-Kennzeichen auf diesem Foto. Antworte ausschließlich mit JSON: {"kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"; bei E- oder H-Kennzeichen den Buchstaben anhängen), "sicher": "hoch"|"mittel"|"niedrig", "hersteller": string oder null, "modell": string oder null}. Hersteller und Modell nur angeben, wenn am Fahrzeug eindeutig erkennbar (Emblem, Schriftzug), sonst null. Erfinde nichts. Ist kein Kennzeichen lesbar: "kennzeichen": null.`,{images:[shot.blob],modelTier:'quick'});
+      if(!S.cap)return;if(!r.kennzeichen){S.cap.state='fehler';S.cap.err='Kein Kennzeichen erkannt – bitte näher heran fotografieren oder eintippen.'}else Object.assign(S.cap,{state:'fertig',plate:String(r.kennzeichen).toUpperCase(),conf:'KI, '+(r.sicher||'?'),make:r.hersteller||'',model:r.modell||''})}
+    else{const t=await ocrText(shot);if(!S.cap)return;const p=t==null?null:pickPlate(t);
+      if(!p){S.cap.state='fehler';S.cap.err=t==null?'Texterkennung auf diesem Gerät nicht verfügbar – bitte Kennzeichen eintippen.':'Kein Kennzeichen erkannt. Tipp: Kennzeichen bildfüllend und gerade fotografieren – oder unten eintippen.'}
+      else Object.assign(S.cap,{state:'fertig',plate:p,conf:'Texterkennung auf dem Handy'})}}
+  catch(e){if(S.cap){S.cap.state='fehler';S.cap.err=(e.message||'Erkennung fehlgeschlagen.')+' Bitte Kennzeichen eintippen.'}}render()}
+async function checkUpdate(manual){if(!manual&&!native())return;if(!navigator.onLine){if(manual)toast('Keine Internetverbindung.',true);return}
+  if(!manual)modal('Werkstatt-Akte',`<div class="row"><span class="spin"></span>Suche nach Updates …</div>`);
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
+  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{signal:ctl.signal,headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub antwortet nicht ('+r.status+')');
+    const j=await r.json();const code=Number(String(j.tag_name||'').split('.').pop())||0;const apk=(j.assets||[]).find(a=>/\.apk$/i.test(a.name));
+    if(apk&&code>BUILD.code&&/^https:\/\//.test(apk.browser_download_url)){S.m={type:'update',url:apk.browser_download_url};
+      modal('Update verfügbar',`<p>Neue Version <b>${esc(j.tag_name)}</b> ist da. Installiert ist ${esc(BUILD.name)}.</p>${j.body?`<p class="mute small" style="white-space:pre-wrap">${esc(String(j.body).slice(0,600))}</p>`:''}<p class="small">Deine Daten und Fotos bleiben beim Update erhalten.</p><div class="row"><button class="btn pri" data-act="doupdate">Ja, updaten</button><button class="btn" data-act="close">Alte Version behalten</button></div>`)}
+    else{if(!manual)closeM();else toast('Du hast die neueste Version ('+BUILD.name+').')}}
+  catch(e){if(!manual)closeM();else toast('Update-Prüfung fehlgeschlagen: '+(e.name==='AbortError'?'Zeitüberschreitung':e.message),true)}finally{clearTimeout(t)}}
+async function storageInfo(){const el=$('#stUse');if(!el)return;try{const e=await navigator.storage?.estimate?.();const nFiles=(await idbKeys('files')).length;el.textContent=`${nFiles} Fotos${e?.usage?', belegt ca. '+(e.usage/1048576).toFixed(0)+' MB':''}`}catch(x){el.textContent=''}}
+async function init(){S.wname=LS.get('wa-name','');kiCheck();render();
+  try{await idbOpen();const all=await idbAll('docs');for(const c of COLS)D[c]=[];for(const r of all)if(D[r.col])D[r.col].push({...r.data,id:r.id});S.dbState='ok';
+    if(!LS.get('wa-seeded',false)&&!D.checklists.length){for(const c of DEFCL)await put('checklists',newId(),{...c,updatedAt:now()})}LS.set('wa-seeded',true);
+    try{await navigator.storage?.persist?.()}catch(e){}}
+  catch(e){S.dbState='fehler';S.dbErr=e?.message||String(e)}render();
+  addEventListener('online',()=>{S.online=true;schedule()});addEventListener('offline',()=>{S.online=false;schedule()});
+  checkUpdate(false);
+}
+init();
+}
