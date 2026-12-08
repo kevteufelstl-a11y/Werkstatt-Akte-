@@ -69,5 +69,17 @@ const ords=(await docs('visits')).filter(x=>x.data.type==='auftrag'&&x.data.vehi
 ok((await docs('vehicles')).filter(x=>x.id==='BORTW211').length===1,'Keine doppelte Akte');
 w.location.hash='start';await wait(40);ok(/Offene Aufträge \(2\)/.test(d.querySelector('#view').textContent),'Startseite zeigt offene Aufträge');
 click('[data-act=adone]');await wait(150);ok((await docs('visits')).filter(x=>x.data.type==='auftrag'&&x.data.status==='erledigt').length===1,'Auftrag als erledigt markiert');
+// Reifenaufkleber
+const LBL='ALL-turi 221\n185/55R15\n86H XL\nSTEEL BELTED RADIAL\n500VH1005\n8 935355 571283>\nSAFETY WARNINGS:\nHIFLY\nENERG\nHIFLY\n500VH1005\n185/55R15 86 H XL\nC1\nC\nC\n71 dB\nABC\n2020/740';
+w.location.hash='akte-BORTW211';await wait(40);ocrNext=LBL;click('[data-act=tirelabel]');await wait(150);const tf=d.querySelector('#tf2');ok(!!tf,'Reifenformular geöffnet');const T=tf.elements;
+ok(T.brand.value==='HIFLY'&&T.model.value==='ALL-turi 221','Aufkleber: Hersteller/Modell');ok(T.size.value==='185/55 R15'&&T.li.value==='86'&&T.si.value==='H'&&T.xl.checked,'Aufkleber: Größe 86H XL');
+ok(T.ean.value==='8935355571283'&&T.art.value==='500VH1005','Aufkleber: EAN/Artikelnr.');ok(T.db.value==='71'&&T.cls.value==='C1'&&T.season.value==='Ganzjahresreifen','Aufkleber: dB, Klasse, Saison');
+T.fuel.value='C';T.wet.value='C';click('[data-act=tsave]');await wait(200);const tv=(await docs('vehicles')).find(x=>x.id==='BORTW211').data;
+ok(tv.tire==='185/55 R15 86H XL'&&tv.tires.brand==='HIFLY'&&tv.tires.fuel==='C','Reifen am Fahrzeug gespeichert');ok((await docs('visits')).some(x=>x.data.type==='reifen'&&/HIFLY ALL-turi 221 185\/55 R15 86H XL/.test(x.data.work)),'Reifen in der Historie');
+ok(/Montierte Reifen/.test(d.querySelector('#view').textContent),'Reifenkarte in der Übersicht');
+// Aufkleber im Auftragsformular
+w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-XY 9';click('[data-act=auftragcam]');await wait(150);ocrNext=LBL;click('[data-act=alabel]');await wait(150);
+ok(d.querySelector('#af').elements.spec.value==='185/55 R15 86H XL HIFLY ALL-turi 221','Auftrag: Aufkleber füllt Reifenfeld');click('[data-act=asave]');await wait(200);
+ok((await docs('vehicles')).find(x=>x.id==='BORXY9')?.data.tires?.ean==='8935355571283','Auftrag: Reifendaten an neuer Akte');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

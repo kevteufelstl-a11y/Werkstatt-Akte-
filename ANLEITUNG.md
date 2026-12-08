@@ -21,6 +21,10 @@ Startseite → **Arbeitsauftrag fotografieren**. Uhrzeit, Kennzeichen, Name, Tel
 Felder prüfen → **Auftrag übernehmen**. Gibt es das Kennzeichen noch nicht, wird die Akte angelegt, sonst kommt der Auftrag in die bestehende Akte.
 Offene Aufträge stehen auf der Startseite und oben in der Akte, mit **Erledigt** abhaken. Handschrift liest die KI deutlich besser als die Texterkennung ohne KI.
 
+## Reifenaufkleber
+In der Akte **Reifenaufkleber** antippen und den Aufkleber des neuen Reifens fotografieren. Hersteller, Modell, Größe, Last-/Geschwindigkeitsindex, XL, Saison, EAN, Artikelnummer und EU-Label werden eingetragen.
+Im Arbeitsauftrag füllt der Knopf **Aufkleber** neben „Welche?“ das Reifenfeld. Die DOT steht nicht auf dem Aufkleber, sondern auf dem Reifen.
+
 ## Fotos
 Fotos zum Auslesen (Fahrzeugschein, Kennzeichen, Tacho, Reifendruck, Profiltiefe) werden **nicht** gespeichert.
 Neben jedem Foto steht der Knopf **Foto speichern** – nur dann landet es in der Fahrzeugakte.

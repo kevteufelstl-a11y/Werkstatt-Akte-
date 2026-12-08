@@ -255,7 +255,7 @@ V.akte=arg=>{const v=veh(arg);if(!v)return S.dbState==='ok'?empty('Diese Fahrzeu
   return `<div class="stack-v"><section class="card akh"><div class="stack-v" style="gap:12px">${plate(v.plate)}<div><h1>${esc(vname(v))}</h1>
   <p class="mute">${[v.series&&'Baureihe '+esc(v.series),v.year&&'Bj. '+esc(v.year),v.engineCode&&esc(v.engineCode),v.km!==''&&v.km!=null&&fkm(v.km)].filter(Boolean).join(' · ')}</p>
   ${c?`<p><b>${esc(c.name)}</b>${c.phone?` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}${c.email?` · <span class="mute">${esc(c.email)}</span>`:''}</p>`:''}</div>
-  <div class="row"><button class="btn pri" data-act="visitnew" data-id="${esc(v.id)}">${ic('doc')}Arbeit</button><button class="btn" data-act="meas" data-id="${esc(v.id)}">${ic('gauge')}Reifen & km</button><button class="btn" data-act="notenew" data-id="${esc(v.id)}">${ic('cam')}Bemerkung</button>${S.sample?`<button class="btn" data-act="ai" data-id="${esc(v.id)}">${ic('ai')}KI fragen</button>`:''}<button class="btn ghost" data-act="vehedit" data-id="${esc(v.id)}">${ic('edit')}Bearbeiten</button></div></div>${CAR}</section>
+  <div class="row"><button class="btn pri" data-act="visitnew" data-id="${esc(v.id)}">${ic('doc')}Arbeit</button><button class="btn" data-act="meas" data-id="${esc(v.id)}">${ic('gauge')}Reifen & km</button><button class="btn" data-act="tirelabel" data-id="${esc(v.id)}">${ic('cam')}Reifenaufkleber</button><button class="btn" data-act="notenew" data-id="${esc(v.id)}">${ic('cam')}Bemerkung</button>${S.sample?`<button class="btn" data-act="ai" data-id="${esc(v.id)}">${ic('ai')}KI fragen</button>`:''}<button class="btn ghost" data-act="vehedit" data-id="${esc(v.id)}">${ic('edit')}Bearbeiten</button></div></div>${CAR}</section>
   ${(()=>{const oo=openOrders(v.id);return oo.length?`<div class="card hint"><b>Offene Aufträge</b>${oo.map(x=>orderRow(x,false)).join('')}</div>`:''})()}
   ${notesCard(v)}
   ${v.nextHint?`<div class="card hint"><b>Hinweis für diesen Besuch</b><p style="white-space:pre-wrap">${esc(v.nextHint)}</p></div>`:''}
@@ -273,7 +273,7 @@ function measGrid(ms){if(!ms)return '';const cell=(k,w)=>{const val=ms[k]?.[w];i
 function overview(v){const d=remOf(v.id).map(r=>({r,v,d:due(r)})).filter(x=>x.d.st==='over'||x.d.st==='soon');const wk=weakFor(v).filter(w=>w.relevance==='hoch').slice(0,3);const cand=candidates(v).ok.length;
   const log=[...(v.kmLog||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6);
   const lm=lastMeasure(v);
-  return `<div class="stack-v">${lm?`<div class="c2"><div class="row between"><b>Reifen (${fd(lm.date)})</b><button class="btn sm ghost" data-act="meas" data-id="${esc(v.id)}">Neu messen</button></div>${measGrid(lm.measures)}</div>`:''}<div class="kv">${VF.slice(1).map(([k])=>`<div><span>${L[k]}</span><b>${k==='km'?fkm(v[k]):k==='ez'?fd(v[k]):k==='power'&&v.power?esc(v.power)+' kW / '+Math.round(v.power*1.35962)+' PS':esc(v[k]||'–')}</b></div>`).join('')}</div>
+  return `<div class="stack-v">${tireCard(v)}${lm?`<div class="c2"><div class="row between"><b>Reifen (${fd(lm.date)})</b><button class="btn sm ghost" data-act="meas" data-id="${esc(v.id)}">Neu messen</button></div>${measGrid(lm.measures)}</div>`:''}<div class="kv">${VF.slice(1).map(([k])=>`<div><span>${L[k]}</span><b>${k==='km'?fkm(v[k]):k==='ez'?fd(v[k]):k==='power'&&v.power?esc(v.power)+' kW / '+Math.round(v.power*1.35962)+' PS':esc(v[k]||'–')}</b></div>`).join('')}</div>
   ${cand?`<div class="c2 row between"><span>${cand} geprüfte Werte von baugleichen Fahrzeugen verfügbar.</span><button class="btn sm" data-act="tab" data-t="technik">Ansehen</button></div>`:''}
   ${d.length?`<div><h3>Fällig</h3>${d.map(remRow).join('')}</div>`:''}
   ${wk.length?`<div><h3>Wichtige Schwachstellen</h3>${wk.map(w=>`<div class="li"><span class="badge ${w.status==='bestaetigt'?'b-ok':'b-warn'}">${w.status==='bestaetigt'?'bestätigt':'unbestätigt'}</span><b class="grow">${esc(w.title)}</b></div>`).join('')}</div>`:''}
@@ -415,7 +415,7 @@ function measForm(vid){const v=veh(vid);if(!v)return;const lm=lastMeasure(v);con
   modal('Reifen & Kilometer – '+v.plate,`<form id="mf" class="stack-v" onsubmit="return false">
   <p class="mute small">Kamera-Symbol antippen und Tacho, Druckanzeige oder Profiltiefenmesser fotografieren – der Wert wird eingetragen. Digitale Anzeigen klappen am besten${S.sample?'':', Zeigerinstrumente ohne KI meist nicht'}. Das Foto wird nur zum Auslesen benutzt und nicht gespeichert. Mit „Foto speichern“ legst du es in der Fahrzeugakte ab.</p>
   <div class="fgrid"><label class="f">Datum<input type="date" name="date" value="${today()}"></label>${fld('km','Kilometerstand','z. B. 151230',v.km??'')}
-  <label class="f">Bereifung<select name="season"><option></option>${['Sommerreifen','Winterreifen','Ganzjahresreifen'].map(x=>`<option${lm?.measures?.season===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
+  <label class="f">Bereifung<select name="season"><option></option>${['Sommerreifen','Winterreifen','Ganzjahresreifen'].map(x=>`<option${(lm?.measures?.season||v.tires?.season)===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
   ${soll.length?`<div class="c2 small">Sollwerte (Technik): ${soll.map(t=>`${esc(t.name)} ${esc(t.value)} ${esc(t.unit||'')} <span class="badge ${STAT[t.status]?.[1]}">${STAT[t.status]?.[0]}</span>`).join(' · ')}</div>`:''}
   <h3>Reifendruck (bar)</h3><div class="fgrid">${WHEELS.map(w=>fld('druck_'+w[0],w[0]+' – '+w[1],'z. B. 2,3')).join('')}${fld('spare','Reserverad','')}</div>
   <h3>Profiltiefe (mm)</h3><div class="fgrid">${WHEELS.map(w=>fld('profil_'+w[0],w[0]+' – '+w[1],'z. B. 5,5')).join('')}</div>
@@ -492,7 +492,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
   <h3>Kunde</h3><div class="fgrid">${inp('name','Name')}${inp('phone','Telefon','tel')}</div>
-  <h3>Reifen</h3><div class="fgrid">${sel('art','Reifen',RART)}${inp('qty','Menge','number',' inputmode="numeric" min="0" max="20"')}<label class="f full">Welche? (Größe, Modell)<input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"></label>${sel('raeder','Räder',RORT)}${inp('lagerort','Lagerort')}</div>
+  <h3>Reifen</h3><div class="fgrid">${sel('art','Reifen',RART)}${inp('qty','Menge','number',' inputmode="numeric" min="0" max="20"')}<label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label>${sel('raeder','Räder',RORT)}${inp('lagerort','Lagerort')}</div>
   <h3>Arbeit</h3><div class="chks">${ARB.map(([k,l])=>`<label class="row${!xid&&o.arb?.[k]?' ai':''}"><input type="checkbox" name="arb" value="${k}"${o.arb?.[k]?' checked':''}> ${l}</label>`).join('')}</div>
   <div class="fgrid">${inp('druckVA','Reifendruck VA (bar)','text',' inputmode="decimal"')}${inp('druckHA','Reifendruck HA (bar)','text',' inputmode="decimal"')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}${inp('monteur','Monteur')}</div>
   <label class="f">Bemerkung<textarea name="note"${mk('note')} placeholder="z. B. alte Reifen entsorgen">${esc(o.note||'')}</textarea></label>
@@ -514,11 +514,11 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const dec=k=>{const x=g(k).replace(',','.');if(x==='')return '';const y=Number(x);if(!isFinite(y)||y<0.5||y>6)throw new Error('Reifendruck unplausibel: '+g(k));return y};
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
   const qty=g('qty')===''?'':Number(g('qty'));const sel=fd.getAll('arb');
-  const order={time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),art:g('art'),qty,spec:g('spec'),raeder:g('raeder'),lagerort:g('lagerort'),arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),note:g('note')};
+  const order={label:m.label||old?.order?.label||null,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),art:g('art'),qty,spec:g('spec'),raeder:g('raeder'),lagerort:g('lagerort'),arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),note:g('note')};
   const date=g('date')||today();let v=veh(key);const isNew=!v;
   const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=(order.spec.match(SIZE_RE)||[''])[0];
-  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,customerId:cid,tire:size,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
-  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(size&&!v.tire)ch.tire=size;if(Object.keys(ch).length)await upd('vehicles',key,ch)}
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(size&&!v.tire)ch.tire=size;if(order.label&&(order.label.size||order.label.brand)){ch.tires={...order.label,qty,date};ch.tire=tireLine(order.label)||v.tire||''}if(Object.keys(ch).length)await upd('vehicles',key,ch)}
   const photos=[...(old?.photos||[])];if(m.keep&&m.blob)photos.push({id:await upload(m.blob),kind:'foto',label:'Arbeitsauftrag',date});
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km,work:auftragText(order),parts:order.art==='Neu'&&order.spec?`${order.qty?order.qty+'× ':''}${order.spec} (neu)`:'',custNote:order.note,order,photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
   await put('visits',m.xid||newId('visits'),doc);await vehAfterVisit(veh(key),date,km);
@@ -526,6 +526,64 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
 const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
 function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=x.order||{};const c=v?custOf(v):null;const what=[o.art&&'Reifen '+o.art,o.qty&&o.qty+'×',o.spec].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
   return `<div class="li"><b class="ordt">${esc(o.time||'––:––')}</b><a class="grow" href="#akte-${esc(x.vehicleId)}" data-gotab="uebersicht" style="color:inherit;text-decoration:none">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}</div></a><button class="btn sm" data-act="adone" data-id="${esc(x.id)}">Erledigt</button><button class="icb" data-act="visitedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div>`}
+
+/* ---------- Reifenaufkleber (EU-Reifenlabel) fotografieren ---------- */
+const TBRANDS=['HIFLY','CONTINENTAL','MICHELIN','BRIDGESTONE','GOODYEAR','DUNLOP','PIRELLI','HANKOOK','KUMHO','NOKIAN','FALKEN','VREDESTEIN','UNIROYAL','BARUM','FIRESTONE','YOKOHAMA','TOYO','NEXEN','LAUFENN','SEMPERIT','FULDA','KLEBER','BFGOODRICH','GENERAL','MATADOR','GISLAVED','NANKANG','SAILUN','LINGLONG','TRIANGLE','MINERVA','IMPERIAL','TRACMAX','ROTALLA','ROADSTONE','KORMORAN','TAURUS','RIKEN','DEBICA','SAVA','KENDA','MAXXIS','COOPER','AVON','CEAT','APOLLO','GOODRIDE','WESTLAKE','ZEETEX','AUSTONE','PETLAS','LASSA','STARMAXX','GT RADIAL','INFINITY','AEOLUS','ARIVO','SUNNY','COMFORSER','FORTUNA','DAVANTI','LANDSAIL','TOMKET','ESA-TECNICA','VIKING','CHAMPIRO','OVATION','TRISTAR','SECURITY','MOMO','ACCELERA','KINGSTAR','MARSHAL','ROADX','BLACKSTONE','GRENLANDER','NORDEXX'];
+const SEASONS=['','Sommerreifen','Winterreifen','Ganzjahresreifen'];const ABC=['','A','B','C','D','E'];
+const tireLine=o=>[o.size,(o.li||'')+(o.si||''),o.xl?'XL':''].filter(Boolean).join(' ');
+const tireName=o=>[o.brand,o.model].filter(Boolean).join(' ');
+function parseLabel(text){const raw=String(text||'');const U=raw.toUpperCase();const ln=raw.split(/\n+/).map(s=>s.trim()).filter(Boolean);const o={};let m;
+  if((m=U.match(/(\d{3})\s*\/\s*(\d{2})\s*Z?\s*R\s*(\d{2})/))){o.size=`${m[1]}/${m[2]} R${m[3]}`;const after=U.slice(m.index+m[0].length,m.index+m[0].length+20);const k=after.match(/^\s*(\d{2,3})\s*([A-HJ-NP-WY])\b/);if(k){o.li=k[1];o.si=k[2]}}
+  if(!o.li&&(m=U.match(/(?<!\d)(\d{2,3})\s?([HTVWYQRSZ])\s+(XL|REINF|EXTRA)/))){o.li=m[1];o.si=m[2]}
+  o.xl=/\b(XL|REINF(ORCED)?|EXTRA\s*LOAD)\b/.test(U);
+  o.brand=TBRANDS.find(b=>new RegExp('(^|[^A-Z])'+b.replace('-','\\-')+'([^A-Z]|$)').test(U))||'';if(o.brand)o.brand=o.brand.split(' ').map(w=>w.length<=3?w:w[0]+w.slice(1).toLowerCase()).join(' ').replace('Hifly','HIFLY').replace('Bfgoodrich','BFGoodrich');
+  const si=ln.findIndex(l=>/\d{3}\s*\/\s*\d{2}\s*Z?\s*R\s*\d{2}/i.test(l));
+  if(si>0){for(let j=si-1;j>=0&&j>=si-3;j--){const l=ln[j];if(/[a-z]{2}/i.test(l)&&!/energ|safety|warn|steel|radial|tubeless/i.test(l)&&!TBRANDS.includes(l.toUpperCase().trim())){o.model=l.replace(new RegExp('^'+(o.brand||'§')+'\\s*','i'),'').trim();break}}}
+  if((m=raw.replace(/[ >]/g,'').match(/(?<!\d)\d{13}(?!\d)/)))o.ean=m[0];
+  if((m=U.match(/(?<![A-Z0-9])(\d{3}[A-Z]{2}\d{4})(?![A-Z0-9])/)))o.art=m[1];
+  if((m=U.match(/(\d{2})\s*D\s?B/)))o.db=Number(m[1]);
+  if((m=U.match(/\bC([123])\b/)))o.cls='C'+m[1];
+  const nm=(o.model||'').toLowerCase();o.season=/all|4\s?s|season|quattro|cross\s?climate|4x4\s?all/.test(nm)?'Ganzjahresreifen':/winter|snow|ice|alpin|frost|polar|nord|win/.test(nm)?'Winterreifen':'';
+  return o}
+async function readLabel(shot){
+  if(S.sample&&S.imgOK){const r=await askJSON(`Das Foto zeigt den Aufkleber eines neuen Reifens (Herstelleraufkleber und EU-Reifenlabel). Lies ihn genau aus. Antworte ausschließlich mit JSON:
+{"hersteller": string oder null, "modell": string oder null (Profilname, z. B. "ALL-turi 221"), "groesse": string oder null (z. B. "185/55 R15"), "lastindex": string oder null, "geschwindigkeitsindex": string oder null, "xl": bool, "saison": "Sommerreifen"|"Winterreifen"|"Ganzjahresreifen"|null (Schneeflocken-Bergsymbol 3PMSF + Ganzjahresname = Ganzjahresreifen; nur Schneeflockensymbol mit Winterprofil = Winterreifen; ohne Symbol und eindeutig Sommerprofil = Sommerreifen; sonst null),
+"ean": string oder null (13 Ziffern unter dem Strichcode), "artikelnummer": string oder null, "reifenklasse": "C1"|"C2"|"C3"|null, "kraftstoff": "A".."E" oder null (markierte Klasse links), "nasshaftung": "A".."E" oder null (markierte Klasse rechts), "geraeusch_db": Zahl oder null, "geraeusch_klasse": "A"|"B"|"C"|null (hervorgehobener Buchstabe), "eis": bool (Eis-Symbol vorhanden)}
+Nichts raten oder erfinden. Nicht lesbare Werte sind null.`,{images:[shot.blob]});
+    const s=x=>x==null?'':String(x).trim();return {src:'KI',o:{brand:s(r.hersteller),model:s(r.modell),size:s(r.groesse).toUpperCase().replace(/(\d{2})R/,'$1 R'),li:s(r.lastindex),si:s(r.geschwindigkeitsindex).toUpperCase(),xl:!!r.xl,season:SEASONS.includes(r.saison)?r.saison:'',ean:s(r.ean).replace(/\D/g,''),art:s(r.artikelnummer),cls:s(r.reifenklasse),fuel:ABC.includes(r.kraftstoff)?r.kraftstoff:'',wet:ABC.includes(r.nasshaftung)?r.nasshaftung:'',db:r.geraeusch_db??'',dbc:['A','B','C'].includes(r.geraeusch_klasse)?r.geraeusch_klasse:'',ice:!!r.eis}}}
+  const t=await ocrText(shot);if(t==null)return {src:'none',o:{}};return {src:'Texterkennung',o:parseLabel(t)}}
+const labelInfo=(r)=>{const n2=['brand','model','size','li','si','ean','art','db','cls','season','fuel','wet'].filter(k=>r.o[k]!=null&&r.o[k]!=='').length;
+  return r.src==='none'?'Texterkennung ist hier nicht verfügbar – bitte ausfüllen.':!n2?'Auf dem Aufkleber wurde nichts erkannt. Gerade, scharf, ohne Spiegelung fotografieren.':`${n2} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Die Klassen des EU-Labels (Kraftstoff, Nässe) erkennt die Texterkennung ohne KI nicht – bitte auswählen.'}`};
+async function tireScan(vid){const v=veh(vid);if(!v)return;let shot;try{shot=await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
+  modal('Reifenaufkleber',`<div class="row"><span class="spin"></span>Aufkleber wird gelesen …</div>`);let o={},info='';
+  try{const r=await readLabel(shot);o=r.o;info=labelInfo(r)}catch(e){info=esc(e.message)+' – bitte selbst ausfüllen.'}
+  const oo=openOrders(v.id)[0];o.qty=oo?.order?.qty||4;tireForm(v.id,o,null,shot.blob,info)}
+function tireForm(vid,o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(y=>y.id===xid):null;const v=veh(x?x.vehicleId:vid);if(!v)return;
+  if(x)o={...(x.tire||{}),date:x.date,km:x.km};o.date=o.date||today();if(o.km==null||o.km==='')o.km=v.km??'';
+  S.m={type:'tire',vid:v.id,xid,blob,keep:false};const mk=k=>!xid&&!['date','km','qty'].includes(k)&&o[k]!=null&&o[k]!==''&&o[k]!==false?' class="ai"':'';
+  const inp=(k,l,t='text',ex='')=>`<label class="f">${l}<input name="${k}" type="${t}" value="${esc(o[k]??'')}"${mk(k)}${ex}></label>`;
+  const sel=(k,l,opts)=>`<label class="f">${l}<select name="${k}"${mk(k)}>${opts.map(z=>`<option${String(o[k]||'')===z?' selected':''}>${z}</option>`).join('')}</select></label>`;
+  modal((xid?'Reifen bearbeiten – ':'Neue Reifen – ')+v.plate,`<form id="tf2" class="stack-v" onsubmit="return false">${info?`<div class="banner">${info}</div>`:''}
+  <div class="fgrid">${inp('date','Montiert am','date')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}${inp('qty','Menge','number',' inputmode="numeric" min="1" max="20"')}${sel('pos','Achse',['alle','Vorderachse','Hinterachse'])}</div>
+  <h3>Reifen</h3><div class="fgrid">${inp('brand','Hersteller')}${inp('model','Modell / Profil')}${inp('size','Größe','text',' placeholder="z. B. 185/55 R15"')}${inp('li','Lastindex','text',' inputmode="numeric"')}${inp('si','Geschwindigkeitsindex')}${sel('season','Saison',SEASONS)}
+  <label class="row f${!xid&&o.xl?' ai':''}" style="gap:8px;align-self:end"><input type="checkbox" name="xl"${o.xl?' checked':''}> XL (verstärkt)</label>${inp('dot','DOT (Herstellwoche)','text',' placeholder="z. B. 3524 – steht auf dem Reifen"')}${inp('ean','EAN')}${inp('art','Artikelnummer')}</div>
+  <h3>EU-Reifenlabel</h3><div class="fgrid">${sel('fuel','Kraftstoffeffizienz',ABC)}${sel('wet','Nasshaftung',ABC)}${inp('db','Rollgeräusch (dB)','number',' inputmode="numeric"')}${sel('dbc','Geräuschklasse',['','A','B','C'])}${sel('cls','Reifenklasse',['','C1','C2','C3'])}</div>
+  <label class="f">Bemerkung<textarea name="note">${esc(o.note||'')}</textarea></label>
+  ${blob?`<div class="row"><button type="button" class="btn sm" data-act="akeep">${ic('cam')}Foto speichern</button><span class="mute small">Sonst wird das Foto vom Aufkleber nur zum Auslesen benutzt.</span></div>`:''}
+  <div class="row"><button type="button" class="btn pri" data-act="tsave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
+async function tireSave(){const fd=new FormData($('#tf2'));const g=k=>String(fd.get(k)||'').trim();const m=S.m;const v=veh(m.vid);const old=m.xid?D.visits.find(y=>y.id===m.xid):null;
+  const sz=g('size').toUpperCase().replace(/\s+/g,' ').replace(/(\d{2})\s*R\s*(\d{2})/,'$1 R$2');if(!sz&&!g('brand'))throw new Error('Bitte mindestens Größe oder Hersteller eintragen.');
+  const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
+  const t={brand:g('brand'),model:g('model'),size:sz,li:g('li'),si:g('si').toUpperCase(),xl:fd.has('xl'),season:g('season'),dot:g('dot'),ean:g('ean'),art:g('art'),fuel:g('fuel'),wet:g('wet'),db:g('db')===''?'':Number(g('db')),dbc:g('dbc'),cls:g('cls'),qty:g('qty')===''?'':Number(g('qty')),pos:g('pos')||'alle',note:g('note')};const date=g('date')||today();
+  const line=`${t.qty?t.qty+'× ':''}${tireName(t)} ${tireLine(t)}`.replace(/\s+/g,' ').trim();
+  const photos=[...(old?.photos||[])];if(m.keep&&m.blob)photos.push({id:await upload(m.blob),kind:'foto',label:'Reifenaufkleber',date});
+  const doc={...(old?clean(old):{}),vehicleId:v.id,type:'reifen',date,km,work:`Neue Reifen montiert${t.pos!=='alle'?' ('+t.pos+')':''}: ${line}${t.season?' – '+t.season:''}`,parts:line+(t.ean?' · EAN '+t.ean:'')+(t.art?' · Art.-Nr. '+t.art:''),notes:t.note,tire:{...t,date},photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
+  await put('visits',m.xid||newId('visits'),doc);
+  const latest=D.visits.filter(y=>y.vehicleId===v.id&&y.type==='reifen').sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  if(latest)await upd('vehicles',v.id,{tires:latest.tire,tire:tireLine(latest.tire)||v.tire||''});await vehAfterVisit(veh(v.id),date,km);
+  closeM();S.tab='uebersicht';toast('Reifen in der Akte gespeichert');render();schedule()}
+function tireCard(v){const t=v.tires;if(!t)return '';const lab=[t.fuel&&'Kraftstoff '+t.fuel,t.wet&&'Nässe '+t.wet,t.db&&t.db+' dB'+(t.dbc?' ('+t.dbc+')':'')].filter(Boolean).join(' · ');
+  return `<div class="c2"><b>Montierte Reifen (${fd(t.date)})</b><p style="margin:.3em 0">${esc(`${t.qty?t.qty+'× ':''}${tireName(t)}`)} · <b>${esc(tireLine(t))}</b>${t.season?' · '+esc(t.season):''}</p>${lab?`<div class="mute small">EU-Label: ${esc(lab)}${t.cls?' · '+esc(t.cls):''}</div>`:''}${t.dot?`<div class="mute small">DOT ${esc(t.dot)}</div>`:''}</div>`}
 
 function techForm(vid,eid){const e=eid?D.tech.find(t=>t.id===eid):null;S.m={type:'tech',vid:e?e.vehicleId:vid,eid};
   modal(eid?'Technischen Wert bearbeiten':'Technischen Wert eintragen',`<form id="tf" class="stack-v" onsubmit="return false"><div class="fgrid">
@@ -604,7 +662,7 @@ const ACT={
     if(v){const id=await upload(c.blob);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:c.kind==='schein'?'Fahrzeugschein':'Fahrzeugaufnahme',date:today()}],updatedAt:now()});c.saved=true;toast('Foto in der Akte gespeichert')}
     else{c.keep=!c.keep;toast(c.keep?'Foto wird mit der neuen Akte gespeichert.':'Foto wird nicht gespeichert.')}render()}),
   scansave:b=>{S.m.keepScan=!S.m.keepScan;b.textContent=S.m.keepScan?'✓ Foto wird in der Akte gespeichert (nochmal tippen = nicht speichern)':'Foto speichern'},
-  visitnew:b=>visitForm(b.dataset.id||S.cur),visitedit:b=>{const x=D.visits.find(y=>y.id===b.dataset.id);x?.type==='auftrag'?auftragForm({},x.id):visitForm(null,b.dataset.id)},visitsave:b=>busy(b,'Speichere',()=>visitSave(b)),
+  visitnew:b=>visitForm(b.dataset.id||S.cur),visitedit:b=>{const x=D.visits.find(y=>y.id===b.dataset.id);x?.type==='auftrag'?auftragForm({},x.id):x?.type==='reifen'?tireForm(null,{},x.id):visitForm(null,b.dataset.id)},visitsave:b=>busy(b,'Speichere',()=>visitSave(b)),
   visitdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag aus der Historie löschen?','Löschen',async()=>{const x=D.visits.find(y=>y.id===id);await removeFiles([...(x?.photos||[]),...(x?.before||[]),...(x?.after||[])].map(p=>p.id));await del('visits',id);toast('Eintrag gelöscht')})},
   techadd:b=>techForm(b.dataset.id),techedit:b=>techForm(null,b.dataset.id),
   techsave:b=>busy(b,'Speichere',async()=>{const fd=Object.fromEntries(new FormData($('#tf')));const m=S.m;for(const k of ['name','value','source'])if(!String(fd[k]||'').trim())throw new Error('Bitte Bezeichnung, Wert und Quelle ausfüllen.');
@@ -675,6 +733,10 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
   auftragcam:()=>auftragScan('cam'),auftraggal:()=>auftragScan('gal'),asave:b=>busy(b,'Speichere',auftragSave),
   akeep:b=>{S.m.keep=!S.m.keep;b.innerHTML=S.m.keep?'✓ Foto wird in der Akte gespeichert (nochmal tippen = nicht speichern)':ic('cam')+'Foto speichern'},
   adone:b=>busy(b,'…',async()=>{await upd('visits',b.dataset.id,{status:'erledigt',doneAt:today()});toast('Auftrag erledigt')}),
+  tirelabel:b=>tireScan(b.dataset.id),tsave:b=>busy(b,'Speichere',tireSave),
+  alabel:b=>busy(b,'Lese',async()=>{let shot;shot=await takePhoto();if(!shot)return;const r=await readLabel(shot);const f=$('#af');if(!f)return;const o=r.o;
+    const txt=[tireLine(o),tireName(o)].filter(Boolean).join(' ');if(!txt)return toast('Auf dem Aufkleber wurde nichts erkannt.',true);
+    f.elements.spec.value=txt;f.elements.spec.classList.add('ai');if(!f.elements.art.value){f.elements.art.value='Neu';f.elements.art.classList.add('ai')}S.m.label=o;toast('Reifendaten vom Aufkleber eingetragen – bitte prüfen.')}),
   notenew:b=>noteForm(b.dataset.id),noteedit:b=>noteForm(null,b.dataset.id),
   ncam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(shot){S.m.files.push(shot.blob);addPreview('#npv',shot.blob)}}),
   ngal:b=>busy(b,'…',async()=>{for(const shot of await choosePhotos(true)){S.m.files.push(shot.blob);addPreview('#npv',shot.blob)}}),
