@@ -16,6 +16,11 @@ Das Repository `Werkstatt-Akte-` ist öffentlich – so kann die App selbst nach
 Jede Änderung im Repository baut automatisch eine neue Version. Beim Öffnen fragt die App:
 **„Ja, updaten“** oder **„Alte Version behalten“**. Bei „Ja“ lädt Chrome die neue APK – Meldung antippen, **Installieren**. Daten und Fotos bleiben erhalten.
 
+## Fotos
+Fotos zum Auslesen (Fahrzeugschein, Kennzeichen, Tacho, Reifendruck, Profiltiefe) werden **nicht** gespeichert.
+Neben jedem Foto steht der Knopf **Foto speichern** – nur dann landet es in der Fahrzeugakte.
+Gespeicherte Fotos werden automatisch verkleinert (ca. 100–250 KB pro Foto) und nie in der Galerie abgelegt.
+
 ## Datensicherung
 Alle Daten liegen nur auf dem Gerät. In der App unter **Mehr → Datensicherung** regelmäßig eine Sicherung erstellen
 und z. B. in Google Drive ablegen. Mit derselben Datei überträgst du die Daten aufs Tablet („Sicherung einspielen“).

@@ -37,13 +37,15 @@ const nt=await docs('notes');ok(nt.length===1&&nt[0].data.photos.length===1,'Bem
 click('[data-act=meas]');await wait(20);ocrNext='DRUCK 2.4 BAR';click('[data-act=mcam][data-k=druck_VL]');await wait(80);ok(d.querySelector('#mf').elements.druck_VL.value==='2,4','Reifendruck per Foto');
 ocrNext='5,5';click('[data-act=mcam][data-k=profil_VL]');await wait(80);ok(d.querySelector('#mf').elements.profil_VL.value==='5,5','Profiltiefe per Foto');
 ocrNext='ODO 151.230 km TRIP 312.4';click('[data-act=mcam][data-k=km]');await wait(80);ok(d.querySelector('#mf').elements.km.value==='151230','Kilometerstand per Foto');
+ok(!!d.querySelector('[data-act=msave][data-k=km]'),'Knopf Foto speichern erscheint neben dem Foto');click('[data-act=msave][data-k=km]');await wait(150);click('[data-act=msave][data-k=druck_VL]');await wait(150);ok(/In der Akte gespeichert/.test(d.querySelector('#ps-km').textContent),'Foto per Knopf gespeichert');
 d.querySelector('#mf').elements.profil_HR.value='1,2';click('[data-act=meassave]');await wait(150);
-const ms=(await docs('visits')).find(x=>x.data.type==='messung');ok(ms&&ms.data.measures.druck.VL===2.4&&ms.data.photos.length===3,'Messung + 3 Fotos gespeichert');ok(/1,6 mm/.test(ms?.data.defects||''),'Profil unter 1,6 mm als Mangel');
+const ms=(await docs('visits')).find(x=>x.data.type==='messung');ok(ms&&ms.data.measures.druck.VL===2.4&&ms.data.photos.length===0,'Messung ohne automatische Fotos gespeichert');ok(/1,6 mm/.test(ms?.data.defects||''),'Profil unter 1,6 mm als Mangel');
 ok((await docs('vehicles'))[0].data.km===151230,'Km-Stand am Fahrzeug aktualisiert');
 // Foto in der Akte
-click('[data-act=tab][data-t=fotos]');await wait(40);ok(d.querySelectorAll('#view section.card:last-child .thumbs img').length===4,'Fotos-Reiter zeigt alle Fotos');
+click('[data-act=tab][data-t=fotos]');await wait(40);ok(d.querySelectorAll('#view section.card:last-child .thumbs img').length===3,'Fotos-Reiter: nur Foto-Knopf-Fotos + Bemerkung');
 // Kennzeichen per Foto -> bekanntes Fahrzeug
 w.location.hash='aufnehmen';await wait(25);ocrNext='D BOR AB 123';click('[data-act=capcam]');await wait(100);ok(/Bekanntes Fahrzeug/.test(d.querySelector('#plMatch').textContent),'Kennzeichen erkannt, Akte gefunden');
+const nv=(await docs('vehicles'))[0].data.photos.length;ok(nv===2,'Aufnahme-Foto wird nicht automatisch gespeichert');click('[data-act=capsave]');await wait(150);ok((await docs('vehicles'))[0].data.photos.length===3,'Aufnahme-Foto per Knopf gespeichert');
 // Suche HSN
 w.location.hash='suche';await wait(25);const q=d.querySelector('#sq');q.value='B47';q.dispatchEvent(new w.Event('input',{bubbles:true}));ok(d.querySelectorAll('#sres .li').length===1,'Suche');
 // Sicherung

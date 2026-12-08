@@ -65,7 +65,7 @@ function applyLocal(col,id,data){const arr=D[col];if(!arr)return;const i=arr.fin
 const put=async(c,id,d)=>{need();const data=clean(d);delete data.id;try{await idbWrite('docs',st=>st.put({col:c,id,data}))}catch(e){throw memErr(e)}applyLocal(c,id,data);schedule()};
 const upd=async(c,id,d)=>{const cur=D[c].find(x=>x.id===id);if(!cur)throw new Error('Eintrag nicht gefunden.');await put(c,id,{...cur,...d})};
 const del=async(c,id)=>{need();await idbWrite('docs',st=>st.delete([c,id]));applyLocal(c,id,null);schedule()};
-async function upload(blob){need();const id=newId()+'.jpg';try{await idbWrite('files',st=>st.put(blob,id))}catch(e){throw memErr(e)}return id}
+async function upload(blob){need();blob=await shrink(blob,1280,.6);const id=newId()+'.jpg';try{await idbWrite('files',st=>st.put(blob,id))}catch(e){throw memErr(e)}return id}
 const URLC=new Map();
 async function removeFiles(ids){ids=ids.filter(Boolean);if(!ids.length)return;try{await idbWrite('files',st=>ids.forEach(id=>st.delete(id)))}catch(e){}for(const id of ids){const u=URLC.get(id);if(u){URL.revokeObjectURL(u);URLC.delete(id)}}}
 async function hydrate(){if(!IDB)return;for(const e of document.querySelectorAll('[data-ph]')){const id=e.dataset.ph;let u=URLC.get(id);if(!u){const b=await idbGet('files',id).catch(()=>null);if(!b)continue;u=URL.createObjectURL(b);URLC.set(id,u)}if(e.getAttribute('src')!==u)e.src=u}}
@@ -202,7 +202,7 @@ async function readValue(kind,shot){const M=MEAS[kind];
 async function askJSON(prompt,opts={}){if(!S.sample)throw new Error('KI ist in dieser Ansicht nicht verfügbar.');
   let r;try{r=await S.sample(prompt,{modelTier:'default',...opts})}catch(e){throw aiErr(e)}
   const t=r?.text||'';const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw new Error('Die KI-Antwort war nicht lesbar.');try{return JSON.parse(m[0])}catch(e){throw new Error('Die KI-Antwort war nicht lesbar.')}}
-async function shrink(file,max=1600){try{const img=await createImageBitmap(file);const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch(e){return file}}
+async function shrink(file,max=1600,q=.85){try{const img=await createImageBitmap(file);const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',q))}catch(e){return file}}
 function vctx(v){if(!v)return '{}';const f={};for(const [k] of VF)if(k!=='plate'&&v[k]!==''&&v[k]!=null)f[L[k]]=v[k];
   return JSON.stringify({fahrzeug:f,hinweis_naechster_besuch:v.nextHint||'',letzte_besuche:visitsOf(v.id).slice(0,12).map(x=>({datum:x.date,km:x.km,arbeiten:x.work,teile:x.parts,maengel:x.defects,notizen:x.notes,checkliste_nicht_io:x.checklist?x.checklist.items.filter(i=>i.res==='bad').map(i=>i.t+(i.v?' ('+i.v+')':'')):undefined})),
     technische_daten:techOf(v.id).map(t=>({kategorie:t.cat,bezeichnung:t.name,wert:`${t.value} ${t.unit||''}`.trim(),status:STAT[t.status]?.[0],quelle:t.source})),
@@ -227,8 +227,9 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
 V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
   return `<div class="stack-v"><h1>Fahrzeug aufnehmen</h1><section class="card stack-v">
   <div class="grid g2"><button class="bigcam" data-act="capcam">${ic('cam')}<span>Kennzeichen fotografieren</span></button><button class="bigcam alt" data-act="capschein">${ic('doc')}<span>Fahrzeugschein fotografieren</span></button></div>
-  <div class="row"><button class="btn ghost sm" data-act="capgal">Kennzeichen aus Galerie</button><span class="mute small">${ki?'Erkennung per KI.':'Erkennung direkt auf dem Handy, auch ohne Internet.'} Fotos landen nur in der App, nicht in der Galerie.</span></div>
+  <div class="row"><button class="btn ghost sm" data-act="capgal">Kennzeichen aus Galerie</button><span class="mute small">${ki?'Erkennung per KI.':'Erkennung direkt auf dem Handy, auch ohne Internet.'} Fotos landen nie in der Galerie und werden nur gespeichert, wenn du „Foto speichern“ tippst.</span></div>
   ${c?.url?`<img src="${c.url}" alt="Aufnahme" style="width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#0c0e0f">`:''}
+  ${c?.blob&&c.state!=='lesen'?`<div class="row"><button class="btn sm${c.saved||c.keep?'':' pri'}" data-act="capsave"${c.saved?' disabled':''}>${c.saved?'✓ In der Akte gespeichert':c.keep?'✓ Wird mit der neuen Akte gespeichert (nochmal tippen = nicht speichern)':ic('cam')+'Foto speichern'}</button><span class="mute small">Ohne diesen Knopf wird das Foto nur zum Auslesen benutzt und danach verworfen.</span></div>`:''}
   ${c?.state==='lesen'?`<div class="banner"><span class="spin"></span>${c.kind==='schein'?'Fahrzeugschein wird gelesen …':'Kennzeichen wird erkannt …'}</div>`:''}
   ${c?.state==='fehler'?`<div class="banner err">${esc(c.err)}</div>`:''}
   ${c?.state==='fertig'?`<div class="banner">Erkannt (${esc(c.conf||'?')}) – bitte kontrollieren.${c.make?` Fahrzeug: ${esc([c.make,c.model].filter(Boolean).join(' '))}.`:''}</div>`:''}
@@ -236,7 +237,7 @@ V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
   <div id="plMatch">${matchHTML()}</div></section>
   <p class="mute small">Datenschutz: Alle Daten und Fotos bleiben auf diesem Gerät. Es findet keine Halterabfrage in externen Datenbanken statt.${ki?' Ist die KI eingeschaltet, wird das Foto nur zum Auslesen an Claude (Anthropic) geschickt und dort nicht in deiner App gespeichert.':''}</p></div>`};
 function matchHTML(){const key=pk(S.cap?.plate);if(!key)return '';const v=veh(key);
-  if(v){const c=custOf(v);return `<div class="c2 row between"><div><span class="badge b-ok">Bekanntes Fahrzeug</span><div style="margin-top:6px"><b>${esc(vname(v))}</b></div><div class="mute small">${esc(c?.name||'kein Kunde')} · ${visitsOf(v.id).length} Besuche</div></div><div class="row"><a class="btn pri" href="#akte-${esc(v.id)}" data-gotab="uebersicht">Akte öffnen</a>${S.cap?.blob?`<button class="btn" data-act="capphoto">Foto zur Akte</button>`:''}${S.cap?.schein?`<button class="btn" data-act="scheinmerge" data-id="${esc(v.id)}">Daten aus Schein ergänzen</button>`:''}</div></div>`}
+  if(v){const c=custOf(v);return `<div class="c2 row between"><div><span class="badge b-ok">Bekanntes Fahrzeug</span><div style="margin-top:6px"><b>${esc(vname(v))}</b></div><div class="mute small">${esc(c?.name||'kein Kunde')} · ${visitsOf(v.id).length} Besuche</div></div><div class="row"><a class="btn pri" href="#akte-${esc(v.id)}" data-gotab="uebersicht">Akte öffnen</a>${S.cap?.schein?`<button class="btn" data-act="scheinmerge" data-id="${esc(v.id)}">Daten aus Schein ergänzen</button>`:''}</div></div>`}
   return `<div class="c2 row between"><div><span class="badge b-info">Neues Fahrzeug</span><div class="mute small" style="margin-top:6px">Für dieses Kennzeichen gibt es noch keine Akte.</div></div><button class="btn pri" data-act="newveh">${ic('plus')}Neue Fahrzeugakte</button></div>`}
 
 V.fahrzeuge=()=>`<div class="stack-v"><div class="row between"><h1>Kunden & Fahrzeuge</h1><button class="btn pri" data-act="vehnew">${ic('plus')}Fahrzeug</button></div>
@@ -370,15 +371,16 @@ async function vehSave(){const fd=Object.fromEntries(new FormData($('#vf')));con
   const v={...old};for(const [k] of VF){const raw=String(fd[k]??'').trim();v[k]=NUM.includes(k)?(raw===''?'':Number(raw)):raw}
   v.plate=plateV;v.customerId=cid;v.nextHint=String(fd.nextHint||'').trim();v.kmLog=[...(old.kmLog||[])];if(v.km!==''&&v.km!==old.km)v.kmLog.push({date:today(),km:v.km});
   if(!v.year&&v.ez)v.year=Number(v.ez.slice(0,4));v.photos=old.photos||[];v.createdAt=old.createdAt||now();v.updatedAt=now();
-  if(isNew&&S.cap?.blob&&pk(S.cap.plate)===key&&S.assets){try{v.photos=[{id:await upload(S.cap.blob),kind:'foto',label:'Fahrzeugaufnahme',date:today()}]}catch(e){toast(e.message,true)}}
+  if(isNew&&S.cap?.keep&&S.cap.blob){try{v.photos=[...v.photos,{id:await upload(S.cap.blob),kind:'foto',label:S.cap.kind==='schein'?'Fahrzeugschein':'Fahrzeugaufnahme',date:today()}]}catch(e){toast(e.message,true)}}
+  if(S.m?.keepScan&&S.m.scanBlob){try{v.photos=[...v.photos,{id:await upload(S.m.scanBlob),kind:'foto',label:'Fahrzeugschein',date:today()}]}catch(e){toast(e.message,true)}}
   await put('vehicles',key,v);
   if(isNew){S.cap=null;const cand=candidates({...v,id:key}).ok;if(cand.length){const k=await takeOver({...v,id:key},cand);toast(`${k} technische Werte von baugleichen Fahrzeugen übernommen – bitte prüfen.`)}}
   closeM();S.cur=key;S.tab='uebersicht';location.hash='akte-'+key;toast('Fahrzeugakte gespeichert');schedule()}
-async function scan(btn){const shot=await takePhoto();if(!shot)return;const msg=$('#scanMsg');msg.innerHTML=`<div class="banner"><span class="spin"></span>Fahrzeugschein wird gelesen …</div>`;
+async function scan(btn){const shot=await takePhoto();if(!shot)return;S.m.scanBlob=shot.blob;S.m.keepScan=false;const msg=$('#scanMsg');msg.innerHTML=`<div class="banner"><span class="spin"></span>Fahrzeugschein wird gelesen …</div>`;
   try{const o=await readSchein(shot);const f=$('#vf');if(!f)return;let set=0;const diff=[];
     for(const [k,val] of Object.entries(o)){if(k==='src')continue;const el=f.elements[k];if(!el||el.readOnly)continue;
       if(!el.value){if(el.tagName==='SELECT'&&![...el.options].some(x=>x.value===String(val)))continue;el.value=String(val);el.classList.add('ai');set++}else if(nk(el.value)!==nk(val))diff.push(`${L[k]}: Schein „${val}“`)}
-    msg.innerHTML=`<div class="banner">${set?`${set} Felder per ${esc(o.src)} eingetragen (gelb markiert) – bitte prüfen.`:'Keine neuen Felder erkannt – Foto gerade, scharf und ohne Spiegelung aufnehmen.'} Der Motorcode steht nicht im Fahrzeugschein.${diff.length?' Abweichungen zu deinen Eingaben: '+esc(diff.join('; ')):''}</div>`}
+    msg.innerHTML=`<div class="banner">${set?`${set} Felder per ${esc(o.src)} eingetragen (gelb markiert) – bitte prüfen.`:'Keine neuen Felder erkannt – Foto gerade, scharf und ohne Spiegelung aufnehmen.'} Der Motorcode steht nicht im Fahrzeugschein.${diff.length?' Abweichungen zu deinen Eingaben: '+esc(diff.join('; ')):''}</div><div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-act="scansave">Foto speichern</button><span class="mute small">Sonst wird das Foto nur zum Auslesen benutzt.</span></div>`}
   catch(e){msg.innerHTML=`<div class="banner err">${esc(e.message)}</div>`}}
 
 function visitForm(vid,xid){const x=xid?D.visits.find(y=>y.id===xid):null;const v=veh(x?x.vehicleId:vid);if(!v)return toast('Bitte zuerst ein Fahrzeug wählen.',true);
@@ -405,10 +407,10 @@ async function vehAfterVisit(v,date,km,hint){const nv=clean(v);delete nv.id;nv.u
 async function markDone(r,date,km){const v=veh(r.vehicleId);const d={lastDate:date,lastKm:km!==''&&km!=null?km:(v?.km??'')};if(r.dueDate&&r.everyMonths)d.dueDate=addMonths(date,r.everyMonths);await upd('reminders',r.id,d)}
 
 function measForm(vid){const v=veh(vid);if(!v)return;const lm=lastMeasure(v);const soll=techOf(v.id).filter(t=>t.cat==='Reifendruck');
-  S.m={type:'meas',vid:v.id,ph:{}};const cam=k=>`<button type="button" class="icb" data-act="mcam" data-k="${k}" aria-label="Wert per Foto">${ic('cam')}</button>`;
-  const fld=(k,label,ph,val='')=>`<label class="f">${label}<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="${k}" inputmode="decimal" placeholder="${esc(ph)}" value="${esc(val)}">${cam(k)}</span></label>`;
+  S.m={type:'meas',vid:v.id,tmp:{}};const cam=k=>`<button type="button" class="icb" data-act="mcam" data-k="${k}" aria-label="Wert per Foto">${ic('cam')}</button>`;
+  const fld=(k,label,ph,val='')=>`<label class="f">${label}<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="${k}" inputmode="decimal" placeholder="${esc(ph)}" value="${esc(val)}">${cam(k)}</span><span id="ps-${k}"></span></label>`;
   modal('Reifen & Kilometer – '+v.plate,`<form id="mf" class="stack-v" onsubmit="return false">
-  <p class="mute small">Kamera-Symbol antippen und Tacho, Druckanzeige oder Profiltiefenmesser fotografieren – der Wert wird eingetragen. Digitale Anzeigen klappen am besten${S.sample?'':', Zeigerinstrumente ohne KI meist nicht'}. Das Foto wird zur Messung gespeichert.</p>
+  <p class="mute small">Kamera-Symbol antippen und Tacho, Druckanzeige oder Profiltiefenmesser fotografieren – der Wert wird eingetragen. Digitale Anzeigen klappen am besten${S.sample?'':', Zeigerinstrumente ohne KI meist nicht'}. Das Foto wird nur zum Auslesen benutzt und nicht gespeichert. Mit „Foto speichern“ legst du es in der Fahrzeugakte ab.</p>
   <div class="fgrid"><label class="f">Datum<input type="date" name="date" value="${today()}"></label>${fld('km','Kilometerstand','z. B. 151230',v.km??'')}
   <label class="f">Bereifung<select name="season"><option></option>${['Sommerreifen','Winterreifen','Ganzjahresreifen'].map(x=>`<option${lm?.measures?.season===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
   ${soll.length?`<div class="c2 small">Sollwerte (Technik): ${soll.map(t=>`${esc(t.name)} ${esc(t.value)} ${esc(t.unit||'')} <span class="badge ${STAT[t.status]?.[1]}">${STAT[t.status]?.[0]}</span>`).join(' · ')}</div>`:''}
@@ -422,7 +424,7 @@ async function measSave(){const f=$('#mf');const fd=new FormData(f);const g=k=>S
   for(const [w] of WHEELS){if(druck[w]!==''&&(druck[w]<0.5||druck[w]>6))throw new Error(`Reifendruck ${w} unplausibel (${druck[w]} bar).`);if(profil[w]!==''&&(profil[w]<0||profil[w]>20))throw new Error(`Profiltiefe ${w} unplausibel.`)}
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&!isFinite(km))throw new Error('Ungültiger Kilometerstand.');
   if(km!==''&&v.km&&km<Number(v.km)&&!m.kmOk){m.kmOk=true;throw new Error(`Kilometerstand ${km} ist kleiner als der gespeicherte (${v.km}). Nochmal „Speichern“ tippen, wenn er stimmt.`)}
-  const date=String(fd.get('date')||today());const photos=[];for(const [k,b] of Object.entries(m.ph))photos.push({id:await upload(b),kind:'foto',label:k==='km'?'Tacho':k.replace('_',' ').replace('druck','Druck').replace('profil','Profil'),date});
+  const date=String(fd.get('date')||today());const photos=[];
   const any=Object.values(druck).some(x=>x!=='')||Object.values(profil).some(x=>x!=='');if(!any&&km===''&&!g('note'))throw new Error('Bitte mindestens einen Wert eintragen.');
   const parts=[km!==''?'Kilometerstand':'' ,Object.values(druck).some(x=>x!=='')?'Reifendruck':'',Object.values(profil).some(x=>x!=='')?'Profiltiefe':''].filter(Boolean);
   await put('visits',newId(),{vehicleId:v.id,type:'messung',date,km,work:'Messung: '+(parts.join(', ')||'Bemerkung')+(fd.get('note')?'\n'+String(fd.get('note')).trim():''),measures:{druck,profil,spare:num('spare'),season:String(fd.get('season')||'')},photos,parts:'',defects:Object.entries(profil).filter(([w,x])=>x!==''&&x<1.6).map(([w,x])=>`Profiltiefe ${w} ${x} mm unter 1,6 mm`).join('; '),createdAt:now(),updatedAt:now()});
@@ -509,7 +511,10 @@ const ACT={
     const ph=[...(v.photos||[]),...visitsOf(v.id).flatMap(x=>[...(x.before||[]),...(x.after||[]),...(x.photos||[])]),...notesOf(v.id).flatMap(x=>x.photos||[])].map(p=>p.id);
     for(const x of visitsOf(v.id))await del('visits',x.id);for(const x of notesOf(v.id))await del('notes',x.id);for(const t of techOf(v.id))await del('tech',t.id);for(const r of remOf(v.id))await del('reminders',r.id);
     await removeFiles(ph);await del('vehicles',v.id);S.cur=null;location.hash='fahrzeuge';toast('Akte gelöscht')})},
-  capphoto:b=>busy(b,'Lade hoch',async()=>{const v=veh(pk(S.cap.plate));const id=await upload(S.cap.blob);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:'Fahrzeugaufnahme',date:today()}],updatedAt:now()});S.cap.blob=null;toast('Foto zur Akte hinzugefügt');schedule()}),
+  capsave:b=>busy(b,'Speichere',async()=>{const c=S.cap;if(!c?.blob)return;const v=veh(pk(c.plate));
+    if(v){const id=await upload(c.blob);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:c.kind==='schein'?'Fahrzeugschein':'Fahrzeugaufnahme',date:today()}],updatedAt:now()});c.saved=true;toast('Foto in der Akte gespeichert')}
+    else{c.keep=!c.keep;toast(c.keep?'Foto wird mit der neuen Akte gespeichert.':'Foto wird nicht gespeichert.')}render()}),
+  scansave:b=>{S.m.keepScan=!S.m.keepScan;b.textContent=S.m.keepScan?'✓ Foto wird in der Akte gespeichert (nochmal tippen = nicht speichern)':'Foto speichern'},
   visitnew:b=>visitForm(b.dataset.id||S.cur),visitedit:b=>visitForm(null,b.dataset.id),visitsave:b=>busy(b,'Speichere',()=>visitSave(b)),
   visitdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag aus der Historie löschen?','Löschen',async()=>{await del('visits',id);toast('Eintrag gelöscht')})},
   techadd:b=>techForm(b.dataset.id),techedit:b=>techForm(null,b.dataset.id),
@@ -571,9 +576,11 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
   kidel:()=>{LS.del('wa-ki-key');kiCheck();render();toast('KI ausgeschaltet')},
   kitest:b=>busy(b,'Teste',async()=>{try{const r=await kiCall([{role:'user',content:'Antworte nur mit dem Wort OK.'}]);toast('KI funktioniert: '+r.text.slice(0,40))}catch(e){throw aiErr(e)}}),
   meas:b=>measForm(b.dataset.id),meassave:b=>busy(b,'Speichere',measSave),
-  mcam:b=>busy(b,'…',async()=>{const k=b.dataset.k;const shot=await takePhoto();if(!shot)return;S.m.ph[k]=shot.blob;const kind=k==='km'?'km':k.split('_')[0]==='spare'?'druck':k.split('_')[0];const inp=$('#mf').elements[k];
-    const r=await readValue(kind,shot);const msg=$('#mmsg');if(r.v==null){msg.innerHTML=`<div class="banner">${r.src==='none'?'Texterkennung hier nicht verfügbar – Foto ist gespeichert, Wert bitte eintippen.':'Wert nicht sicher erkannt – Foto ist gespeichert, bitte eintippen.'}</div>`;inp.focus();return}
+  mcam:b=>busy(b,'…',async()=>{const k=b.dataset.k;const shot=await takePhoto();if(!shot)return;S.m.tmp[k]=shot.blob;const sp=$('#ps-'+k);if(sp)sp.innerHTML=`<button type="button" class="btn sm" data-act="msave" data-k="${k}">${ic('cam')}Foto speichern</button>`;const kind=k==='km'?'km':k.split('_')[0]==='spare'?'druck':k.split('_')[0];const inp=$('#mf').elements[k];
+    const r=await readValue(kind,shot);const msg=$('#mmsg');if(r.v==null){msg.innerHTML=`<div class="banner">${r.src==='none'?'Texterkennung hier nicht verfügbar – Wert bitte eintippen.':'Wert nicht sicher erkannt – bitte eintippen.'}</div>`;inp.focus();return}
     inp.value=String(r.v).replace('.',',');inp.classList.add('ai');msg.innerHTML=`<div class="banner">${esc(MEAS[kind].label)} ${esc(inp.value)} ${MEAS[kind].unit} erkannt (${r.src}) – bitte prüfen.</div>`}),
+  msave:b=>busy(b,'Speichere',async()=>{const k=b.dataset.k;const bl=S.m?.tmp?.[k];if(!bl)return;const v=veh(S.m.vid);const lab=k==='km'?'Tacho':k.replace('_',' ').replace('druck','Druck').replace('profil','Profil');
+    const id=await upload(bl);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:lab,date:today()}],updatedAt:now()});delete S.m.tmp[k];const sp=$('#ps-'+k);if(sp)sp.innerHTML='<span class="badge b-ok">✓ In der Akte gespeichert</span>';toast('Foto in der Akte gespeichert')}),
   fcam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(shot){S.m.files[b.dataset.k].push(shot.blob);addPreview('#pv-'+b.dataset.k,shot.blob)}}),
   fgal:b=>busy(b,'…',async()=>{for(const shot of await choosePhotos(true)){S.m.files[b.dataset.k].push(shot.blob);addPreview('#pv-'+b.dataset.k,shot.blob)}}),
   notenew:b=>noteForm(b.dataset.id),noteedit:b=>noteForm(null,b.dataset.id),
@@ -621,7 +628,7 @@ window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 /* ---------- Start ---------- */
 async function capture(btn,kind,src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   S.cap={url:URL.createObjectURL(shot.blob),blob:shot.blob,plate:'',state:'lesen',kind};render();
-  try{if(kind==='schein'){const o=await readSchein(shot);if(!S.cap)return;S.cap.schein=o;S.cap.blob=null;
+  try{if(kind==='schein'){const o=await readSchein(shot);if(!S.cap)return;S.cap.schein=o;
       if(!o.plate&&!o.vin&&!o.make){S.cap.state='fehler';S.cap.err='Im Fahrzeugschein wurde nichts erkannt. Foto gerade, scharf, ohne Spiegelung und formatfüllend aufnehmen.'}
       else Object.assign(S.cap,{state:'fertig',plate:o.plate||'',conf:o.src,make:o.make||'',model:o.model||''})}
     else if(S.sample&&S.imgOK){const r=await askJSON(`Lies das Kfz-Kennzeichen auf diesem Foto. Antworte ausschließlich mit JSON: {"kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"; bei E- oder H-Kennzeichen den Buchstaben anhängen), "sicher": "hoch"|"mittel"|"niedrig", "hersteller": string oder null, "modell": string oder null}. Hersteller und Modell nur angeben, wenn am Fahrzeug eindeutig erkennbar (Emblem, Schriftzug), sonst null. Erfinde nichts. Ist kein Kennzeichen lesbar: "kennzeichen": null.`,{images:[shot.blob],modelTier:'quick'});
