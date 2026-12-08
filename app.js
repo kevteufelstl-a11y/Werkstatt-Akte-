@@ -219,7 +219,8 @@ const V={};
 V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,6);const dl=allDue().filter(x=>x.d.st==='over'||x.d.st==='soon');
   return `<div class="stack-v"><section class="card hero"><div><h1>${esc(setting().name||'Fahrzeuggedächtnis')}</h1><p class="mute">Fahrzeug fotografieren, Kennzeichen erkennen lassen, Akte öffnen.</p>
   <div class="row" style="margin-top:12px"><input type="search" id="hq" placeholder="Kennzeichen, Kunde, FIN …" data-enter="gosearch" aria-label="Suche" style="flex:1;min-width:180px"><button class="btn" data-act="gosearch">${ic('search')}Suchen</button></div></div>
-  <a class="bigcam" href="#aufnehmen">${ic('cam')}<span>Fahrzeug aufnehmen</span></a></section>
+  <div class="stack-v" style="gap:10px"><a class="bigcam" href="#aufnehmen">${ic('cam')}<span>Fahrzeug aufnehmen</span></a><button class="bigcam alt" data-act="auftragcam">${ic('doc')}<span>Arbeitsauftrag fotografieren</span></button><button class="btn ghost sm" data-act="auftraggal">Auftrag aus der Galerie</button></div></section>
+  ${(()=>{const oo=openOrders();return oo.length?`<div class="card"><h2>Offene Aufträge (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
   <div class="tiles">${MENU.slice(1).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
   <div class="grid g2"><div class="card"><h2>Zuletzt bearbeitet</h2>${rec.length?rec.map(v=>vRow(v)).join(''):empty('Noch keine Fahrzeuge. Nimm dein erstes Fahrzeug mit der Kamera auf.')}</div>
   <div class="card"><h2>Fällige Arbeiten</h2>${dl.length?dl.slice(0,6).map(remRow).join(''):empty('Aktuell ist nichts fällig.')}</div></div></div>`};
@@ -227,6 +228,7 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
 V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
   return `<div class="stack-v"><h1>Fahrzeug aufnehmen</h1><section class="card stack-v">
   <div class="grid g2"><button class="bigcam" data-act="capcam">${ic('cam')}<span>Kennzeichen fotografieren</span></button><button class="bigcam alt" data-act="capschein">${ic('doc')}<span>Fahrzeugschein fotografieren</span></button></div>
+  <div class="row"><button class="btn pri" data-act="auftragcam">${ic('doc')}Arbeitsauftrag vom Büro fotografieren</button><button class="btn ghost sm" data-act="auftraggal">aus Galerie</button></div>
   <div class="row"><button class="btn ghost sm" data-act="capgal">Kennzeichen aus Galerie</button><span class="mute small">${ki?'Erkennung per KI.':'Erkennung direkt auf dem Handy, auch ohne Internet.'} Fotos landen nie in der Galerie und werden nur gespeichert, wenn du „Foto speichern“ tippst.</span></div>
   ${c?.url?`<img src="${c.url}" alt="Aufnahme" style="width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#0c0e0f">`:''}
   ${c?.blob&&c.state!=='lesen'?`<div class="row"><button class="btn sm${c.saved||c.keep?'':' pri'}" data-act="capsave"${c.saved?' disabled':''}>${c.saved?'✓ In der Akte gespeichert':c.keep?'✓ Wird mit der neuen Akte gespeichert (nochmal tippen = nicht speichern)':ic('cam')+'Foto speichern'}</button><span class="mute small">Ohne diesen Knopf wird das Foto nur zum Auslesen benutzt und danach verworfen.</span></div>`:''}
@@ -254,6 +256,7 @@ V.akte=arg=>{const v=veh(arg);if(!v)return S.dbState==='ok'?empty('Diese Fahrzeu
   <p class="mute">${[v.series&&'Baureihe '+esc(v.series),v.year&&'Bj. '+esc(v.year),v.engineCode&&esc(v.engineCode),v.km!==''&&v.km!=null&&fkm(v.km)].filter(Boolean).join(' · ')}</p>
   ${c?`<p><b>${esc(c.name)}</b>${c.phone?` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}${c.email?` · <span class="mute">${esc(c.email)}</span>`:''}</p>`:''}</div>
   <div class="row"><button class="btn pri" data-act="visitnew" data-id="${esc(v.id)}">${ic('doc')}Arbeit</button><button class="btn" data-act="meas" data-id="${esc(v.id)}">${ic('gauge')}Reifen & km</button><button class="btn" data-act="notenew" data-id="${esc(v.id)}">${ic('cam')}Bemerkung</button>${S.sample?`<button class="btn" data-act="ai" data-id="${esc(v.id)}">${ic('ai')}KI fragen</button>`:''}<button class="btn ghost" data-act="vehedit" data-id="${esc(v.id)}">${ic('edit')}Bearbeiten</button></div></div>${CAR}</section>
+  ${(()=>{const oo=openOrders(v.id);return oo.length?`<div class="card hint"><b>Offene Aufträge</b>${oo.map(x=>orderRow(x,false)).join('')}</div>`:''})()}
   ${notesCard(v)}
   ${v.nextHint?`<div class="card hint"><b>Hinweis für diesen Besuch</b><p style="white-space:pre-wrap">${esc(v.nextHint)}</p></div>`:''}
   <div class="card last"><div class="mute small">Zuletzt gemacht</div>${lv?`<h3 style="margin-top:4px">${fd(lv.date)} · ${fkm(lv.km)}</h3><p style="white-space:pre-wrap">${esc(lv.work)}</p>${lv.defects?`<p class="small"><span class="badge b-red">Mängel</span> ${esc(lv.defects)}</p>`:''}`:'<p>Noch kein Werkstattbesuch dokumentiert.</p>'}</div>
@@ -278,12 +281,12 @@ function overview(v){const d=remOf(v.id).map(r=>({r,v,d:due(r)})).filter(x=>x.d.
 function timeline(v){const vs=visitsOf(v.id);
   return `<div class="row between"><h2>Fahrzeughistorie</h2><button class="btn sm pri" data-act="visitnew" data-id="${esc(v.id)}">${ic('plus')}Eintrag</button></div>
   ${vs.length?`<div class="tl" style="margin-top:16px">${vs.map((x,i)=>{const cl=x.checklist;const ok=cl?cl.items.filter(t=>t.res==='ok').length:0,bad=cl?cl.items.filter(t=>t.res==='bad'):[];const ph=[...(x.before||[]).map(p=>({...p,l:'vorher'})),...(x.after||[]).map(p=>({...p,l:'nachher'})),...(x.photos||[]).map(p=>({...p,l:p.label||'Foto'}))];
-    return `<div class="tli c2${i?'':' first'}"><div class="row between"><b>${fd(x.date)} · ${fkm(x.km)}</b><div class="row"><button class="icb" data-act="visitedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div></div>
+    return `<div class="tli c2${i?'':' first'}"><div class="row between"><b>${fd(x.date)} · ${fkm(x.km)}${x.type==='auftrag'?` <span class="badge ${x.status==='offen'?'b-warn':'b-ok'}">${x.status==='offen'?'Auftrag offen':'Auftrag erledigt'}</span>`:''}</b><div class="row">${x.type==='auftrag'&&x.status==='offen'?`<button class="btn sm" data-act="adone" data-id="${esc(x.id)}">Erledigt</button>`:''}<button class="icb" data-act="visitedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div></div>
     <p style="white-space:pre-wrap">${esc(x.work)}</p>${x.measures?measGrid(x.measures):''}
     ${lines(x.parts).length?`<div class="small mute">Ersatzteile</div><ul>${lines(x.parts).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}
     ${cl?`<p class="small"><span class="badge b-info">${esc(cl.name)}</span> ${ok} i.O.${bad.length?` · <span style="color:var(--red)">${bad.length} n.i.O.: ${esc(bad.map(b=>b.t+(b.v?' ('+b.v+')':'')).join(', '))}</span>`:''}</p>`:''}
     ${x.defects?`<p class="small"><span class="badge b-red">Mängel</span> ${esc(x.defects)}</p>`:''}
-    ${x.custNote?`<p class="small"><span class="mute">Kunde:</span> ${esc(x.custNote)}</p>`:''}${x.notes?`<p class="small"><span class="mute">Notiz:</span> ${esc(x.notes)}</p>`:''}
+    ${x.custNote?`<p class="small" style="white-space:pre-wrap"><span class="mute">${x.type==='auftrag'?'Bemerkung':'Kunde'}:</span> ${esc(x.custNote)}</p>`:''}${x.notes?`<p class="small"><span class="mute">Notiz:</span> ${esc(x.notes)}</p>`:''}
     ${ph.length?`<div class="thumbs">${ph.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="Foto ${p.l}"><small>${p.l}</small></button>`).join('')}</div>`:''}</div>`}).join('')}
     <div class="tli"><span class="mute small">${fd(v.createdAt)} · Akte angelegt</span></div></div>`:`<div style="margin-top:12px">${empty('Noch keine Einträge. Tippe auf „Eintrag“, um die erste Arbeit zu dokumentieren.')}</div>`}`}
 function techPanel(v){const t=techOf(v.id);const {ok,blocked}=candidates(v);const g={};t.forEach(e=>(g[e.cat]=g[e.cat]||[]).push(e));
@@ -438,6 +441,92 @@ function drawNote(x){const m=S.m;const v=veh(m.vid);modal((m.nid?'Bemerkung bear
   <div class="row"><button type="button" class="btn pri" data-act="notesave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${m.nid?`<button type="button" class="btn danger" data-act="notedel" data-id="${esc(m.nid)}">Löschen</button>`:''}</div></form>`)}
 function addPreview(sel,blob){const pv=$(sel);if(!pv)return;const i=document.createElement('img');i.src=URL.createObjectURL(blob);i.alt='';pv.append(i)}
 
+/* ---------- Arbeitsauftrag vom Büro: Zettel fotografieren -> Akte + Auftrag ---------- */
+const ARB=[['aufab','Auf-/Abziehen'],['wuchten','Wuchten'],['rep','Reifenreparatur'],['umschr','Räder umgeschraubt'],['entsorg','Altreifenentsorgung'],['rdks','RDKS zurückgestellt'],['nachgez','Räder nachgezogen'],['schloss','Felgenschloss im Auto']];
+const RART=['','Neu','Lager','bestellt/reserviert'];const RORT=['','eingelagert','im Auto','lose','nur umschrauben','Reifenreparatur'];
+const nTime=s=>{const m=String(s??'').match(/(?<!\d)([01]?\d|2[0-3])\s*[:.,h°º ]?\s*([0-5]\d)?(?!\d)/);return m?m[1].padStart(2,'0')+':'+(m[2]||'00'):''};
+const FLAB=/^(termin|kennzeichen|name|telefon|reifen|neu|lager|bestellt|menge|welche|eingelagert|lagerort|im auto|lose|nur umschrauben|reifenreparatur|wo\?|label|bemerkung|arbeit|auf|zoll|pkw|llkw|runflat|wuchten|ja|nein|stahl|alu|ventil|stopfen|räder|altreifen|reifendruck|v\.?\s?a|h\.?\s?-?a|rdks|minuten|felgenschloss|kilometerstand|monteur)\b/i;
+const SIZE_RE=/(\d{3})\s*\/\s*(\d{2})\s*Z?\s*R\s*(\d{2})(?:\s*(\d{2,3}\s?[A-Z]))?/i;
+function parseAuftrag(text){const raw=String(text||'');const ln=raw.split(/\n+/).map(s=>s.trim()).filter(Boolean);const one=raw.replace(/\s+/g,' ');const o={arb:{}};let m;
+  const at=re=>ln.findIndex(l=>re.test(l));
+  o.plate=pickPlate(raw)||'';
+  if((m=one.match(/(?<!\d)(?:\+49|0)\s*\d{2,4}[\s\-\/]*\d[\d\s\-\/]{4,11}\d/)))o.phone=m[0].replace(/\s+/g,' ').trim();
+  let i=at(/termin/i);if(i>=0){const same=ln[i].replace(/termin/i,'');o.time=nTime(/\d/.test(same)?same:'')||(i>0&&/^\d[\d\s:.,°º]{0,5}$/.test(ln[i-1])?nTime(ln[i-1]):'')}
+  if(!o.time){const t=ln.slice(0,3).find(l=>/^\d{1,2}\s*[:.,°º]?\s*\d{0,2}$/.test(l));if(t)o.time=nTime(t)}
+  i=at(/^name\b/i);if(i>=0){const r=ln[i].replace(/^name\s*:?\s*/i,'').trim();if(r&&!FLAB.test(r))o.name=r}
+  if((m=one.match(SIZE_RE))){let spec=`${m[1]}/${m[2]} R${m[3]}${m[4]?' '+m[4].replace(/\s/g,'').toUpperCase():''}`;const j=ln.findIndex(l=>SIZE_RE.test(l));
+    if(j>=0){const rest=ln[j].slice(ln[j].match(SIZE_RE).index+ln[j].match(SIZE_RE)[0].length).trim();const nx=ln[j+1];const model=rest||(nx&&!FLAB.test(nx)&&/[a-zäöü]{2}/i.test(nx)&&!/\d{4}/.test(nx)?nx:'');if(model)spec+=' '+model}
+    o.spec=spec}
+  if((m=one.match(/menge\s*:?\s*([1-8])(?!\d)/i)))o.qty=Number(m[1]);
+  i=at(/kilometer/i);if(i>=0){const c=[ln[i].replace(/^.*kilometer\w*/i,''),...ln.slice(i+1,i+4)];for(const s of c){const k=s.replace(/[.\s]/g,'').match(/^\d{3,7}$/);if(k){o.km=Number(k[0]);break}}}
+  i=at(/bemerkung/i);if(i>=0){const out=[];for(const l of ln.slice(i+1,i+6)){if(FLAB.test(l))break;out.push(l.replace(/^[-–•]\s*/,''))}if(out.length)o.note=out.join('\n')}
+  if(/entsorg/i.test(o.note||''))o.arb.entsorg=true;
+  return o}
+async function readAuftrag(shot){
+  if(S.sample&&S.imgOK){const r=await askJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Werkstatt-Arbeitsauftrag (Reifenservice). Lies ihn genau aus. Antworte ausschließlich mit JSON:
+{"uhrzeit": "HH:MM" oder null (Termin oben links, "11⁰⁰" = "11:00"), "kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"), "name": string oder null, "telefon": string oder null,
+"reifen_art": "Neu"|"Lager"|"bestellt/reserviert"|null (welches Kästchen angekreuzt ist), "reifen_menge": Zahl oder null, "reifen": string oder null (Text unter "welche?", z. B. Größe und Modell),
+"raeder": "eingelagert"|"im Auto"|"lose"|"nur umschrauben"|"Reifenreparatur"|null, "lagerort": string oder null,
+"arbeiten": {"aufab": bool, "wuchten": bool, "rep": bool, "umschr": bool, "entsorg": bool, "rdks": bool, "nachgez": bool, "schloss": bool} (true nur, wenn "Ja" angekreuzt ist; entsorg auch, wenn die Bemerkung das Entsorgen der alten Reifen verlangt),
+"druck_va": Zahl oder null, "druck_ha": Zahl oder null, "km": Zahl oder null, "bemerkung": string oder null (Zeilen mit \\n trennen), "monteur": string oder null}
+Leere Felder sind null. Handschrift genau abschreiben, nichts raten oder erfinden.`,{images:[shot.blob]});
+    const s=x=>x==null?'':String(x).trim();return {src:'KI',o:{time:nTime(r.uhrzeit),plate:s(r.kennzeichen).toUpperCase(),name:s(r.name),phone:s(r.telefon),art:RART.includes(r.reifen_art)?r.reifen_art:'',qty:r.reifen_menge??'',spec:s(r.reifen),raeder:RORT.includes(r.raeder)?r.raeder:'',lagerort:s(r.lagerort),arb:Object.fromEntries(ARB.map(([k])=>[k,!!r.arbeiten?.[k]])),druckVA:r.druck_va??'',druckHA:r.druck_ha??'',km:r.km??'',note:s(r.bemerkung),monteur:s(r.monteur)}}}
+  const t=await ocrText(shot);if(t==null)return {src:'none',o:{}};return {src:'Texterkennung',o:parseAuftrag(t)}}
+async function auftragScan(src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
+  modal('Arbeitsauftrag',`<div class="row"><span class="spin"></span>Auftrag wird gelesen …</div>`);let o={},info='';
+  try{const r=await readAuftrag(shot);o=r.o;const cnt=['time','plate','name','phone','art','qty','spec','raeder','km','note'].filter(k=>o[k]!=null&&o[k]!=='').length+ARB.filter(([k])=>o.arb?.[k]).length;
+    info=r.src==='none'?'Texterkennung ist hier nicht verfügbar – bitte die Felder ausfüllen.':!cnt?'Auf dem Foto wurde nichts erkannt. Zettel gerade, scharf und formatfüllend fotografieren – oder die Felder selbst ausfüllen.'
+      :`${cnt} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Handschrift und Kreuzchen erkennt die Texterkennung ohne KI nur teilweise.'}`}
+  catch(e){info=esc(e.message)+' – bitte die Felder selbst ausfüllen.'}
+  auftragForm(o,null,shot.blob,info)}
+function aMatch(p){const key=pk(p);if(!key)return '';const v=veh(key);
+  if(!v)return `<div class="c2"><span class="badge b-info">Neues Fahrzeug</span> <span class="small">Die Akte wird beim Übernehmen angelegt.</span></div>`;
+  const dup=visitsOf(v.id).some(x=>x.type==='auftrag'&&x.status==='offen'&&x.date===today());
+  return `<div class="c2"><span class="badge b-ok">Bekanntes Fahrzeug</span> <b>${esc(vname(v))}</b> <span class="mute small">· ${esc(custOf(v)?.name||'kein Kunde')}</span><div class="small" style="margin-top:4px">Der Auftrag wird in dieser Akte hinterlegt.${dup?' <b style="color:var(--amber)">Für heute gibt es schon einen offenen Auftrag.</b>':''}</div></div>`}
+function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(y=>y.id===xid):null;
+  if(x)o={...(x.order||{}),date:x.date,km:x.km,plate:veh(x.vehicleId)?.plate||x.order?.plate||''};o.date=o.date||today();
+  S.m={type:'auftrag',xid,blob,keep:false};const mk=k=>!xid&&o[k]!=null&&o[k]!==''&&k!=='date'?' class="ai"':'';const f=v=>v==null?'':String(v).replace('.',',');
+  const inp=(k,l,t='text',ex='')=>`<label class="f">${l}<input name="${k}" type="${t}" value="${esc(k.startsWith('druck')?f(o[k]):o[k]??'')}"${mk(k)}${ex}></label>`;
+  const sel=(k,l,opts)=>`<label class="f">${l}<select name="${k}"${mk(k)}>${opts.map(v=>`<option${String(o[k]||'')===v?' selected':''}>${v}</option>`).join('')}</select></label>`;
+  modal(xid?'Auftrag bearbeiten – '+o.plate:'Arbeitsauftrag übernehmen',`<form id="af" class="stack-v" onsubmit="return false">${info?`<div class="banner">${info}</div>`:''}
+  <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
+  <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
+  <h3>Kunde</h3><div class="fgrid">${inp('name','Name')}${inp('phone','Telefon','tel')}</div>
+  <h3>Reifen</h3><div class="fgrid">${sel('art','Reifen',RART)}${inp('qty','Menge','number',' inputmode="numeric" min="0" max="20"')}<label class="f full">Welche? (Größe, Modell)<input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"></label>${sel('raeder','Räder',RORT)}${inp('lagerort','Lagerort')}</div>
+  <h3>Arbeit</h3><div class="chks">${ARB.map(([k,l])=>`<label class="row${!xid&&o.arb?.[k]?' ai':''}"><input type="checkbox" name="arb" value="${k}"${o.arb?.[k]?' checked':''}> ${l}</label>`).join('')}</div>
+  <div class="fgrid">${inp('druckVA','Reifendruck VA (bar)','text',' inputmode="decimal"')}${inp('druckHA','Reifendruck HA (bar)','text',' inputmode="decimal"')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}${inp('monteur','Monteur')}</div>
+  <label class="f">Bemerkung<textarea name="note"${mk('note')} placeholder="z. B. alte Reifen entsorgen">${esc(o.note||'')}</textarea></label>
+  ${blob?`<div class="row"><button type="button" class="btn sm" data-act="akeep">${ic('cam')}Foto speichern</button><span class="mute small">Sonst wird das Foto vom Zettel nur zum Auslesen benutzt.</span></div>`:''}
+  <div class="row"><button type="button" class="btn pri" data-act="asave">${xid?'Speichern':'Auftrag übernehmen'}</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
+function auftragText(o){const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];
+  if(o.art||o.spec)r.push(`- Reifen${o.art?' '+o.art:''}: ${o.qty?o.qty+'× ':''}${o.spec||''}`.trim());
+  if(o.raeder)r.push('- Räder: '+o.raeder+(o.lagerort?' (Lagerort '+o.lagerort+')':''));
+  const a=ARB.filter(([k])=>o.arb?.[k]).map(x=>x[1]);if(a.length)r.push('- '+a.join(', '));
+  if(o.druckVA!==''||o.druckHA!=='')r.push(`- Reifendruck VA ${o.druckVA===''?'–':String(o.druckVA).replace('.',',')} / HA ${o.druckHA===''?'–':String(o.druckHA).replace('.',',')} bar`);
+  if(o.monteur)r.push('- Monteur: '+o.monteur);return r.join('\n')}
+async function custUpsert(cid,name,phone){name=String(name||'').trim();phone=String(phone||'').trim();if(!name&&!phone)return cid||'';
+  if(!cid){const ex=(name&&D.customers.find(c=>n(c.name)===n(name)&&(!phone||!c.phone||nk(c.phone)===nk(phone))))||(phone&&D.customers.find(c=>c.phone&&nk(c.phone)===nk(phone)));cid=ex?.id||newId('customers')}
+  const prev=D.customers.find(c=>c.id===cid)||{};const nd={name:prev.name||name,phone:prev.phone||phone,email:prev.email||''};
+  if(nd.name!==prev.name||nd.phone!==prev.phone)await put('customers',cid,{...prev,...nd,createdAt:prev.createdAt||now(),updatedAt:now()});return cid}
+async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(fd.get(k)||'').trim();const m=S.m;const old=m.xid?D.visits.find(y=>y.id===m.xid):null;
+  const plateV=old?(veh(old.vehicleId)?.plate||''):g('plate').toUpperCase().replace(/\s+/g,' ');const key=old?old.vehicleId:pk(plateV);
+  if(!key)throw new Error('Bitte das Kennzeichen eintragen.');
+  const dec=k=>{const x=g(k).replace(',','.');if(x==='')return '';const y=Number(x);if(!isFinite(y)||y<0.5||y>6)throw new Error('Reifendruck unplausibel: '+g(k));return y};
+  const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
+  const qty=g('qty')===''?'':Number(g('qty'));const sel=fd.getAll('arb');
+  const order={time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),art:g('art'),qty,spec:g('spec'),raeder:g('raeder'),lagerort:g('lagerort'),arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),note:g('note')};
+  const date=g('date')||today();let v=veh(key);const isNew=!v;
+  const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=(order.spec.match(SIZE_RE)||[''])[0];
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,customerId:cid,tire:size,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(size&&!v.tire)ch.tire=size;if(Object.keys(ch).length)await upd('vehicles',key,ch)}
+  const photos=[...(old?.photos||[])];if(m.keep&&m.blob)photos.push({id:await upload(m.blob),kind:'foto',label:'Arbeitsauftrag',date});
+  const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km,work:auftragText(order),parts:order.art==='Neu'&&order.spec?`${order.qty?order.qty+'× ':''}${order.spec} (neu)`:'',custNote:order.note,order,photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
+  await put('visits',m.xid||newId('visits'),doc);await vehAfterVisit(veh(key),date,km);
+  closeM();S.cur=key;S.tab='uebersicht';location.hash='akte-'+key;toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, Auftrag hinterlegt':'Auftrag in der bestehenden Akte hinterlegt');schedule()}
+const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
+function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=x.order||{};const c=v?custOf(v):null;const what=[o.art&&'Reifen '+o.art,o.qty&&o.qty+'×',o.spec].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
+  return `<div class="li"><b class="ordt">${esc(o.time||'––:––')}</b><a class="grow" href="#akte-${esc(x.vehicleId)}" data-gotab="uebersicht" style="color:inherit;text-decoration:none">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}</div></a><button class="btn sm" data-act="adone" data-id="${esc(x.id)}">Erledigt</button><button class="icb" data-act="visitedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button></div>`}
+
 function techForm(vid,eid){const e=eid?D.tech.find(t=>t.id===eid):null;S.m={type:'tech',vid:e?e.vehicleId:vid,eid};
   modal(eid?'Technischen Wert bearbeiten':'Technischen Wert eintragen',`<form id="tf" class="stack-v" onsubmit="return false"><div class="fgrid">
   <label class="f">Kategorie<select name="cat">${Object.keys(CATS).map(c=>`<option${e?.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -515,8 +604,8 @@ const ACT={
     if(v){const id=await upload(c.blob);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:c.kind==='schein'?'Fahrzeugschein':'Fahrzeugaufnahme',date:today()}],updatedAt:now()});c.saved=true;toast('Foto in der Akte gespeichert')}
     else{c.keep=!c.keep;toast(c.keep?'Foto wird mit der neuen Akte gespeichert.':'Foto wird nicht gespeichert.')}render()}),
   scansave:b=>{S.m.keepScan=!S.m.keepScan;b.textContent=S.m.keepScan?'✓ Foto wird in der Akte gespeichert (nochmal tippen = nicht speichern)':'Foto speichern'},
-  visitnew:b=>visitForm(b.dataset.id||S.cur),visitedit:b=>visitForm(null,b.dataset.id),visitsave:b=>busy(b,'Speichere',()=>visitSave(b)),
-  visitdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag aus der Historie löschen?','Löschen',async()=>{await del('visits',id);toast('Eintrag gelöscht')})},
+  visitnew:b=>visitForm(b.dataset.id||S.cur),visitedit:b=>{const x=D.visits.find(y=>y.id===b.dataset.id);x?.type==='auftrag'?auftragForm({},x.id):visitForm(null,b.dataset.id)},visitsave:b=>busy(b,'Speichere',()=>visitSave(b)),
+  visitdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag aus der Historie löschen?','Löschen',async()=>{const x=D.visits.find(y=>y.id===id);await removeFiles([...(x?.photos||[]),...(x?.before||[]),...(x?.after||[])].map(p=>p.id));await del('visits',id);toast('Eintrag gelöscht')})},
   techadd:b=>techForm(b.dataset.id),techedit:b=>techForm(null,b.dataset.id),
   techsave:b=>busy(b,'Speichere',async()=>{const fd=Object.fromEntries(new FormData($('#tf')));const m=S.m;for(const k of ['name','value','source'])if(!String(fd[k]||'').trim())throw new Error('Bitte Bezeichnung, Wert und Quelle ausfüllen.');
     const old=m.eid?clean(D.tech.find(t=>t.id===m.eid)):{};delete old.id;const d={...old,vehicleId:m.vid,cat:fd.cat,name:fd.name.trim(),value:fd.value.trim(),unit:fd.unit.trim(),source:fd.source.trim(),note:fd.note.trim(),status:fd.status,createdAt:old.createdAt||now(),updatedAt:now()};
@@ -583,6 +672,9 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const id=await upload(bl);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:lab,date:today()}],updatedAt:now()});delete S.m.tmp[k];const sp=$('#ps-'+k);if(sp)sp.innerHTML='<span class="badge b-ok">✓ In der Akte gespeichert</span>';toast('Foto in der Akte gespeichert')}),
   fcam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(shot){S.m.files[b.dataset.k].push(shot.blob);addPreview('#pv-'+b.dataset.k,shot.blob)}}),
   fgal:b=>busy(b,'…',async()=>{for(const shot of await choosePhotos(true)){S.m.files[b.dataset.k].push(shot.blob);addPreview('#pv-'+b.dataset.k,shot.blob)}}),
+  auftragcam:()=>auftragScan('cam'),auftraggal:()=>auftragScan('gal'),asave:b=>busy(b,'Speichere',auftragSave),
+  akeep:b=>{S.m.keep=!S.m.keep;b.innerHTML=S.m.keep?'✓ Foto wird in der Akte gespeichert (nochmal tippen = nicht speichern)':ic('cam')+'Foto speichern'},
+  adone:b=>busy(b,'…',async()=>{await upd('visits',b.dataset.id,{status:'erledigt',doneAt:today()});toast('Auftrag erledigt')}),
   notenew:b=>noteForm(b.dataset.id),noteedit:b=>noteForm(null,b.dataset.id),
   ncam:b=>busy(b,'…',async()=>{const shot=await takePhoto();if(shot){S.m.files.push(shot.blob);addPreview('#npv',shot.blob)}}),
   ngal:b=>busy(b,'…',async()=>{for(const shot of await choosePhotos(true)){S.m.files.push(shot.blob);addPreview('#npv',shot.blob)}}),
@@ -612,6 +704,7 @@ const CHG={
   clval:el=>{S.m.items[+el.dataset.i].val=el.checked;drawCl()},
 };
 const INP={
+  aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value)},
   plate:el=>{if(!S.cap)S.cap={plate:'',state:'manuell'};S.cap.plate=el.value;$('#plMatch').innerHTML=matchHTML()},
   flt:el=>{S.flt=el.value;$('#flist').innerHTML=flist()},sq:el=>{S.q=el.value;$('#sres').innerHTML=sres()},tflt:el=>{S.tflt=el.value;$('#tlist').innerHTML=tlist()},
   runval:el=>{S.m.items[+el.dataset.i].v=el.value},runkm:el=>{S.m.km=el.value},

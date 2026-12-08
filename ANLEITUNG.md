@@ -16,6 +16,11 @@ Das Repository `Werkstatt-Akte-` ist öffentlich – so kann die App selbst nach
 Jede Änderung im Repository baut automatisch eine neue Version. Beim Öffnen fragt die App:
 **„Ja, updaten“** oder **„Alte Version behalten“**. Bei „Ja“ lädt Chrome die neue APK – Meldung antippen, **Installieren**. Daten und Fotos bleiben erhalten.
 
+## Arbeitsauftrag vom Büro
+Startseite → **Arbeitsauftrag fotografieren**. Uhrzeit, Kennzeichen, Name, Telefon, Reifen, Kilometerstand und Bemerkung werden eingetragen.
+Felder prüfen → **Auftrag übernehmen**. Gibt es das Kennzeichen noch nicht, wird die Akte angelegt, sonst kommt der Auftrag in die bestehende Akte.
+Offene Aufträge stehen auf der Startseite und oben in der Akte, mit **Erledigt** abhaken. Handschrift liest die KI deutlich besser als die Texterkennung ohne KI.
+
 ## Fotos
 Fotos zum Auslesen (Fahrzeugschein, Kennzeichen, Tacho, Reifendruck, Profiltiefe) werden **nicht** gespeichert.
 Neben jedem Foto steht der Knopf **Foto speichern** – nur dann landet es in der Fahrzeugakte.

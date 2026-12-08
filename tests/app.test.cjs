@@ -51,5 +51,23 @@ w.location.hash='suche';await wait(25);const q=d.querySelector('#sq');q.value='B
 // Sicherung
 w.location.hash='einstellungen';await wait(40);click('[data-act=backup]');await wait(1500);ok(shared.length===1&&/\.zip$/.test(shared[0].title),'Sicherung erstellt und geteilt');
 const zb=Buffer.from(w.__zip||'','base64');const file=new w.File([Uint8Array.from(zb)],'s.zip',{type:'application/zip'});const inp=d.querySelector('#rsIn');Object.defineProperty(inp,'files',{value:[file],configurable:true});inp.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(800);ok(/Einspielen/.test(d.querySelector('#mb').textContent),'Sicherung lesbar');click('[data-act=yes]');await wait(800);ok([...d.querySelectorAll('#toast .t')].some(x=>/Sicherung eingespielt: 1 Fahrzeuge, 4 Fotos/.test(x.textContent)),'Sicherung eingespielt');
+// Arbeitsauftrag vom Büro – neues Fahrzeug
+w.location.hash='start';await wait(30);ocrNext='11 00\nTermin\nKennzeichen:\nBOR-TW 211\nName: te Welscher\nTelefon:\n0157-39398882\nReifen:\nNeu\nMenge 4\nwelche?\n185/55 R15\nHifly AS\nEingelagert\nLabel / Bemerkung\n- alte Reifen entsorgen\ngetty 9878\nArbeit:\nKilometerstand 131737\nMonteur';
+click('[data-act=auftragcam]');await wait(150);const af=d.querySelector('#af');ok(!!af,'Auftragsformular geöffnet');
+const E=af.elements;ok(E.plate.value==='BOR-TW 211','Auftrag: Kennzeichen');ok(E.time.value==='11:00','Auftrag: Uhrzeit');ok(E.name.value==='te Welscher','Auftrag: Name');ok(E.phone.value==='0157-39398882','Auftrag: Telefon');
+ok(E.spec.value==='185/55 R15 Hifly AS','Auftrag: Reifen');ok(E.qty.value==='4','Auftrag: Menge');ok(E.km.value==='131737','Auftrag: km');ok(/alte Reifen entsorgen/.test(E.note.value),'Auftrag: Bemerkung');
+ok(af.querySelector('input[value=entsorg]').checked,'Auftrag: Entsorgung angehakt');ok(/Neues Fahrzeug/.test(d.querySelector('#aMatch').textContent),'Auftrag: neues Fahrzeug erkannt');
+E.art.value='Neu';click('[data-act=asave]');await wait(200);
+const av=(await docs('vehicles')).find(x=>x.id==='BORTW211');ok(av&&av.data.km===131737&&av.data.tire==='185/55 R15','Akte aus Auftrag angelegt');
+const cu=(await docs('customers')).find(x=>x.data.name==='te Welscher');ok(cu&&cu.data.phone==='0157-39398882'&&av.data.customerId===cu.id,'Kunde aus Auftrag angelegt');
+const ord=(await docs('visits')).find(x=>x.data.type==='auftrag');ok(ord&&ord.data.status==='offen'&&/4× 185\/55 R15 Hifly AS/.test(ord.data.work)&&ord.data.photos.length===0,'Auftrag offen hinterlegt, Foto nicht gespeichert');
+ok(/Offene Aufträge/.test(d.querySelector('#view').textContent),'Offene Aufträge in der Akte');
+// zweiter Auftrag, bestehendes Fahrzeug
+w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-TW 211\nKilometerstand\n140000';click('[data-act=auftragcam]');await wait(150);ok(/Bekanntes Fahrzeug/.test(d.querySelector('#aMatch').textContent)&&/schon einen offenen Auftrag/.test(d.querySelector('#aMatch').textContent),'Bestehende Akte + Doppel-Warnung');
+click('[data-act=akeep]');click('[data-act=asave]');await wait(200);
+const ords=(await docs('visits')).filter(x=>x.data.type==='auftrag'&&x.data.vehicleId==='BORTW211');ok(ords.length===2&&ords.some(o=>o.data.photos.length===1),'Zweiter Auftrag in bestehender Akte, Foto per Knopf gespeichert');
+ok((await docs('vehicles')).filter(x=>x.id==='BORTW211').length===1,'Keine doppelte Akte');
+w.location.hash='start';await wait(40);ok(/Offene Aufträge \(2\)/.test(d.querySelector('#view').textContent),'Startseite zeigt offene Aufträge');
+click('[data-act=adone]');await wait(150);ok((await docs('visits')).filter(x=>x.data.type==='auftrag'&&x.data.status==='erledigt').length===1,'Auftrag als erledigt markiert');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});
