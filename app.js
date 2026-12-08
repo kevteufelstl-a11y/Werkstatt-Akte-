@@ -194,11 +194,11 @@ function parseSchein(text){const T=String(text||'').toUpperCase();const one=T.re
   m=T.match(/D\.2\s*[:.]?\s*([^\n]{2,40})/);if(m)o.typ=m[1].trim();
   const p=pickPlate(one);if(p)o.plate=p;return o}
 function engineLabel(o){if(!o.displacement&&!o.power)return '';return [o.displacement?(Number(o.displacement)/1000).toFixed(1).replace('.',',')+' l':'',o.fuel||'',o.power?`${o.power} kW (${Math.round(o.power*1.35962)} PS)`:''].filter(Boolean).join(' ')}
-async function readSchein(shot){let o;
-  if(S.sample&&S.imgOK){const r=await askJSON(`Dies ist ein Foto einer deutschen Zulassungsbescheinigung Teil I (Fahrzeugschein). Lies nur die folgenden Felder. Lies KEINE Halterdaten (Name/Anschrift). Wenn ein Feld nicht eindeutig lesbar ist: null – niemals raten.
-Antworte ausschließlich mit JSON: {"kennzeichen": Feld A, "erstzulassung": Feld B als "JJJJ-MM-TT", "hsn": Feld 2.1 (4 Ziffern), "tsn": Feld 2.2 (nur die ersten 3 Zeichen), "hersteller": Feld D.1 als Markenname, "typ": Feld D.2 (Typ/Variante/Version), "handelsbezeichnung": Feld D.3, "fin": Feld E, "hubraum": Feld P.1 als Zahl, "leistung_kw": Feld P.2 als Zahl (nur erste Zahl), "kraftstoff": Feld P.3, "reifen": Feld 15.1}`,{images:[shot.blob]});
+async function readSchein(shots){let o;shots=Array.isArray(shots)?shots:[shots];
+  if(S.sample&&S.imgOK){const r=await askJSON(`Die Fotos zeigen eine deutsche Zulassungsbescheinigung Teil I (Fahrzeugschein), ggf. in mehreren Teilen (linke, mittlere, rechte Seite). Lies nur die folgenden Felder. Lies KEINE Halterdaten (Name/Anschrift). Wenn ein Feld nicht eindeutig lesbar ist: null – niemals raten.
+Antworte ausschließlich mit JSON: {"kennzeichen": Feld A, "erstzulassung": Feld B als "JJJJ-MM-TT", "hsn": Feld 2.1 (4 Ziffern), "tsn": Feld 2.2 (nur die ersten 3 Zeichen), "hersteller": Feld D.1 als Markenname, "typ": Feld D.2 (Typ/Variante/Version), "handelsbezeichnung": Feld D.3, "fin": Feld E, "hubraum": Feld P.1 als Zahl, "leistung_kw": Feld P.2 als Zahl (nur erste Zahl), "kraftstoff": Feld P.3, "reifen": Feld 15.1}`,{images:shots.map(x=>x.blob)});
     o={plate:r.kennzeichen,ez:r.erstzulassung,year:r.erstzulassung?Number(String(r.erstzulassung).slice(0,4)):null,hsn:r.hsn,tsn:r.tsn,make:r.hersteller,typ:r.typ,model:r.handelsbezeichnung,vin:r.fin,displacement:r.hubraum,power:r.leistung_kw,fuel:FUEL(r.kraftstoff),tire:r.reifen};o.src='KI'}
-  else{const t=await ocrText(shot);if(t==null)throw new Error(ocrNA().replace(/&[a-z]+;/g,'')+' – bitte Daten eintippen.');o=parseSchein(t);o.src='Texterkennung'}
+  else{const ts=[];for(const x of shots){const t=await ocrText(x);if(t!=null)ts.push(t)}if(!ts.length)throw new Error(ocrNA().replace(/&[a-z]+;/g,'')+' – bitte Daten eintippen.');o=parseSchein(ts.join('\n'));o.src='Texterkennung'}
   for(const k of Object.keys(o))if(o[k]==null||o[k]==='')delete o[k];if(o.plate)o.plate=String(o.plate).toUpperCase();const e=engineLabel(o);if(e)o.engine=e;return o}
 /* Messwerte per Foto */
 const MEAS={km:{label:'Kilometerstand',unit:'km',ki:'Das Foto zeigt den Kilometerzähler eines Autos. Lies den Gesamtkilometerstand (nicht den Tageskilometerzähler).',parse:t=>{const ns=[...String(t).replace(/(\d)[.\s](\d{3})\b/g,'$1$2').matchAll(/\b\d{3,7}\b/g)].map(x=>Number(x[0])).filter(x=>x>=100);return ns.length?Math.max(...ns):null}},
@@ -240,6 +240,7 @@ V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
   <div class="row"><button class="btn ghost sm" data-act="capgal">Kennzeichen aus Galerie</button><span class="mute small">${ki?'Erkennung per KI.':'Erkennung direkt auf dem Handy, auch ohne Internet.'} Fotos landen nie in der Galerie und werden nur gespeichert, wenn du „Foto speichern“ tippst.</span></div>
   ${c?.url?`<img src="${c.url}" alt="Aufnahme" style="width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#0c0e0f">`:''}
   ${c?.blob&&c.state!=='lesen'?`<div class="row"><button class="btn sm${c.saved||c.keep?'':' pri'}" data-act="capsave"${c.saved?' disabled':''}>${c.saved?'✓ In der Akte gespeichert':c.keep?'✓ Wird mit der neuen Akte gespeichert (nochmal tippen = nicht speichern)':ic('cam')+'Foto speichern'}</button><span class="mute small">Ohne diesen Knopf wird das Foto nur zum Auslesen benutzt und danach verworfen.</span></div>`:''}
+  ${c?.state==='wizard'&&S.sw?`<div id="swBox">${swHTML()}</div>`:''}
   ${c?.state==='lesen'?`<div class="banner"><span class="spin"></span>${c.kind==='schein'?'Fahrzeugschein wird gelesen …':'Kennzeichen wird erkannt …'}</div>`:''}
   ${c?.state==='fehler'?`<div class="banner err">${esc(c.err)}</div>`:''}
   ${c?.state==='fertig'?`<div class="banner">Erkannt (${esc(c.conf||'?')}) – bitte kontrollieren.${c.make?` Fahrzeug: ${esc([c.make,c.model].filter(Boolean).join(' '))}.`:''}</div>`:''}
@@ -387,8 +388,9 @@ async function vehSave(){const fd=Object.fromEntries(new FormData($('#vf')));con
   await put('vehicles',key,v);
   if(isNew){S.cap=null;const cand=candidates({...v,id:key}).ok;if(cand.length){const k=await takeOver({...v,id:key},cand);toast(`${k} technische Werte von baugleichen Fahrzeugen übernommen – bitte prüfen.`)}}
   closeM();S.cur=key;S.tab='uebersicht';location.hash='akte-'+key;toast('Fahrzeugakte gespeichert');schedule()}
-async function scan(btn){const shot=await takePhoto();if(!shot)return;S.m.scanBlob=shot.blob;S.m.keepScan=false;const msg=$('#scanMsg');msg.innerHTML=`<div class="banner"><span class="spin"></span>Fahrzeugschein wird gelesen …</div>`;
-  try{const o=await readSchein(shot);const f=$('#vf');if(!f)return;let set=0;const diff=[];
+function scan(btn){S.sw={shots:[null,null,null],urls:[],target:'veh'};swRender()}
+async function scanApply(shots,blob){S.m.scanBlob=blob;S.m.keepScan=false;const msg=$('#scanMsg');msg.innerHTML=`<div class="banner"><span class="spin"></span>Fahrzeugschein wird gelesen …</div>`;
+  try{const o=await readSchein(shots);const f=$('#vf');if(!f)return;let set=0;const diff=[];
     for(const [k,val] of Object.entries(o)){if(k==='src')continue;const el=f.elements[k];if(!el||el.readOnly)continue;
       if(!el.value){if(el.tagName==='SELECT'&&![...el.options].some(x=>x.value===String(val)))continue;el.value=String(val);el.classList.add('ai');set++}else if(nk(el.value)!==nk(val))diff.push(`${L[k]}: Schein „${val}“`)}
     msg.innerHTML=`<div class="banner">${set?`${set} Felder per ${esc(o.src)} eingetragen (gelb markiert) – bitte prüfen.`:'Keine neuen Felder erkannt – Foto gerade, scharf und ohne Spiegelung aufnehmen.'} Der Motorcode steht nicht im Fahrzeugschein.${diff.length?' Abweichungen zu deinen Eingaben: '+esc(diff.join('; ')):''}</div><div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-act="scansave">Foto speichern</button><span class="mute small">Sonst wird das Foto nur zum Auslesen benutzt.</span></div>`}
@@ -686,7 +688,9 @@ const ACT={
   gosearch:()=>{S.q=$('#hq')?.value||'';location.hash='suche'},
   tab:b=>{S.tab=b.dataset.t;render()},ftab:b=>{S.ftab=b.dataset.t;render()},wf:b=>{S.wf=b.dataset.t;render()},
   newveh:()=>{const sc=S.cap?.schein;if(sc){const pre={...sc,plate:String(S.cap.plate||sc.plate||'').toUpperCase()};vehForm(null,pre,Object.keys(sc).filter(k=>k!=='src'),`Aus dem Fahrzeugschein gelesen (${sc.src}) – gelb markierte Felder bitte prüfen. Der Motorcode steht nicht im Fahrzeugschein.`)}else vehForm(null,{plate:String(S.cap?.plate||'').toUpperCase(),make:S.cap?.make||'',model:S.cap?.model||''},S.cap?.make?['make','model']:[],S.cap?.make?'Hersteller/Modell aus dem Foto geschätzt – bitte prüfen.':'')},
-  capcam:b=>capture(b,'plate','cam'),capgal:b=>capture(b,'plate','gal'),capschein:b=>capture(b,'schein','cam'),
+  capcam:b=>capture(b,'plate','cam'),capgal:b=>capture(b,'plate','gal'),capschein:()=>{S.cap={kind:'schein',state:'wizard',plate:''};S.sw={shots:[null,null,null],urls:[],target:'cap'};render();setTimeout(()=>$('#swBox')?.scrollIntoView({behavior:'smooth',block:'center'}),60)},
+  swshot:b=>busy(b,'…',()=>swTake(Number(b.dataset.i),false)),swgal:b=>busy(b,'…',()=>swTake(Number(b.dataset.i),true)),swgo:b=>busy(b,'Lese',swGo),
+  swcancel:()=>{const t=S.sw?.target;S.sw=null;if(t==='cap'){S.cap=null;render()}else{const el=$('#scanMsg');if(el)el.innerHTML=''}},
   scheinmerge:b=>busy(b,'Ergänze',async()=>{const v=veh(b.dataset.id);const sc=S.cap?.schein||{};const add={};for(const [k,val] of Object.entries(sc)){if(k==='src'||k==='plate')continue;if(v[k]===''||v[k]==null)add[k]=val}const n2=Object.keys(add).length;if(n2)await upd('vehicles',v.id,{...add,updatedAt:now()});toast(n2?`${n2} Felder ergänzt – bitte in der Akte prüfen.`:'Keine fehlenden Felder zu ergänzen.')}),
   scan:b=>scan(b),
   vehnew:()=>vehForm(null,{}),vehedit:b=>vehForm(b.dataset.id),vehsave:b=>busy(b,'Speichere',vehSave),
@@ -817,6 +821,26 @@ $('#view').addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty)schedule()
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 
 /* ---------- Start ---------- */
+/* ---------- Fahrzeugschein in 3 Fotos: linke, mittlere, rechte Seite ---------- */
+const SW_SIDES=['Linke Seite','Mittlere Seite','Rechte Seite'];
+function swHTML(){const w=S.sw;if(!w)return '';const cur=w.shots.findIndex(x=>!x);const n2=w.shots.filter(Boolean).length;
+  return `<div class="stack-v" style="gap:10px"><div class="small"><b>Fahrzeugschein in 3 Fotos.</b> <span class="mute">Nacheinander linke, mittlere und rechte Seite fotografieren – jeweils gerade, scharf und formatfüllend. Danach liest die App alles selbst aus.</span></div>
+  ${SW_SIDES.map((t,k)=>{const sh=w.shots[k];const on=k===cur;return `<div class="c2 row between" style="${on?'border-color:var(--m1);box-shadow:0 0 0 1px var(--m1)':sh?'':'opacity:.55'}"><div class="row" style="flex-wrap:nowrap">${sh?`<img src="${w.urls[k]}" alt="" style="width:68px;height:46px;object-fit:cover;border-radius:4px">`:`<b class="ordt">${k+1}</b>`}<b>${t}</b>${sh?' <span class="badge b-ok">✓</span>':''}</div>
+    <div class="row">${on?`<button type="button" class="btn sm pri" data-act="swshot" data-i="${k}">${ic('cam')}${t} fotografieren</button><button type="button" class="btn sm ghost" data-act="swgal" data-i="${k}">Galerie</button>`:sh?`<button type="button" class="btn sm ghost" data-act="swshot" data-i="${k}">Neu</button>`:''}</div></div>`}).join('')}
+  <div class="row"><button type="button" class="btn${cur<0?' pri':''}" data-act="swgo"${n2?'':' disabled'}>${cur<0?'Auslesen':`Mit ${n2} von 3 Seiten auslesen`}</button><button type="button" class="btn ghost" data-act="swcancel">Abbrechen</button></div></div>`}
+function swRender(){if(!S.sw)return;if(S.sw.target==='cap')render();else{const el=$('#scanMsg');if(el)el.innerHTML=swHTML()}}
+async function stitch(blobs){if(blobs.length===1)return blobs[0];try{const im=[];for(const b of blobs)im.push(await createImageBitmap(b));const H=Math.min(1600,...im.map(i=>i.height));const ws=im.map(i=>Math.round(i.width*H/i.height));
+  const c=document.createElement('canvas');c.width=ws.reduce((a,b)=>a+b,0);c.height=H;const g=c.getContext('2d');let x=0;im.forEach((i,k)=>{g.drawImage(i,x,0,ws[k],H);x+=ws[k]});return await new Promise(r=>c.toBlob(b=>r(b||blobs[0]),'image/jpeg',.85))}catch(e){return blobs[0]}}
+async function swTake(i,gal){const w=S.sw;if(!w)return;const shot=gal?(await choosePhotos(false))[0]:await takePhoto();if(!shot||S.sw!==w)return;
+  w.shots[i]=shot;if(w.urls[i])URL.revokeObjectURL(w.urls[i]);w.urls[i]=URL.createObjectURL(shot.blob);swRender();if(w.shots.every(Boolean))await swGo()}
+async function swGo(){const w=S.sw;if(!w)return;const shots=w.shots.filter(Boolean);if(!shots.length)return;S.sw=null;const blob=await stitch(shots.map(s=>s.blob));
+  if(w.target==='cap'){S.cap={url:URL.createObjectURL(blob),blob,plate:'',state:'lesen',kind:'schein'};render();
+    try{const o=await readSchein(shots);if(!S.cap)return;S.cap.schein=o;
+      if(!o.plate&&!o.vin&&!o.make){S.cap.state='fehler';S.cap.err='Im Fahrzeugschein wurde nichts erkannt. Seiten gerade, scharf, ohne Spiegelung und formatfüllend aufnehmen.'}
+      else Object.assign(S.cap,{state:'fertig',plate:o.plate||'',conf:o.src,make:o.make||'',model:o.model||''})}
+    catch(e){if(S.cap){S.cap.state='fehler';S.cap.err=(e.message||'Erkennung fehlgeschlagen.')+' Bitte Kennzeichen eintippen.'}}render()}
+  else await scanApply(shots,blob)}
+
 async function capture(btn,kind,src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   S.cap={url:URL.createObjectURL(shot.blob),blob:shot.blob,plate:'',state:'lesen',kind};render();
   try{if(kind==='schein'){const o=await readSchein(shot);if(!S.cap)return;S.cap.schein=o;

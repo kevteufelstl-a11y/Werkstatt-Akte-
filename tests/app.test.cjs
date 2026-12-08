@@ -9,7 +9,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   w.createImageBitmap=async()=>{throw 1};let u=0;w.URL.createObjectURL=()=>'blob:'+(++u);w.URL.revokeObjectURL=()=>{};
   w.WA_BUILD={code:3,name:'1.0.3'};w.open=u=>{w.__opened=u};w.fetch=async u=>/api\.github/.test(u)?{ok:true,json:async()=>({tag_name:'v1.0.5',body:'Neu',assets:[{name:'Werkstatt-Akte.apk',browser_download_url:'https://github.com/x/Werkstatt-Akte.apk'}]})}:{blob:async()=>new Blob(['jpeg-daten'],{type:'image/jpeg'})};
   const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
-    TextRecognition:{processImage:async()=>typeof ocrNext==='object'?ocrNext:({text:ocrNext,blocks:[]})},
+    TextRecognition:{processImage:async()=>{const t=(w.__ocrQ&&w.__ocrQ.length)?w.__ocrQ.shift():ocrNext;return typeof t==='object'?t:({text:t,blocks:[]})}},
     Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}}};
   w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
 const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
@@ -23,7 +23,10 @@ ok(!!d.querySelector('#view h1'),'Start');ok((await docs('checklists')).length==
 for(const r of ['aufnehmen','fahrzeuge','historie','schwachstellen','technik','checklisten','arbeit','wartung','suche','einstellungen']){w.location.hash=r;await wait(25);ok(!!d.querySelector('#view h1'),'Ansicht '+r)}
 // Fahrzeugschein per Kamera + Texterkennung
 ocrNext=`ZULASSUNGSBESCHEINIGUNG TEIL I\nA BOR-AB 123\nB 14.03.2015\n2.1 0005\n2.2 BLH000123\nD.1 BMW\nD.2 3B\nD.3 320D\nE WBA8E31070K123456\nP.1 1995\nP.2/P.4 140 / 4000\nP.3 DIESEL\n15.1 225/45 R17 91W\nI 02.11.2020`;
-w.location.hash='aufnehmen';await wait(25);click('[data-act=capschein]');await wait(120);
+w.location.hash='aufnehmen';await wait(25);click('[data-act=capschein]');await wait(40);ok(/Linke Seite fotografieren/.test(d.querySelector('#swBox').textContent),'Schein: zuerst linke Seite');
+const SCH=ocrNext;ocrNext='ZULASSUNGSBESCHEINIGUNG TEIL I\nA BOR-AB 123\nB 14.03.2015';click('[data-act=swshot][data-i="0"]');await wait(60);ok(/Mittlere Seite fotografieren/.test(d.querySelector('#swBox').textContent),'Schein: dann mittlere Seite');
+ocrNext='2.1 0005\n2.2 BLH000123\nD.1 BMW\nD.2 3B\nD.3 320D\nE WBA8E31070K123456';click('[data-act=swshot][data-i="1"]');await wait(60);ok(/Rechte Seite fotografieren/.test(d.querySelector('#swBox').textContent),'Schein: dann rechte Seite');
+w.__ocrQ=['ZULASSUNGSBESCHEINIGUNG TEIL I\nA BOR-AB 123\nB 14.03.2015','2.1 0005\n2.2 BLH000123\nD.1 BMW\nD.2 3B\nD.3 320D\nE WBA8E31070K123456','P.1 1995\nP.2/P.4 140 / 4000\nP.3 DIESEL\n15.1 225/45 R17 91W\nI 02.11.2020'];click('[data-act=swshot][data-i="2"]');await wait(200);ocrNext=SCH;
 ok(d.querySelector('#plIn').value==='BOR-AB 123','Kennzeichen aus Fahrzeugschein');click('[data-act=newveh]');await wait(20);
 const f=d.querySelector('#vf');const val=k=>f.elements[k].value;
 ok(val('hsn')==='0005'&&val('tsn')==='BLH','HSN/TSN erkannt');ok(val('make')==='BMW'&&val('model')==='320D','Hersteller/Modell');ok(val('vin')==='WBA8E31070K123456','FIN');ok(val('ez')==='2015-03-14'&&val('year')==='2015','Erstzulassung/Baujahr');
@@ -82,6 +85,9 @@ w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-XY 9';click('[da
 ok(d.querySelector('#af').elements.spec.value==='185/55 R15 86H XL HIFLY ALL-turi 221','Auftrag: Aufkleber füllt Reifenfeld');click('[data-act=asave]');await wait(200);
 ok((await docs('vehicles')).find(x=>x.id==='BORXY9')?.data.tires?.ean==='8935355571283','Auftrag: Reifendaten an neuer Akte');
 ok(w.__ocrFiles>5,'Texterkennung liest über Cache-Datei');
+w.location.hash='fahrzeuge';await wait(30);click('[data-act=vehnew]');await wait(30);click('[data-act=scan]');await wait(30);ok(/Linke Seite fotografieren/.test(d.querySelector('#scanMsg').textContent),'Formular: Schein-Assistent');
+w.__ocrQ=['A BOR-QQ 77'];click('[data-act=swshot][data-i="0"]');await wait(60);click('[data-act=swgo]');await wait(200);ok(d.querySelector('#vf').elements.plate.value==='BOR-QQ 77','Formular: mit 1 von 3 Seiten ausgelesen');click('[data-act=close]');await wait(20);
+
 // Auftrag mit Positionen (echte Reihenfolge der Handy-Erkennung ist durcheinander)
 {const Z=[['Arbeit:',780,555,880,585],['Kennzeichen:',168,375,425,405],['Name:',168,420,290,452],['Telefon:',168,468,320,500],['Termin',388,312,518,345],['11 00',185,305,330,350],
  ['BOR-TW 211',530,378,890,425],['te Welscher',540,425,860,470],['0157-39398882',530,478,955,522],['Reifen:',165,540,270,570],['X Neu',155,600,240,650],['Menge',383,620,450,645],['4',538,590,575,655],
