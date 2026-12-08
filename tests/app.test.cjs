@@ -147,5 +147,11 @@ ok(!!d.querySelector('.tick'),'Laufende Uhr sichtbar');click('[data-act=tdrive][
 click('[data-act=tdone][data-id="'+zo.id+'"]');await wait(100);zv=(await docs('visits')).find(x=>x.id===zo.id).data;ok(zv.status==='erledigt'&&zv.times.every(t=>t.e),'Fertig: Uhr gestoppt, Auftrag erledigt');
 w.location.hash='akte-BORZZ5';await wait(40);click('[data-act=tab][data-t=historie]');await wait(30);ok(/Zeit gesamt/.test(d.querySelector('#view').textContent)&&/Einstellfahrt/.test(d.querySelector('#view').textContent),'Historie zeigt Zeit gesamt und Einstellfahrt');
 w.location.hash='statistik';await wait(40);const stt=d.querySelector('#view').textContent;ok(/Mit wem bist du am schnellsten/.test(stt)&&/Reifen neu \(4\)/.test(stt)&&/Kilian/.test(stt),'Statistik nach Arbeit und Helfer');ok(/Aufträge pro Tag/.test(stt),'Statistik: Aufträge pro Tag');
+// Reifen im Auto mit Felge -> erst wuchten
+w.location.hash='start';await wait(30);click('[data-act=auftragnew]');await wait(40);{const f=d.querySelector('#af');f.elements.plate.value='BOR-FE 1';
+ ok([...f.elements.art.options].some(o=>o.value==='im Auto'),'Reifen: Option im Auto');f.elements.art.value='im Auto';f.elements.art.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);
+ ok(d.querySelector('#felgeBox').style.display==='','Häkchen mit Felge erscheint');f.elements.felge.checked=true;f.elements.felge.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);
+ ok(d.querySelector('#felgeHint').style.display===''&&f.querySelector('input[name=arb][value=wuchten]').checked,'Hinweis erst wuchten + Wuchten angehakt');
+ click('[data-act=asave]');await wait(200);w.location.hash='start';await wait(40);ok(/erst wuchten/.test(d.querySelector('#view').textContent),'Hinweis in der Auftragsliste');}
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

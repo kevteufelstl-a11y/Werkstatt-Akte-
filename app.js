@@ -324,7 +324,7 @@ function timesHTML(x){if(!(x.times||[]).length)return '';const f=segMs(x.times,'
 function runBar(){const r=running();if(!r.length)return '';return r.map(x=>{const v=veh(x.vehicleId);return `<div class="card stack-v" style="${tint(x.createdBy)};padding:12px 14px;gap:8px"><a href="#akte-${esc(x.vehicleId)}" data-gotab="uebersicht" style="color:inherit;text-decoration:none"><b>${esc(v?.plate||'')}</b> <span class="mute small">${esc(x.order?.kind||String(x.work||'').split('\n')[1]||'')} · ${esc(whoTxt(x))}</span></a><div class="row" style="gap:6px">${timerCtl(x)}</div></div>`}).join('')}
 /* ---------- Statistik ---------- */
 const KINDS=['Reifen neu (4)','Reifen neu (2)','Räder umstecken','Reifen umziehen','Reifenreparatur','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
-function deriveKind(o){o=o||{};if(o.art==='Neu')return `Reifen neu (${o.qty||4})`;const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
+function deriveKind(o){o=o||{};if(o.art==='Neu')return `Reifen neu (${o.qty||4})`;if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
 const kindOf=x=>x.order?.kind||deriveKind(x.order);
 V.statistik=()=>{const me1=meName();const mine=D.visits.filter(x=>x.type==='auftrag'&&n(x.createdBy)===n(me1));const done=mine.filter(x=>x.status==='erledigt');const dayOf=x=>x.doneAt||x.date;
   const row=x=>{const v=veh(x.vehicleId);return `<div class="li" style="${tint(x.createdBy)}"><b class="grow">${esc(v?.plate||'')} <span class="mute small">${esc(kindOf(x))}${(x.helpers||[]).length?' · mit '+esc(x.helpers.join(', ')):''}</span></b><span class="small">${x.times?.length?fdur(segMs(x.times)):'–'}</span></div>`};
@@ -582,7 +582,8 @@ function addPreview(sel,blob){const pv=$(sel);if(!pv)return;const i=document.cre
 
 /* ---------- Arbeitsauftrag vom Büro: Zettel fotografieren -> Akte + Auftrag ---------- */
 const ARB=[['aufab','Auf-/Abziehen'],['wuchten','Wuchten'],['rep','Reifenreparatur'],['umschr','Räder umgeschraubt'],['entsorg','Altreifenentsorgung'],['rdks','RDKS zurückgestellt'],['nachgez','Räder nachgezogen'],['schloss','Felgenschloss im Auto']];
-const RART=['','Neu','Lager','bestellt/reserviert'];const RORT=['','eingelagert','im Auto','lose','nur umschrauben','Reifenreparatur'];
+const RART=['','Neu','Lager','bestellt/reserviert','im Auto','vom Kunden mitgebracht'];const BROUGHT=['im Auto','vom Kunden mitgebracht'];
+const felgeHint=o=>BROUGHT.includes(o.art)&&o.felge;const RORT=['','eingelagert','im Auto','lose','nur umschrauben','Reifenreparatur'];
 const nTime=s=>{const m=String(s??'').match(/(?<!\d)([01]?\d|2[0-3])\s*[:.,h°º ]?\s*([0-5]\d)?(?!\d)/);return m?m[1].padStart(2,'0')+':'+(m[2]||'00'):''};
 const FLAB=/^(termin|kennzeichen|name|telefon|reifen|neu|lager|bestellt|menge|welche|eingelagert|lagerort|im auto|lose|nur umschrauben|reifenreparatur|wo\?|label|bemerkung|arbeit|auf|zoll|pkw|llkw|runflat|wuchten|ja|nein|stahl|alu|ventil|stopfen|räder|altreifen|reifendruck|v\.?\s?a|h\.?\s?-?a|rdks|minuten|felgenschloss|kilometerstand|monteur)\b/i;
 const SIZE_RE=/(\d{3})\s*\/\s*(\d{2})\s*Z?\s*R\s*(\d{2})(?:\s*(\d{2,3}\s?[A-Z]))?/i;
@@ -631,7 +632,7 @@ function parseAuftragGeo(res){const G=ocrGeo(res);if(!G)return null;const o=pars
 async function readAuftrag(shot){
   if(S.sample&&S.imgOK){const r=await askJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Werkstatt-Arbeitsauftrag (Reifenservice). Lies ihn genau aus. Antworte ausschließlich mit JSON:
 {"uhrzeit": "HH:MM" oder null (Termin oben links, "11⁰⁰" = "11:00"), "kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"), "name": string oder null, "telefon": string oder null,
-"reifen_art": "Neu"|"Lager"|"bestellt/reserviert"|null (welches Kästchen angekreuzt ist), "reifen_menge": Zahl oder null, "reifen": string oder null (Text unter "welche?", z. B. Größe und Modell),
+"reifen_art": "Neu"|"Lager"|"bestellt/reserviert"|"im Auto"|null (welches Kästchen angekreuzt ist; "im Auto" auch, wenn bei Reifen "im Auto" angekreuzt ist), "reifen_menge": Zahl oder null, "reifen": string oder null (Text unter "welche?", z. B. Größe und Modell),
 "raeder": "eingelagert"|"im Auto"|"lose"|"nur umschrauben"|"Reifenreparatur"|null, "lagerort": string oder null,
 "arbeiten": {"aufab": bool, "wuchten": bool, "rep": bool, "umschr": bool, "entsorg": bool, "rdks": bool, "nachgez": bool, "schloss": bool} (true nur, wenn "Ja" angekreuzt ist; entsorg auch, wenn die Bemerkung das Entsorgen der alten Reifen verlangt),
 "druck_va": Zahl oder null, "druck_ha": Zahl oder null, "km": Zahl oder null, "bemerkung": string oder null (Zeilen mit \\n trennen), "monteur": string oder null}
@@ -658,7 +659,8 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
   <h3>Kunde</h3><div class="fgrid">${inp('name','Name')}${inp('phone','Telefon','tel')}</div>
-  <h3>Reifen</h3><div class="fgrid">${sel('art','Reifen',RART)}${inp('qty','Menge','number',' inputmode="numeric" min="0" max="20"')}<label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label>${sel('raeder','Räder',RORT)}${inp('lagerort','Lagerort')}</div>
+  <h3>Reifen</h3><div class="fgrid">${sel('art','Reifen',RART).replace('<select name="art"','<select name="art" data-chg="afelge"')}<label class="row f" id="felgeBox" style="gap:8px;align-self:end;${BROUGHT.includes(o.art)?'':'display:none'}"><input type="checkbox" name="felge" data-chg="afelge"${o.felge?' checked':''}> mit Felge (Kompletträder)</label>
+  <div id="felgeHint" class="banner err full" style="${felgeHint(o)?'':'display:none'}"><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b> Wuchten ist angehakt.</div>${inp('qty','Menge','number',' inputmode="numeric" min="0" max="20"')}<label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label>${sel('raeder','Räder',RORT)}${inp('lagerort','Lagerort')}</div>
   <h3>Arbeit</h3><div class="chks">${ARB.map(([k,l])=>`<label class="row${!xid&&o.arb?.[k]?' ai':''}"><input type="checkbox" name="arb" value="${k}"${o.arb?.[k]?' checked':''}> ${l}</label>`).join('')}</div>
   <h3>Wer macht den Auftrag?</h3><div class="small">${dot(x?.createdBy||meName())} <b>${esc(x?.createdBy||meName())}</b></div>
   ${(()=>{const hl=[...new Set([...others(),...(x?.helpers||[])])].filter(h=>n(h)!==n(x?.createdBy||meName()));return hl.length?`<div class="chks">${hl.map(h=>`<label class="row"><input type="checkbox" name="helper" value="${esc(h)}"${(x?(x.helpers||[]):(dayHelpers()||[])).includes(h)?' checked':''}> ${dot(h)} ${esc(h)}</label>`).join('')}</div>`:'<p class="mute small">Kollegen und Lehrlinge trägst du unter Mehr → Team & Farben ein, dann kannst du sie hier ankreuzen.</p>'})()}
@@ -669,7 +671,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   ${blob?`<div class="row"><button type="button" class="btn sm" data-act="akeep">${ic('cam')}Foto speichern</button><span class="mute small">Sonst wird das Foto vom Zettel nur zum Auslesen benutzt.</span></div>`:''}
   <div class="row"><button type="button" class="btn pri" data-act="asave">${xid?'Speichern':'Auftrag übernehmen'}</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
 function auftragText(o){const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];
-  if(o.art||o.spec)r.push(`- Reifen${o.art?' '+o.art:''}: ${o.qty?o.qty+'× ':''}${o.spec||''}`.trim());
+  if(o.art||o.spec)r.push(`- Reifen${o.art?' '+o.art:''}${o.felge?' mit Felge':''}: ${o.qty?o.qty+'× ':''}${o.spec||''}`.trim());if(felgeHint(o))r.push('- ACHTUNG: Kompletträder vom Kunden – erst wuchten!');
   if(o.raeder)r.push('- Räder: '+o.raeder+(o.lagerort?' (Lagerort '+o.lagerort+')':''));
   const a=ARB.filter(([k])=>o.arb?.[k]).map(x=>x[1]);if(a.length)r.push('- '+a.join(', '));
   if(o.druckVA!==''||o.druckHA!=='')r.push(`- Reifendruck VA ${o.druckVA===''?'–':String(o.druckVA).replace('.',',')} / HA ${o.druckHA===''?'–':String(o.druckHA).replace('.',',')} bar`);
@@ -684,7 +686,7 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const dec=k=>{const x=g(k).replace(',','.');if(x==='')return '';const y=Number(x);if(!isFinite(y)||y<0.5||y>6)throw new Error('Reifendruck unplausibel: '+g(k));return y};
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
   const qty=g('qty')===''?'':Number(g('qty'));const sel=fd.getAll('arb');
-  const order={kind:g('kind'),label:m.label||old?.order?.label||null,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),art:g('art'),qty,spec:g('spec'),raeder:g('raeder'),lagerort:g('lagerort'),arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),note:g('note')};
+  const order={kind:g('kind'),label:m.label||old?.order?.label||null,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),art:g('art'),qty,felge:BROUGHT.includes(g('art'))&&fd.has('felge'),spec:g('spec'),raeder:g('raeder'),lagerort:g('lagerort'),arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),note:g('note')};
   if(!order.kind)order.kind=deriveKind(order);const date=g('date')||today();let v=veh(key);const isNew=!v;
   const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=(order.spec.match(SIZE_RE)||[''])[0];
   if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{pressVA:order.druckVA===''?'':String(order.druckVA).replace('.',','),pressHA:order.druckHA===''?'':String(order.druckHA).replace('.',','),plate:plateV,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
@@ -694,7 +696,7 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   await put('visits',m.xid||newId('visits'),doc);await vehAfterVisit(veh(key),date,km);
   closeM();S.cur=key;S.tab='uebersicht';location.hash='akte-'+key;toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, Auftrag hinterlegt':'Auftrag in der bestehenden Akte hinterlegt');schedule()}
 const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
-function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=x.order||{};const c=v?custOf(v):null;const what=[o.art&&'Reifen '+o.art,o.qty&&o.qty+'×',o.spec].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
+function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=x.order||{};const c=v?custOf(v):null;const what=[felgeHint(o)?'⚠ erst wuchten –':'',o.art&&'Reifen '+o.art,o.qty&&o.qty+'×',o.spec].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
   return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><a class="grow" href="#akte-${esc(x.vehicleId)}" data-gotab="uebersicht" style="color:inherit;text-decoration:none">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></a><button class="icb" data-act="visitedit" data-id="${esc(x.id)}" aria-label="Bearbeiten">${ic('edit')}</button><div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
 
 /* ---------- Reifenaufkleber (EU-Reifenlabel) fotografieren ---------- */
@@ -944,6 +946,8 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
 const CHG={
+  afelge:()=>{const f=$('#af');if(!f)return;const br=BROUGHT.includes(f.elements.art.value);$('#felgeBox').style.display=br?'':'none';const on=br&&f.elements.felge.checked;$('#felgeHint').style.display=on?'':'none';
+    if(on){const w=f.querySelector('input[name=arb][value=wuchten]');if(w&&!w.checked){w.checked=true;w.closest('label')?.classList.add('ai')}}},
   obmod:()=>{const m={};document.querySelectorAll('#view input[name=mod]').forEach(i=>m[i.value]=i.checked);S.obMods=m;render()},
   syncin:el=>syncIn(el),
   restore:async el=>{const f=el.files?.[0];el.value='';if(!f)return;try{if(!window.JSZip)throw new Error('Sicherungs-Baustein fehlt.');const zip=await JSZip.loadAsync(f);const dj=zip.file('daten.json');if(!dj)throw new Error('Das ist keine Sicherung der Werkstatt-Akte.');const j=JSON.parse(await dj.async('string'));if(j.app!=='Werkstatt-Akte'||!j.daten)throw new Error('Das ist keine Sicherung der Werkstatt-Akte.');
