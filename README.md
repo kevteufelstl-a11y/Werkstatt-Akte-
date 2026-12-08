@@ -17,5 +17,5 @@ Einrichtung und Installation: siehe [ANLEITUNG.md](ANLEITUNG.md).
 - `index.html`, `app.js` – die App; `vendor/` – JSZip; `fonts/` – Schriften
 - `make_www.mjs`, `patch_android.py`, `capacitor.config.json` – Android-Hülle (Capacitor)
 - `.github/workflows/apk.yml` – baut die APK und veröffentlicht sie unter Releases
-- `signing/werkstatt.p12.enc` – verschlüsselter Signier-Schlüssel (Passwort als Actions-Geheimnis `KEYSTORE_PASS`)
+- `signing/werkstatt.p12` – Signier-Schlüssel nur für den privaten Gebrauch (kein Passwortschutz im Repository; vor einer Weitergabe der App einen neuen, geschützten Schlüssel erzeugen)
 - `tests/app.test.cjs` – Oberflächentest (`npm i jsdom fake-indexeddb` und `node tests/app.test.cjs`)
