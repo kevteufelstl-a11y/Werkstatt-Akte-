@@ -10,7 +10,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   w.WA_BUILD={code:3,name:'1.0.3'};w.open=u=>{w.__opened=u};w.fetch=async u=>/api\.github/.test(u)?{ok:true,json:async()=>({tag_name:'v1.0.5',body:'Neu',assets:[{name:'Werkstatt-Akte.apk',browser_download_url:'https://github.com/x/Werkstatt-Akte.apk'}]})}:{blob:async()=>new Blob(['jpeg-daten'],{type:'image/jpeg'})};
   const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
     TextRecognition:{processImage:async()=>({text:ocrNext,blocks:[]})},
-    Filesystem:{writeFile:async o=>{w.__zip=o.data;return {uri:'file:///cache/'+o.path}}},Share:{share:async o=>{shared.push(o)}}};
+    Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}}};
   w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
 const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
 for(const code of [jszip,app]){const s=d.createElement('script');s.textContent=code;d.body.append(s)}
@@ -81,5 +81,6 @@ ok(/Montierte Reifen/.test(d.querySelector('#view').textContent),'Reifenkarte in
 w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-XY 9';click('[data-act=auftragcam]');await wait(150);ocrNext=LBL;click('[data-act=alabel]');await wait(150);
 ok(d.querySelector('#af').elements.spec.value==='185/55 R15 86H XL HIFLY ALL-turi 221','Auftrag: Aufkleber füllt Reifenfeld');click('[data-act=asave]');await wait(200);
 ok((await docs('vehicles')).find(x=>x.id==='BORXY9')?.data.tires?.ean==='8935355571283','Auftrag: Reifendaten an neuer Akte');
+ok(w.__ocrFiles>5,'Texterkennung liest über Cache-Datei');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

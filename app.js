@@ -81,7 +81,15 @@ async function choosePhotos(multi=true){if(plug('Camera')){try{const r=await plu
   return pickWeb(false,multi)}
 function pickWeb(camera,multi){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(camera)i.capture='environment';if(multi)i.multiple=true;i.onchange=async()=>{const out=[];for(const f of [...(i.files||[])])out.push({blob:await shrink(f,2000),uri:null});res(out)};i.click()})}
 /* Texterkennung direkt auf dem Gerät (Google ML Kit, offline) */
-async function ocrText(shot){const TR=plug('TextRecognition');if(!shot?.uri||!TR)return null;try{const r=await TR.processImage({path:shot.uri});return r?.text||''}catch(e){console.warn(e);return null}}
+async function blobB64(b){const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+/* Das Foto wird kurz als Datei im App-Cache abgelegt (klappt für Kamera und Galerie gleich), gelesen und sofort wieder gelöscht. */
+async function ocrFile(shot){const FS=plug('Filesystem');if(!FS||!shot?.blob)throw new Error('kein Dateizugriff');const p='ocr-'+Date.now()+'.jpg';
+  await FS.writeFile({path:p,data:await blobB64(shot.blob),directory:'CACHE'});const r=await FS.getUri({path:p,directory:'CACHE'});return {path:r.uri,clean:()=>FS.deleteFile({path:p,directory:'CACHE'}).catch(()=>{})}}
+async function ocrText(shot){S.ocrErr='';const TR=plug('TextRecognition');if(!TR){S.ocrErr='Texterkennungs-Baustein nicht geladen';return null}
+  const paths=[];let f=null;try{f=await ocrFile(shot);paths.push(f.path)}catch(e){S.ocrErr=e?.message||String(e)}if(shot?.uri&&!paths.includes(shot.uri))paths.push(shot.uri);
+  if(!paths.length){S.ocrErr=S.ocrErr||'kein Bild';return null}
+  try{for(const p of paths){try{const r=await TR.processImage({path:p});return r?.text||''}catch(e){console.warn(e);S.ocrErr=e?.message||String(e)}}return null}finally{f?.clean()}}
+const ocrNA=()=>'Texterkennung hat nicht geklappt'+(S.ocrErr?' (Fehler: '+esc(S.ocrErr)+')':'')
 async function saveFile(name,blob){if(plug('Filesystem')){const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
     const w=await plug('Filesystem').writeFile({path:name,data,directory:'CACHE'});if(plug('Share'))await plug('Share').share({title:name,url:w.uri,dialogTitle:'Backup speichern (z. B. Google Drive oder Dateien)'});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
@@ -190,7 +198,7 @@ async function readSchein(shot){let o;
   if(S.sample&&S.imgOK){const r=await askJSON(`Dies ist ein Foto einer deutschen Zulassungsbescheinigung Teil I (Fahrzeugschein). Lies nur die folgenden Felder. Lies KEINE Halterdaten (Name/Anschrift). Wenn ein Feld nicht eindeutig lesbar ist: null – niemals raten.
 Antworte ausschließlich mit JSON: {"kennzeichen": Feld A, "erstzulassung": Feld B als "JJJJ-MM-TT", "hsn": Feld 2.1 (4 Ziffern), "tsn": Feld 2.2 (nur die ersten 3 Zeichen), "hersteller": Feld D.1 als Markenname, "typ": Feld D.2 (Typ/Variante/Version), "handelsbezeichnung": Feld D.3, "fin": Feld E, "hubraum": Feld P.1 als Zahl, "leistung_kw": Feld P.2 als Zahl (nur erste Zahl), "kraftstoff": Feld P.3, "reifen": Feld 15.1}`,{images:[shot.blob]});
     o={plate:r.kennzeichen,ez:r.erstzulassung,year:r.erstzulassung?Number(String(r.erstzulassung).slice(0,4)):null,hsn:r.hsn,tsn:r.tsn,make:r.hersteller,typ:r.typ,model:r.handelsbezeichnung,vin:r.fin,displacement:r.hubraum,power:r.leistung_kw,fuel:FUEL(r.kraftstoff),tire:r.reifen};o.src='KI'}
-  else{const t=await ocrText(shot);if(t==null)throw new Error('Die Texterkennung ist auf diesem Gerät nicht verfügbar – bitte Daten eintippen.');o=parseSchein(t);o.src='Texterkennung'}
+  else{const t=await ocrText(shot);if(t==null)throw new Error(ocrNA().replace(/&[a-z]+;/g,'')+' – bitte Daten eintippen.');o=parseSchein(t);o.src='Texterkennung'}
   for(const k of Object.keys(o))if(o[k]==null||o[k]==='')delete o[k];if(o.plate)o.plate=String(o.plate).toUpperCase();const e=engineLabel(o);if(e)o.engine=e;return o}
 /* Messwerte per Foto */
 const MEAS={km:{label:'Kilometerstand',unit:'km',ki:'Das Foto zeigt den Kilometerzähler eines Autos. Lies den Gesamtkilometerstand (nicht den Tageskilometerzähler).',parse:t=>{const ns=[...String(t).replace(/(\d)[.\s](\d{3})\b/g,'$1$2').matchAll(/\b\d{3,7}\b/g)].map(x=>Number(x[0])).filter(x=>x>=100);return ns.length?Math.max(...ns):null}},
@@ -475,7 +483,7 @@ Leere Felder sind null. Handschrift genau abschreiben, nichts raten oder erfinde
 async function auftragScan(src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   modal('Arbeitsauftrag',`<div class="row"><span class="spin"></span>Auftrag wird gelesen …</div>`);let o={},info='';
   try{const r=await readAuftrag(shot);o=r.o;const cnt=['time','plate','name','phone','art','qty','spec','raeder','km','note'].filter(k=>o[k]!=null&&o[k]!=='').length+ARB.filter(([k])=>o.arb?.[k]).length;
-    info=r.src==='none'?'Texterkennung ist hier nicht verfügbar – bitte die Felder ausfüllen.':!cnt?'Auf dem Foto wurde nichts erkannt. Zettel gerade, scharf und formatfüllend fotografieren – oder die Felder selbst ausfüllen.'
+    info=r.src==='none'?ocrNA()+' – bitte die Felder ausfüllen.':!cnt?'Auf dem Foto wurde nichts erkannt. Zettel gerade, scharf und formatfüllend fotografieren – oder die Felder selbst ausfüllen.'
       :`${cnt} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Handschrift und Kreuzchen erkennt die Texterkennung ohne KI nur teilweise.'}`}
   catch(e){info=esc(e.message)+' – bitte die Felder selbst ausfüllen.'}
   auftragForm(o,null,shot.blob,info)}
@@ -553,7 +561,7 @@ Nichts raten oder erfinden. Nicht lesbare Werte sind null.`,{images:[shot.blob]}
     const s=x=>x==null?'':String(x).trim();return {src:'KI',o:{brand:s(r.hersteller),model:s(r.modell),size:s(r.groesse).toUpperCase().replace(/(\d{2})R/,'$1 R'),li:s(r.lastindex),si:s(r.geschwindigkeitsindex).toUpperCase(),xl:!!r.xl,season:SEASONS.includes(r.saison)?r.saison:'',ean:s(r.ean).replace(/\D/g,''),art:s(r.artikelnummer),cls:s(r.reifenklasse),fuel:ABC.includes(r.kraftstoff)?r.kraftstoff:'',wet:ABC.includes(r.nasshaftung)?r.nasshaftung:'',db:r.geraeusch_db??'',dbc:['A','B','C'].includes(r.geraeusch_klasse)?r.geraeusch_klasse:'',ice:!!r.eis}}}
   const t=await ocrText(shot);if(t==null)return {src:'none',o:{}};return {src:'Texterkennung',o:parseLabel(t)}}
 const labelInfo=(r)=>{const n2=['brand','model','size','li','si','ean','art','db','cls','season','fuel','wet'].filter(k=>r.o[k]!=null&&r.o[k]!=='').length;
-  return r.src==='none'?'Texterkennung ist hier nicht verfügbar – bitte ausfüllen.':!n2?'Auf dem Aufkleber wurde nichts erkannt. Gerade, scharf, ohne Spiegelung fotografieren.':`${n2} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Die Klassen des EU-Labels (Kraftstoff, Nässe) erkennt die Texterkennung ohne KI nicht – bitte auswählen.'}`};
+  return r.src==='none'?ocrNA()+' – bitte ausfüllen.':!n2?'Auf dem Aufkleber wurde nichts erkannt. Gerade, scharf, ohne Spiegelung fotografieren.':`${n2} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Die Klassen des EU-Labels (Kraftstoff, Nässe) erkennt die Texterkennung ohne KI nicht – bitte auswählen.'}`};
 async function tireScan(vid){const v=veh(vid);if(!v)return;let shot;try{shot=await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   modal('Reifenaufkleber',`<div class="row"><span class="spin"></span>Aufkleber wird gelesen …</div>`);let o={},info='';
   try{const r=await readLabel(shot);o=r.o;info=labelInfo(r)}catch(e){info=esc(e.message)+' – bitte selbst ausfüllen.'}
@@ -724,7 +732,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
   kitest:b=>busy(b,'Teste',async()=>{try{const r=await kiCall([{role:'user',content:'Antworte nur mit dem Wort OK.'}]);toast('KI funktioniert: '+r.text.slice(0,40))}catch(e){throw aiErr(e)}}),
   meas:b=>measForm(b.dataset.id),meassave:b=>busy(b,'Speichere',measSave),
   mcam:b=>busy(b,'…',async()=>{const k=b.dataset.k;const shot=await takePhoto();if(!shot)return;S.m.tmp[k]=shot.blob;const sp=$('#ps-'+k);if(sp)sp.innerHTML=`<button type="button" class="btn sm" data-act="msave" data-k="${k}">${ic('cam')}Foto speichern</button>`;const kind=k==='km'?'km':k.split('_')[0]==='spare'?'druck':k.split('_')[0];const inp=$('#mf').elements[k];
-    const r=await readValue(kind,shot);const msg=$('#mmsg');if(r.v==null){msg.innerHTML=`<div class="banner">${r.src==='none'?'Texterkennung hier nicht verfügbar – Wert bitte eintippen.':'Wert nicht sicher erkannt – bitte eintippen.'}</div>`;inp.focus();return}
+    const r=await readValue(kind,shot);const msg=$('#mmsg');if(r.v==null){msg.innerHTML=`<div class="banner">${r.src==='none'?ocrNA()+' – Wert bitte eintippen.':'Wert nicht sicher erkannt – bitte eintippen.'}</div>`;inp.focus();return}
     inp.value=String(r.v).replace('.',',');inp.classList.add('ai');msg.innerHTML=`<div class="banner">${esc(MEAS[kind].label)} ${esc(inp.value)} ${MEAS[kind].unit} erkannt (${r.src}) – bitte prüfen.</div>`}),
   msave:b=>busy(b,'Speichere',async()=>{const k=b.dataset.k;const bl=S.m?.tmp?.[k];if(!bl)return;const v=veh(S.m.vid);const lab=k==='km'?'Tacho':k.replace('_',' ').replace('druck','Druck').replace('profil','Profil');
     const id=await upload(bl);await upd('vehicles',v.id,{photos:[...(v.photos||[]),{id,kind:'foto',label:lab,date:today()}],updatedAt:now()});delete S.m.tmp[k];const sp=$('#ps-'+k);if(sp)sp.innerHTML='<span class="badge b-ok">✓ In der Akte gespeichert</span>';toast('Foto in der Akte gespeichert')}),
@@ -789,7 +797,7 @@ async function capture(btn,kind,src){let shot;try{shot=src==='gal'?(await choose
     else if(S.sample&&S.imgOK){const r=await askJSON(`Lies das Kfz-Kennzeichen auf diesem Foto. Antworte ausschließlich mit JSON: {"kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"; bei E- oder H-Kennzeichen den Buchstaben anhängen), "sicher": "hoch"|"mittel"|"niedrig", "hersteller": string oder null, "modell": string oder null}. Hersteller und Modell nur angeben, wenn am Fahrzeug eindeutig erkennbar (Emblem, Schriftzug), sonst null. Erfinde nichts. Ist kein Kennzeichen lesbar: "kennzeichen": null.`,{images:[shot.blob],modelTier:'quick'});
       if(!S.cap)return;if(!r.kennzeichen){S.cap.state='fehler';S.cap.err='Kein Kennzeichen erkannt – bitte näher heran fotografieren oder eintippen.'}else Object.assign(S.cap,{state:'fertig',plate:String(r.kennzeichen).toUpperCase(),conf:'KI, '+(r.sicher||'?'),make:r.hersteller||'',model:r.modell||''})}
     else{const t=await ocrText(shot);if(!S.cap)return;const p=t==null?null:pickPlate(t);
-      if(!p){S.cap.state='fehler';S.cap.err=t==null?'Texterkennung auf diesem Gerät nicht verfügbar – bitte Kennzeichen eintippen.':'Kein Kennzeichen erkannt. Tipp: Kennzeichen bildfüllend und gerade fotografieren – oder unten eintippen.'}
+      if(!p){S.cap.state='fehler';S.cap.err=t==null?ocrNA().replace(/&[a-z]+;/g,'')+' – bitte Kennzeichen eintippen.':'Kein Kennzeichen erkannt. Tipp: Kennzeichen bildfüllend und gerade fotografieren – oder unten eintippen.'}
       else Object.assign(S.cap,{state:'fertig',plate:p,conf:'Texterkennung auf dem Handy'})}}
   catch(e){if(S.cap){S.cap.state='fehler';S.cap.err=(e.message||'Erkennung fehlgeschlagen.')+' Bitte Kennzeichen eintippen.'}}render()}
 async function checkUpdate(manual){if(!manual&&!native())return;if(!navigator.onLine){if(manual)toast('Keine Internetverbindung.',true);return}
