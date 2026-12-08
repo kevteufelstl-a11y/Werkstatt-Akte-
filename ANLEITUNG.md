@@ -25,6 +25,14 @@ Offene Aufträge stehen auf der Startseite und oben in der Akte, mit **Erledigt*
 In der Akte **Reifenaufkleber** antippen und den Aufkleber des neuen Reifens fotografieren. Hersteller, Modell, Größe, Last-/Geschwindigkeitsindex, XL, Saison, EAN, Artikelnummer und EU-Label werden eingetragen.
 Im Arbeitsauftrag füllt der Knopf **Aufkleber** neben „Welche?“ das Reifenfeld. Die DOT steht nicht auf dem Aufkleber, sondern auf dem Reifen.
 
+## Profil, Team und Zeiterfassung
+Beim ersten Start fragt die App nach deinem Namen und welche Services du brauchst (Vollversion, nur Reifendienst oder einzeln). Ändern unter **Mehr → Profil**.
+Unter **Mehr → Team & Farben** trägst du Kollegen und Lehrlinge ein. Morgens fragt die App „Wer hilft dir heute?“ – diese Person kommt automatisch auf jeden Auftrag.
+Beim Auftrag **▶ Auftrag starten**: die Uhr läuft. **Einstellfahrt** zählt die Fahrt extra, **Pause** hält an, **Fertig** stoppt und hakt ab. Unter **Statistik**: Aufträge pro Tag und mit wem du am schnellsten bist.
+
+## Abgleich mit Kollegen
+**Mehr → Abgleich mit Kollegen → Abgleich-Datei senden** (z. B. per WhatsApp). Der Kollege tippt **Abgleich-Datei einspielen**, wählt eine Farbe für dich und schickt seine Datei zurück. Neues kommt dazu, fehlende Angaben werden ergänzt, nichts wird doppelt angelegt. Gelöschtes wird nicht abgeglichen.
+
 ## Fotos
 Fotos zum Auslesen (Fahrzeugschein, Kennzeichen, Tacho, Reifendruck, Profiltiefe) werden **nicht** gespeichert.
 Neben jedem Foto steht der Knopf **Foto speichern** – nur dann landet es in der Fahrzeugakte.
