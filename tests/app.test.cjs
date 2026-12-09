@@ -140,7 +140,7 @@ w.location.hash='einstellungen';await wait(40);click('[data-act=pmode][data-m=fu
 w.location.hash='einstellungen';await wait(40);ok(/Basti Muster/.test(d.querySelector('#view').textContent),'Kollege nach Abgleich im Team');
 d.querySelector('#tName').value='Kilian';click('[data-act=tadd]');await wait(30);ok(JSON.parse(w.localStorage.getItem('wa-team')).some(t=>t.name==='Kilian'),'Teammitglied hinzugefügt');
 w.location.hash='start';await wait(40);ok(/Wer hilft dir heute/.test(d.querySelector('#view').textContent),'Morgens: Wer hilft dir heute?');
-d.querySelector('#view input[name=dayh][value=Kilian]').checked=true;click('[data-act=daysave]');await wait(30);ok(/Heute: Kevin Klein mit/.test(d.querySelector('#view').textContent),'Tageshelfer gespeichert');
+click('[data-act=dayset][data-n=Kilian]');await wait(30);ok(/Heute hilft dir/.test(d.querySelector('#view').textContent)&&d.querySelector('[data-act=dayset][data-n=Kilian]').classList.contains('on'),'Tageshelfer mit einem Tipp gewählt');
 ocrNext='Kennzeichen BOR-ZZ 5';click('[data-act=auftragcam]');await wait(150);
 d.querySelector('#af input[name=job][value=neu]').checked=true;d.querySelector('#af').elements.qty.value='4';click('[data-act=asave]');await wait(200);ok(d.querySelector('#dw input[name=helper][value=Kilian]').checked,'Tageshelfer im Auftrag eingetragen');click('[data-act=close]');await wait(20);
 const zo=(await docs('visits')).find(x=>x.data.vehicleId==='BORZZ5');ok(zo&&zo.data.helpers.includes('Kilian')&&zo.data.order.kind==='Reifen neu (4)','Auftrag mit Helfer und Art der Arbeit');
@@ -157,5 +157,15 @@ w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]'
  f.elements.quelle.value='im Auto';f.elements.quelle.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(!d.querySelector('#felgeHint').hidden,'Kofferraum: Hinweis erst wuchten');
  click('[data-act=asave]');await wait(200);ok(/erst wuchten/.test(d.querySelector('#dw').textContent),'Hinweis auf Gemachte Arbeit');click('[data-act=dwfinish]');await wait(100);ok(/Wuchten ist noch nicht abgehakt/.test(d.querySelector('#toast')?.textContent||d.body.textContent),'Warnung beim Abschließen ohne Wuchten');
  click('[data-act=close]');await wait(20);w.location.hash='start';await wait(40);ok(/erst wuchten/.test(d.querySelector('#view').textContent),'Hinweis in der Auftragsliste');ok(/Reparatur/.test(d.querySelector('.tabs.big').textContent),'Startseite: Reiter Reifen und Reparatur');}
+// Team-Vorgabe, Helferwechsel, Stempeluhr
+{const tn=JSON.parse(w.localStorage.getItem('wa-team')).map(t=>t.name);ok(['Kilian','Basti','Jonas','Mikel','Karoll','Gays','Paula','Würger'].every(x=>tn.includes(x)),'Team-Namen fest eingetragen')}
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=dayset][data-n=Jonas]');await wait(20);
+ocrNext='Kennzeichen BOR-HW 2';click('[data-act=auftragcam]');await wait(150);click('[data-act=asave]');await wait(200);ok(d.querySelector('#dw input[name=helper][value=Jonas]').checked&&!d.querySelector('#dw input[name=helper][value=Kilian]').checked,'Helferwechsel gilt für neue Aufträge');click('[data-act=close]');await wait(20);
+click('[data-act=hometab][data-t=stempel]');await wait(20);ok(/Stempeluhr/.test(d.querySelector('#view').textContent)&&!!d.querySelector('[data-act=clkstart]'),'Reiter Stempeluhr mit Arbeitsbeginn');
+click('[data-act=clkstart]');await wait(60);ok(!!d.querySelector('[data-act=clkpause]')&&!!d.querySelector('[data-act=clkende]'),'Eingestempelt: Pause und Feierabend');ok(/eingestempelt/.test(d.querySelector('#view').textContent),'Status oben sichtbar');
+click('[data-act=clkpause]');await wait(60);ok(!!d.querySelector('[data-act=clkweiter]'),'Pause läuft');click('[data-act=clkweiter]');await wait(60);click('[data-act=clkende]');await wait(20);click('[data-act=yes]');await wait(80);
+{const sd=(await docs('stempel'))[0];ok(sd&&sd.data.events.map(e=>e.k).join(',')==='start,pause,weiter,ende','Stempelzeiten gespeichert: '+(sd?sd.data.events.map(e=>e.k).join(','):''))}
+ok(/Feierabend/.test(d.querySelector('#view').textContent)&&/Letzte Tage/.test(d.querySelector('#view').textContent),'Feierabend und Tagesliste');
+click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');f.elements.t0.value='00:00';click('[data-act=clksave]');await wait(80);const sd=(await docs('stempel'))[0];ok(new Date(sd.data.events[0].at).getHours()===0&&new Date(sd.data.events[0].at).getMinutes()===0,'Zeiten korrigierbar')}
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});
