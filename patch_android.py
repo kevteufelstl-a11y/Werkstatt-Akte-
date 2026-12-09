@@ -17,6 +17,13 @@ bg = res + '/values/ic_launcher_background.xml'
 if os.path.exists(bg):
     open(bg, 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#08090b</color>\n</resources>\n')
 
+# Handy-KI (ML Kit GenAI) braucht mindestens Android 8 (API 26)
+vg = a + '/variables.gradle'
+if os.path.exists(vg):
+    v = open(vg, encoding='utf-8').read()
+    v = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v)
+    open(vg, 'w', encoding='utf-8').write(v)
+
 g = a + '/app/build.gradle'
 s = open(g, encoding='utf-8').read()
 s = re.sub(r'versionCode \d+', 'versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")', s)
