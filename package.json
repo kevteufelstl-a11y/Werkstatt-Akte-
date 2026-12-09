@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "8.0.0",
+    "@capacitor-mlkit/genai-prompt": "8.2.2",
     "@capacitor-mlkit/text-recognition": "8.2.2",
     "@capacitor/android": "8.3.8",
     "@capacitor/camera": "8.2.7",

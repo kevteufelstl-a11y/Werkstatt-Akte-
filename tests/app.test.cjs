@@ -11,6 +11,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
     TextRecognition:{processImage:async()=>{const t=(w.__ocrQ&&w.__ocrQ.length)?w.__ocrQ.shift():ocrNext;return typeof t==='object'?t:({text:t,blocks:[]})}},
     Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}},
+    GenAiPrompt:{checkFeatureStatus:async()=>({featureStatus:'AVAILABLE'}),downloadFeature:async()=>{},generateContent:async o=>{w.__nanoCalls=(w.__nanoCalls||0)+1;w.__nanoImg=o.imagePath;return {text:w.__nano||'{}'}}},
     SpeechRecognition:(()=>{const L={};return {checkPermissions:async()=>({speechRecognition:'granted'}),requestPermissions:async()=>({speechRecognition:'granted'}),available:async()=>({available:true}),removeAllListeners:async()=>{},addListener:async(e,f)=>{L[e]=f},stop:async()=>{},start:async()=>{setTimeout(()=>{L.partialResults&&L.partialResults({matches:[w.__say||'']});L.listeningState&&L.listeningState({status:'stopped'})},10)}}})()};
   w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
 const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
@@ -207,5 +208,14 @@ w.__say='Kilometerstand 53.000 Kilometer Wagenhebermodus ist drin Luftdruck vorn
  ok(f.querySelector('input[name=arb][value=wheber]').checked&&f.querySelector('input[name=arb][value=wuchten]').checked&&f.querySelector('input[name=arb][value=entsorg]').checked,'Zweite Ansage: Wagenhebermodus, Wuchten, Entsorgt angekreuzt');}
 click('[data-act=dwfinish]');await wait(60);ok(d.querySelector('#dw')&&!!errs.length===false,'Warnung Wagenhebermodus beim ersten Abschließen');click('[data-act=dwfinish]');await wait(150);
 {const a=(await docs('visits')).find(x=>x.data.order?.plate==='AH-K 62');ok(a&&a.data.status==='erledigt'&&a.data.order.neuWo==='Vorbereitung'&&a.data.order.alt==='entsorgen'&&a.data.km===53000&&a.data.order.arb.wheber,'Auftrag mit allen Angaben abgeschlossen')}
+// Handy-KI ergänzt die Ansage (Regeln haben Vorrang) und liest den Zettel
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=voiceopen]');await wait(30);
+w.__nano='{"uhrzeit":"10:00","kennzeichen":null,"name":"Meyer","alte_reifen":"entsorgen","arbeit":["wechsel"]}';w.__say='neun Uhr RE AB 5 Räderwechsel';click('[data-act=vmic]');await wait(80);click('[data-act=vtake]');await wait(120);
+{const f=d.querySelector('#af');ok(f&&f.elements.time.value==='09:00'&&f.elements.plate.value==='RE-AB 5'&&f.elements.name.value==='Meyer'&&f.elements.alt.value==='entsorgen','Handy-KI füllt nur Lücken (Name, alte Reifen), Uhrzeit aus Ansage bleibt');ok(/Handy-KI ergänzt/.test(d.querySelector('#mb').textContent),'Hinweis: von der Handy-KI ergänzt')}
+click('[data-act=close]');await wait(20);
+w.__nano='{"uhrzeit":"7:30","kennzeichen":"BOH XY 77","name":"Tenhagen","telefon":"0171 2345678","arbeit":["neu"],"anzahl":4,"alte_reifen":"mitnehmen"}';ocrNext='';click('[data-act=auftragcam]');await wait(200);
+{const f=d.querySelector('#af');ok(f&&f.elements.time.value==='07:30'&&f.elements.plate.value==='BOH-XY 77'&&f.elements.name.value==='Tenhagen'&&f.elements.phone.value==='01712345678'&&f.elements.qty.value==='4'&&f.elements.alt.value==='mitnehmen','Zettel-Foto mit Handy-KI gelesen');ok(/mit der Handy-KI/.test(d.querySelector('#mb').textContent)&&/^file:/.test(w.__nanoImg||''),'Foto als Datei an die Handy-KI')}
+click('[data-act=close]');await wait(20);w.__nano='';
+w.location.hash='einstellungen';await wait(60);ok(/Handy-KI/.test(d.querySelector('#view').textContent)&&/bereit/.test(d.querySelector('#view').textContent),'Einstellungen: Handy-KI bereit');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

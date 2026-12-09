@@ -120,7 +120,7 @@ function render(){S.dirty=false;const {r,arg}=route();if(r==='akte'&&arg&&S.cur!
   if(!me()?.done){$('#side').innerHTML='';$('#bottom').innerHTML='';$('#view').innerHTML=onboard();return}
   const f=(MODOF[r]&&!has(MODOF[r]))?V.start:(V[r]||V.start);
   try{$('#view').innerHTML=status()+runBar()+f(arg)}catch(e){console.error(e);$('#view').innerHTML=`<div class="banner err">Anzeige-Fehler: ${esc(e.message)}</div>`}
-  hydrate();if(r==='einstellungen')storageInfo();
+  hydrate();if(r==='einstellungen'){storageInfo();if(!S.nanoSt)nanoCheck()}
   if(r==='suche'){const q=$('#sq');if(q&&!q.dataset.f){q.dataset.f=1;q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
 function status(){if(S.dbState==='fehler')return `<div class="banner err">Der Speicher der App konnte nicht geöffnet werden: ${esc(S.dbErr)}</div>`;
@@ -597,6 +597,8 @@ V.einstellungen=()=>{const key=kiKey();
   <div class="card stack-v"><h2>Datensicherung</h2><p>Alle Daten und Fotos liegen <b>nur auf diesem Gerät</b>. Wird die App gelöscht oder geht das Handy kaputt, sind sie ohne Sicherung weg. Erstelle regelmäßig eine Sicherung und lege sie z. B. in Google Drive oder auf einen USB-Stick. Mit derselben Datei überträgst du die Daten auch aufs Tablet.</p>
   <p class="mute small">Letzte Sicherung: ${LS.get('wa-lastbackup',0)?new Date(LS.get('wa-lastbackup',0)).toLocaleString('de-DE'):'noch nie'} · <span id="stUse">Speicher wird ermittelt …</span></p>
   <div class="row"><button class="btn pri" data-act="backup">Sicherung erstellen</button><label class="btn" for="rsIn">Sicherung einspielen</label><input type="file" id="rsIn" accept=".zip,application/zip" hidden data-chg="restore"></div></div>
+  <div class="card stack-v"><h2>Handy-KI</h2><p>Dein Handy hat eine kleine KI von Google eingebaut (Gemini Nano). Sie läuft nur auf dem Gerät – <b>kostenlos, ohne Internet, keine Daten verlassen das Handy</b>. Die App nutzt sie als Zusatz: Sie ergänzt beim „Auftrag ansagen“, was die normale Erkennung nicht verstanden hat, und versucht, den Auftragszettel auf dem Foto zu lesen. Sie ist klein und kann sich verlesen – darum immer kurz prüfen.</p>
+  <div class="row"><span class="badge ${({ok:'b-ok',loading:'b-warn'})[S.nanoSt]||'b-mute'}">${({ok:'bereit',loading:'wird vom Handy geladen …',dl:'wird geladen …',no:NANO()?'auf diesem Gerät nicht verfügbar':'aus'})[S.nanoSt]||'wird geprüft …'}</span><label class="row small" style="gap:8px"><input type="checkbox" data-chg="nanotog"${LS.get('wa-nano',true)?' checked':''}> benutzen</label><button class="btn sm" data-act="nanotest">Prüfen</button></div></div>
   ${has('ki')?'':'<template>'}<div class="card stack-v"><h2>KI (optional)</h2><p>Ohne KI liest die App Kennzeichen, Fahrzeugschein und Messwerte direkt auf dem Handy aus – kostenlos und ohne Internet. Mit KI wird das Auslesen deutlich genauer (auch Zeigerinstrumente), und es gibt den Werkstattassistenten und die Schwachstellen-Recherche. Dafür brauchst du einen eigenen API-Schlüssel von Anthropic (console.anthropic.com, kostenpflichtig pro Anfrage). Beim Auslesen werden nur die Fotos bzw. Fahrzeugdaten geschickt, nie Kundenname, Telefon oder E-Mail.</p>
   <label class="f">Anthropic-API-Schlüssel<input type="password" id="kiKey" value="${esc(key)}" placeholder="sk-ant-…" autocomplete="off"></label>
   <div class="row"><button class="btn pri" data-act="kisave">Speichern</button>${key?'<button class="btn" data-act="kitest">Testen</button><button class="btn danger" data-act="kidel">Entfernen</button>':''}<span class="badge ${S.kiReady?'b-ok':'b-mute'}">${S.kiReady?'KI an':'KI aus'}</span></div></div>${has('ki')?'':'</template>'}
@@ -743,6 +745,34 @@ function parseAuftragGeo(res){const G=ocrGeo(res);if(!G)return null;const o=pars
   o.arb=o.arb||{};if(/entsorg/i.test(o.note||''))o.arb.entsorg=true;
   return o}
 
+/* ---------- Handy-KI (Gemini Nano, läuft nur auf dem Gerät, kostenlos) ---------- */
+const NANO=()=>LS.get('wa-nano',true)?plug('GenAiPrompt'):null;
+async function nanoCheck(force){if(S.nanoSt&&!force)return S.nanoSt;const g=NANO();if(!g)return S.nanoSt='no';
+  try{const r=await g.checkFeatureStatus();const f=r?.featureStatus;S.nanoSt=f==='AVAILABLE'?'ok':f==='DOWNLOADABLE'?'dl':f==='DOWNLOADING'?'loading':'no';
+    if(S.nanoSt==='dl'){S.nanoSt='loading';g.downloadFeature().then(()=>{S.nanoSt='ok';schedule()}).catch(()=>{S.nanoSt='no';schedule()})}}catch(e){S.nanoSt='no'}schedule();return S.nanoSt}
+const nanoOK=()=>S.nanoSt==='ok'&&!!NANO();
+async function nanoJSON(prompt,imagePath){const g=NANO();if(!g)return null;
+  try{const r=await Promise.race([g.generateContent({prompt,imagePath,temperature:0,maxOutputTokens:400}),new Promise((_,j)=>setTimeout(()=>j(new Error('Zeit abgelaufen')),45000))]);
+    const t=String(r?.text||'');const m=t.match(/\{[\s\S]*\}/);if(!m)return null;return JSON.parse(m[0])}catch(e){S.nanoErr=e?.message||String(e);return null}}
+const nStr=x=>x==null?'':String(x).trim().replace(/^null$/i,'');
+function nPlate(x){const p=nStr(x).toUpperCase().replace(/[^A-ZÄÖÜ0-9 -]/g,' ').replace(/\s+/g,' ').trim();const m=p.match(/^([A-ZÄÖÜ]{1,3})[ -]+([A-Z]{1,2})[ -]?(\d{1,4})\s?([EH])?$/);return m?`${m[1]}-${m[2]} ${m[3]}${m[4]||''}`:''}
+function nanoClean(r){if(!r||typeof r!=='object')return {};const o={};const tm=nStr(r.uhrzeit);if(/^\d{1,2}[:.]\d{2}$/.test(tm))o.time=nTime(tm);
+  const pl=nPlate(r.kennzeichen);if(pl)o.plate=pl;const nm=nStr(r.name);if(nm&&nm.length<=40&&!/\d/.test(nm))o.name=nm;const ph=nStr(r.telefon).replace(/[^\d+]/g,'');if(ph.length>=6)o.phone=ph;
+  const a=Array.isArray(r.arbeit)?r.arbeit:[];const J={};for(const k of a)if(JOBS.some(j=>j[0]===k))J[k]=true;if(Object.keys(J).length)o.jobs=J;
+  const q=Number(r.anzahl);if(q>0&&q<=20)o.qty=q;const sp=nStr(r.reifen);if(sp&&sp.length<=60)o.spec=sp;
+  if(NEUWO.some(w=>w[0]===r.neue_reifen_wo))o.neuWo=r.neue_reifen_wo;if(QUELLEN.some(w=>w[0]===r.raeder_wo))o.quelle=r.raeder_wo;const lo=nStr(r.lagerort);if(lo&&lo.length<=20)o.lagerort=lo.toUpperCase();
+  if(ALT.some(w=>w[0]===r.alte_reifen))o.alt=r.alte_reifen;const km=Number(String(r.km??'').replace(/[.\s]/g,''));if(km>=10&&km<2e6)o.km=km;const bm=nStr(r.bemerkung);if(bm&&bm.length<=300)o.note=bm;return o}
+const NANO_SCHEMA=`{"uhrzeit":"HH:MM","kennzeichen":"z. B. BOR-AB 123","name":"","telefon":"","arbeit":[eine oder mehrere aus "neu","wechsel","umschr","rep","vorb"],"anzahl":Zahl,"reifen":"Größe und Marke","neue_reifen_wo":"Vorbereitung"|"Lager oben"|"bestellt","raeder_wo":"eingelagert"|"im Auto"|"lose","lagerort":"","alte_reifen":"entsorgen"|"mitnehmen"|"einlagern","km":Zahl,"bemerkung":""}`;
+/* Regeln zuerst, die Handy-KI füllt nur Lücken – nie etwas überschreiben */
+function nanoMerge(o,n){let c=0;for(const [k,v] of Object.entries(n)){if(k==='jobs'){if(!JOBS.some(([j])=>o.jobs?.[j])){o.jobs={...(o.jobs||{}),...v};c++}continue}if(o[k]==null||o[k]===''){o[k]=v;c++}}return c}
+async function nanoVoice(text){if(!nanoOK())return null;return nanoClean(await nanoJSON(`Ein Reifenmonteur hat einen Werkstattauftrag angesagt (Spracherkennung, kann Fehler enthalten). Lies daraus die Angaben. Was nicht gesagt wurde: null. Nichts erfinden.
+"neu" = neue Reifen, "wechsel" = Räderwechsel/umstecken, "umschr" = nur umschrauben, "rep" = Reifenreparatur, "vorb" = Reifen vorab montieren.
+Antworte nur mit JSON in dieser Form: ${NANO_SCHEMA}
+Ansage: "${String(text).replace(/"/g,"'")}"`))}
+async function nanoPhoto(shot){if(!nanoOK())return null;let f=null;try{f=await ocrFile({blob:await shrink(shot.blob,1280,.8)});
+  return nanoClean(await nanoJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Arbeitsauftrag eines Reifenservice. Lies die Angaben ab. Uhrzeit steht oben (z. B. "11⁰⁰" = "11:00"). Unleserliches oder Leeres: null. Nichts raten.
+Antworte nur mit JSON in dieser Form: ${NANO_SCHEMA}`,f.path))}catch(e){S.nanoErr=e?.message||String(e);return null}finally{f?.clean()}}
+
 async function readAuftrag(shot){
   if(S.sample&&S.imgOK){const r=await askJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Werkstatt-Arbeitsauftrag (Reifenservice). Lies ihn genau aus. Antworte ausschließlich mit JSON:
 {"uhrzeit": "HH:MM" oder null (Termin oben links, "11⁰⁰" = "11:00"), "kennzeichen": string oder null (deutsche Schreibweise wie "BOR-AB 123"), "name": string oder null, "telefon": string oder null,
@@ -752,12 +782,14 @@ async function readAuftrag(shot){
 "druck_va": Zahl oder null, "druck_ha": Zahl oder null, "km": Zahl oder null, "bemerkung": string oder null (Zeilen mit \\n trennen), "monteur": string oder null}
 Leere Felder sind null. Handschrift genau abschreiben, nichts raten oder erfinden.`,{images:[shot.blob]});
     const s=x=>x==null?'':String(x).trim();return {src:'KI',o:{time:nTime(r.uhrzeit),plate:s(r.kennzeichen).toUpperCase(),name:s(r.name),phone:s(r.telefon),art:RART.includes(r.reifen_art)?r.reifen_art:'',qty:r.reifen_menge??'',spec:s(r.reifen),raeder:RORT.includes(r.raeder)?r.raeder:'',lagerort:s(r.lagerort),arb:Object.fromEntries(ARB.map(([k])=>[k,!!r.arbeiten?.[k]])),druckVA:r.druck_va??'',druckHA:r.druck_ha??'',km:r.km??'',note:s(r.bemerkung),monteur:s(r.monteur)}}}
-  const t=await ocrText(shot);if(t==null)return {src:'none',o:{}};const g=parseAuftragGeo(S.ocrRes);if(g)return {src:'Texterkennung',o:g};const o=parseAuftrag(t);o._raw=t;return {src:'Texterkennung',o}}
-async function auftragScan(src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
+  const nn=await nanoPhoto(shot);const t=await ocrText(shot);let o={},src='none';if(t!=null){const g=parseAuftragGeo(S.ocrRes);o=g||parseAuftrag(t);if(!g)o._raw=t;src='Texterkennung'}
+  if(nn&&Object.keys(nn).length){const base=normOrder({...nn,jobs:nn.jobs||{}});const ocr=normOrder(o);for(const [k,v] of Object.entries(ocr)){if(k==='jobs'){if(!JOBS.some(([j])=>base.jobs[j]))base.jobs={...ocr.jobs};continue}if(base[k]==null||base[k]===''||(typeof base[k]==='object'&&!Object.keys(base[k]).length))base[k]=v}return {src:'Handy-KI',o:base}}
+  return {src,o}}
+async function auftragScan(src){await nanoCheck();let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   modal('Arbeitsauftrag',`<div class="row"><span class="spin"></span>Auftrag wird gelesen …</div>`);let o={},info='';
-  try{const r=await readAuftrag(shot);o=r.o;delete o._rawCount;const cnt=['time','plate','name','phone','art','qty','spec','raeder','km','note'].filter(k=>o[k]!=null&&o[k]!=='').length+ARB.filter(([k])=>o.arb?.[k]).length;
+  try{const r=await readAuftrag(shot);o=r.o;delete o._rawCount;const cnt=['time','plate','name','phone','art','qty','spec','raeder','km','note','neuWo','quelle','lagerort','alt'].filter(k=>o[k]!=null&&o[k]!=='').length+ARB.filter(([k])=>o.arb?.[k]).length+JOBS.filter(([k])=>o.jobs?.[k]&&!o.art&&!o.raeder).length;
     info=r.src==='none'?ocrNA()+' – bitte die Felder ausfüllen.':!cnt?'Auf dem Foto wurde nichts erkannt. Zettel gerade, scharf und formatfüllend fotografieren – oder die Felder selbst ausfüllen.'
-      :`${cnt} Angaben ${r.src==='KI'?'per KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='KI'?'':' Handschrift und Kreuzchen erkennt die Texterkennung ohne KI nur teilweise.'}`}
+      :`${cnt} Angaben ${r.src==='KI'?'per KI':r.src==='Handy-KI'?'mit der Handy-KI':'per Texterkennung auf dem Handy'} ausgelesen – gelb markierte Felder bitte prüfen.${r.src==='Texterkennung'?' Handschrift und Kreuzchen erkennt die Texterkennung ohne KI nur teilweise.':r.src==='Handy-KI'?' Die Handy-KI ist klein und kann sich verlesen.':''}`}
   catch(e){info=esc(e.message)+' – bitte die Felder selbst ausfüllen.'}
   auftragForm(o,null,shot.blob,info)}
 function aMatch(p){const key=pk(p);if(!key)return '';const v=veh(key);
@@ -937,7 +969,7 @@ function parseSpoken(text,mode='auftrag'){const done=mode==='done';const raw=Str
   m=t.match(/(\d{3})\s*[\/ ]\s*(\d{2})\s*(?:r|zoll|er)?\s*(\d{2})\b/i);let size='';if(m&&Number(m[1])>=125&&Number(m[1])<=355){size=`${m[1]}/${m[2]} R${m[3]}`;cut(m[0])}
   const brand=TBRANDS.find(b=>new RegExp('\\b'+b.replace(/[-\s]/g,'[-\\s]?')+'\\b','i').test(t));if(size||brand)o.spec=[size,brand?brand.charAt(0)+brand.slice(1).toLowerCase():''].filter(Boolean).join(' ');
   const pl=done?null:findPlate(t);if(pl){o.plate=pl.plate;const i=t.indexOf(pl.raw);const after=i>=0?t.slice(i+pl.raw.length):'';cut(pl.raw);o._after=after}
-  const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);m=done?null:t.match(/\b(?:herr|frau|kunde|kundin|familie|name(?:\s+ist)?)\s+([A-ZÄÖÜa-zäöüß][\wäöüß-]+(?:\s+[A-ZÄÖÜ][\wäöüß-]+)?)/i);
+  const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);m=done?null:t.match(/\b(?:herr|frau|kunde|kundin|familie|name)(?:\s+(?:ist|heißt|heisst))?\s+([A-ZÄÖÜa-zäöüß][\wäöüß-]+(?:\s+[A-ZÄÖÜ][\wäöüß-]+)?)/i);
   if(m){const ws=m[1].split(' ');const keep=[];for(const x of ws){if(SP_WORDS.test(x)||/reifen|räder|wechsel|lager|kofferraum|uhr|kennzeichen|telefon|neu/i.test(x))break;keep.push(x)}
     if(keep.length){const kw0=m[0].slice(0,m[0].length-m[1].length);const pre=/^(herr|frau)\b/i.test(kw0.trim())?cap(kw0.trim().split(' ')[0].toLowerCase())+' ':'';o.name=pre+keep.map(cap).join(' ');cut(kw0+keep.join(' '))}}
   else if(o._after){const w=o._after.trim().split(/[\s,]+/)[0]||'';if(w&&/^[A-ZÄÖÜa-zäöüß][a-zäöüß-]{2,}$/.test(w)&&!SP_WORDS.test(w)&&!PL_STOP.has(w.toLowerCase())){o.name=cap(w);cut(w)}}
@@ -978,15 +1010,16 @@ function vPrev(){const el=$('#vPrev');if(!el)return;const o=parseSpoken($('#vTex
   el.innerHTML=it.length?`<div class="small mute">Erkannt:</div>${it.map(([l,v])=>`<div class="row small" style="gap:8px;flex-wrap:nowrap"><span class="mute" style="min-width:96px">${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}`:'<p class="mute small">Noch nichts erkannt.</p>'}
 function vMore(o,it){if(o.druckVA!=null||o.druckHA!=null)it.push(['Luftdruck',`vorne ${o.druckVA!=null?String(o.druckVA).replace('.',','):'–'} · hinten ${o.druckHA!=null?String(o.druckHA).replace('.',','):'–'} bar`]);
   if(o.kalib)it.push(['Kalibrierung',o.kalib+' min']);if(o.monteur)it.push(['Monteur',o.monteur]);const a=ARB.filter(([k])=>o.arb?.[k]).map(x=>x[1]);if(a.length)it.push(['Erledigt',a.join(', ')])}
-function voiceOpen(){S.m={type:'voice'};S.vOn=false;
+function voiceOpen(){S.m={type:'voice'};S.vOn=false;nanoCheck();
   modal('Auftrag ansagen',`<div class="stack-v"><p class="small" style="margin:0">Sag einfach an, was auf dem Zettel steht – in der Reihenfolge, wie du willst. Zum Beispiel:<br><i class="mute">„11 Uhr, BOR AB 123, Müller, vier neue Reifen aus der Vorbereitung, alte entsorgen“</i></p>
   <button type="button" class="bigcam" id="vMic" data-act="vmic">${ic('mic')}<span>Jetzt ansagen</span></button>
   <label class="f">Angesagt (kannst du auch ändern oder tippen)<textarea id="vText" data-inp="vtext" style="min-height:80px"></textarea></label><div id="vPrev" class="c2 stack-v" style="gap:4px"><p class="mute small">Noch nichts erkannt.</p></div>
   <p class="mute small" style="margin:0">Was du nicht weißt, lässt du einfach weg – fehlende Angaben erscheinen später als Frage zum Antippen.</p>
   <div class="row"><button type="button" class="btn pri" data-act="vtake">Weiter zum Auftrag</button><button type="button" class="btn" data-act="close">Abbrechen</button></div></div>`)}
-function voiceTake(){const tx=$('#vText').value.trim();if(!tx)throw new Error('Noch nichts angesagt.');voiceStop();const o=parseSpoken(tx);const sp=o._spoken;delete o._spoken;
+async function voiceTake(){const tx=$('#vText').value.trim();if(!tx)throw new Error('Noch nichts angesagt.');voiceStop();const o=parseSpoken(tx);const sp=o._spoken;delete o._spoken;
+  let kiN=0;if(nanoOK()){const b=$('[data-act=vtake]');if(b)b.innerHTML='<span class="spin"></span> Handy-KI denkt mit …';const n=await nanoVoice(tx);if(n)kiN=nanoMerge(o,n)}
   const cnt=VLAB.filter(([k])=>o[k]!=null&&o[k]!=='').length+JOBS.filter(([k])=>o.jobs[k]).length+['qty','neuWo','quelle','lagerort','alt','note'].filter(k=>o[k]).length;
-  o.km=o.km??'';auftragForm(o,null,null,`${cnt} Angaben aus deiner Ansage übernommen – gelb markierte Felder kurz prüfen.<details class="small" style="margin-top:4px"><summary class="mute">Angesagt</summary>${esc(sp)}</details>`)}
+  o.km=o.km??'';auftragForm(o,null,null,`${cnt} Angaben aus deiner Ansage übernommen${kiN?` (davon ${kiN} von der Handy-KI ergänzt)`:''} – gelb markierte Felder kurz prüfen.<details class="small" style="margin-top:4px"><summary class="mute">Angesagt</summary>${esc(sp)}</details>`)}
 
 /* Ansage im Fenster „Gemachte Arbeit“: trägt km, Luftdruck, Häkchen und Auftragsangaben ein */
 function dvMissing(o,x){const f=$('#dw');const miss=[];const val=k=>f?f.elements[k]?.value:(k==='km'?x.km:o[k]);
@@ -1244,7 +1277,8 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
   dwshare:b=>busy(b,'Teile',async()=>{const x=D.visits.find(y=>y.id===b.dataset.id);const v=veh(x.vehicleId);await shareFiles((x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag').map(p=>p.id),`${v?.plate||''} ${fd(x.date)}`)}),
   hometab:b=>{S.home=b.dataset.t;render()},
   voiceopen:()=>voiceOpen(),vmic:b=>voiceToggle().catch(e=>{toast(e.message,true);vBtn()}),
-  dvmic:b=>{const ta=$('#dvText');if(ta)ta.hidden=false;voiceToggle('#dvText',dvApply,dvBtn,dvApply).catch(e=>{toast(e.message,true);dvBtn()})},vtake:()=>voiceTake(),
+  dvmic:b=>{const ta=$('#dvText');if(ta)ta.hidden=false;voiceToggle('#dvText',dvApply,dvBtn,dvApply).catch(e=>{toast(e.message,true);dvBtn()})},vtake:b=>busy(b,'…',voiceTake),
+  nanotest:b=>busy(b,'Prüfe',async()=>{const st=await nanoCheck(true);if(st==='ok'){const r=await nanoJSON('Antworte nur mit JSON: {"ok": true}');toast(r?.ok?'Handy-KI funktioniert.':'Handy-KI antwortet nicht richtig'+(S.nanoErr?': '+S.nanoErr:'.'),!r?.ok)}else toast(st==='loading'?'Die Handy-KI wird gerade vom Handy geladen – später nochmal prüfen.':'Die Handy-KI ist auf diesem Gerät nicht verfügbar.',st!=='loading');render()}),
   oqa:b=>busy(b,'…',()=>oqAnswer(b.dataset.id,b.dataset.k,b.dataset.v)),oqall:()=>oqModal(),
   oqin:b=>busy(b,'…',()=>{const i=document.querySelector(`[data-oqin="${b.dataset.id}|${b.dataset.k}"]`);return oqAnswer(b.dataset.id,b.dataset.k,i?.value)}),
   xnew:()=>xForm(null),xedit:b=>xForm(b.dataset.id),xsave:b=>busy(b,'Speichere',xSave),
@@ -1283,6 +1317,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
 const CHG={
+  nanotog:el=>{LS.set('wa-nano',el.checked);S.nanoSt=null;nanoCheck(true).then(render)},
   ajob:()=>ajobUpd(),
   afelge:()=>{const f=$('#af');if(!f)return;const br=BROUGHT.includes(f.elements.art.value);$('#felgeBox').style.display=br?'':'none';const on=br&&f.elements.felge.checked;$('#felgeHint').style.display=on?'':'none';
     if(on){const w=f.querySelector('input[name=arb][value=wuchten]');if(w&&!w.checked){w.checked=true;w.closest('label')?.classList.add('ai')}}},
