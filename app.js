@@ -752,7 +752,7 @@ async function nanoCheck(force){if(S.nanoSt&&!force)return S.nanoSt;const g=NANO
     if(S.nanoSt==='dl'){S.nanoSt='loading';g.downloadFeature().then(()=>{S.nanoSt='ok';schedule()}).catch(()=>{S.nanoSt='no';schedule()})}}catch(e){S.nanoSt='no'}schedule();return S.nanoSt}
 const nanoOK=()=>S.nanoSt==='ok'&&!!NANO();
 async function nanoJSON(prompt,imagePath){const g=NANO();if(!g)return null;
-  try{const r=await Promise.race([g.generateContent({prompt,imagePath,temperature:0,maxOutputTokens:400}),new Promise((_,j)=>setTimeout(()=>j(new Error('Zeit abgelaufen')),45000))]);
+  try{const r=await Promise.race([g.generateContent({prompt,imagePath,temperature:0,maxOutputTokens:256}),new Promise((_,j)=>setTimeout(()=>j(new Error('Zeit abgelaufen')),45000))]);
     const t=String(r?.text||'');const m=t.match(/\{[\s\S]*\}/);if(!m)return null;return JSON.parse(m[0])}catch(e){S.nanoErr=e?.message||String(e);return null}}
 const nStr=x=>x==null?'':String(x).trim().replace(/^null$/i,'');
 function nPlate(x){const p=nStr(x).toUpperCase().replace(/[^A-ZÄÖÜ0-9 -]/g,' ').replace(/\s+/g,' ').trim();const m=p.match(/^([A-ZÄÖÜ]{1,3})[ -]+([A-Z]{1,2})[ -]?(\d{1,4})\s?([EH])?$/);return m?`${m[1]}-${m[2]} ${m[3]}${m[4]||''}`:''}
@@ -767,11 +767,11 @@ const NANO_SCHEMA=`{"uhrzeit":"HH:MM","kennzeichen":"z. B. BOR-AB 123","name":""
 function nanoMerge(o,n){let c=0;for(const [k,v] of Object.entries(n)){if(k==='jobs'){if(!JOBS.some(([j])=>o.jobs?.[j])){o.jobs={...(o.jobs||{}),...v};c++}continue}if(o[k]==null||o[k]===''){o[k]=v;c++}}return c}
 async function nanoVoice(text){if(!nanoOK())return null;return nanoClean(await nanoJSON(`Ein Reifenmonteur hat einen Werkstattauftrag angesagt (Spracherkennung, kann Fehler enthalten). Lies daraus die Angaben. Was nicht gesagt wurde: null. Nichts erfinden.
 "neu" = neue Reifen, "wechsel" = Räderwechsel/umstecken, "umschr" = nur umschrauben, "rep" = Reifenreparatur, "vorb" = Reifen vorab montieren.
-Antworte nur mit JSON in dieser Form: ${NANO_SCHEMA}
+Antworte nur mit kurzem JSON in dieser Form (Felder ohne Wert weglassen): ${NANO_SCHEMA}
 Ansage: "${String(text).replace(/"/g,"'")}"`))}
 async function nanoPhoto(shot){if(!nanoOK())return null;let f=null;try{f=await ocrFile({blob:await shrink(shot.blob,1280,.8)});
   return nanoClean(await nanoJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Arbeitsauftrag eines Reifenservice. Lies die Angaben ab. Uhrzeit steht oben (z. B. "11⁰⁰" = "11:00"). Unleserliches oder Leeres: null. Nichts raten.
-Antworte nur mit JSON in dieser Form: ${NANO_SCHEMA}`,f.path))}catch(e){S.nanoErr=e?.message||String(e);return null}finally{f?.clean()}}
+Antworte nur mit kurzem JSON in dieser Form (Felder ohne Wert weglassen): ${NANO_SCHEMA}`,f.path))}catch(e){S.nanoErr=e?.message||String(e);return null}finally{f?.clean()}}
 
 async function readAuftrag(shot){
   if(S.sample&&S.imgOK){const r=await askJSON(`Das Foto zeigt einen handschriftlich ausgefüllten Werkstatt-Arbeitsauftrag (Reifenservice). Lies ihn genau aus. Antworte ausschließlich mit JSON:
