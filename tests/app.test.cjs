@@ -167,5 +167,7 @@ click('[data-act=clkpause]');await wait(60);ok(!!d.querySelector('[data-act=clkw
 {const sd=(await docs('stempel'))[0];ok(sd&&sd.data.events.map(e=>e.k).join(',')==='start,pause,weiter,ende','Stempelzeiten gespeichert: '+(sd?sd.data.events.map(e=>e.k).join(','):''))}
 ok(/Feierabend/.test(d.querySelector('#view').textContent)&&/Letzte Tage/.test(d.querySelector('#view').textContent),'Feierabend und Tagesliste');
 click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');f.elements.t0.value='00:00';click('[data-act=clksave]');await wait(80);const sd=(await docs('stempel'))[0];ok(new Date(sd.data.events[0].at).getHours()===0&&new Date(sd.data.events[0].at).getMinutes()===0,'Zeiten korrigierbar')}
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);{const vt=d.querySelector('#view').textContent;const tl=[...d.querySelectorAll('.tiles .tile')].map(a=>a.getAttribute('href'));
+ok(!tl.includes('#suche')&&!tl.includes('#checklisten')&&!tl.includes('#technik'),'Startseite ohne Suche, Checklisten, Technik-Kachel');ok(!/Fällige Arbeiten/.test(vt)&&/Heute bearbeitet/.test(vt),'Startseite: Heute bearbeitet, keine fälligen Arbeiten')}
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

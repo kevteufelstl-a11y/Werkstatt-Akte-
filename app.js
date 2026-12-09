@@ -387,9 +387,9 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
    :`<div class="card stack-v"><h2>Reparatur</h2><p class="mute">Der Reparatur-Bereich wird als Nächstes gebaut: erst Auftrag (was soll gemacht werden), dann gemachte Arbeit mit Teilen, Mängeln, Fotos und Zeit.</p>${has('werkstatt')?'<p class="small">Bis dahin: In der Fahrzeugakte über <b>Arbeit</b> dokumentieren.</p>':''}<a class="btn" href="#aufnehmen">${ic('cam')}Fahrzeug aufnehmen</a></div>`}
   ${(S.home||'reifen')==='stempel'||!others().length?'':(()=>{const dh=dayHelpers();return `<div class="card stack-v"${dh?'':' style="border-color:var(--m1)"'}><h2>${dh?'Heute hilft dir':'Wer hilft dir heute?'}</h2>${helperChips()}<p class="mute small">${dh?'Bleibt für heute bei jedem neuen Auftrag drin, bis du jemand anderen antippst.':'Einmal antippen – gilt dann für jeden neuen Auftrag heute.'}</p></div>`})()}
   ${(S.home||'reifen')==='stempel'?'':(()=>{const oo=openOrders();return oo.length?`<div class="card"><h2>Offene Aufträge (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
-  <div class="tiles">${menu().slice(1).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
-  <div class="grid g2"><div class="card"><h2>Zuletzt bearbeitet</h2>${rec.length?rec.map(v=>vRow(v)).join(''):empty('Noch keine Fahrzeuge. Nimm dein erstes Fahrzeug mit der Kamera auf.')}</div>
-  ${has('werkstatt')?`<div class="card"><h2>Fällige Arbeiten</h2>${dl.length?dl.slice(0,6).map(remRow).join(''):empty('Aktuell ist nichts fällig.')}</div>`:''}</div></div>`};
+  <div class="tiles">${menu().slice(1).filter(m=>!['suche','checklisten','technik'].includes(m[0])).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
+  ${(()=>{const isT=t=>!!t&&new Date(t).toDateString()===new Date().toDateString();const td=D.vehicles.filter(v=>isT(v.updatedAt||v.createdAt)||D.visits.some(x=>x.vehicleId===v.id&&(x.date===today()||isT(x.ts)))).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+    return `<div class="card"><h2>Heute bearbeitet${td.length?' ('+td.length+')':''}</h2>${td.length?td.map(v=>vRow(v)).join(''):empty('Heute noch kein Fahrzeug bearbeitet.')}</div>`})()}</div>`};
 
 V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
   return `<div class="stack-v"><h1>Fahrzeug aufnehmen</h1><section class="card stack-v">
