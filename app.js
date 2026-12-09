@@ -12,7 +12,7 @@ const fkm=k=>(k||k===0)&&k!==''?Number(k).toLocaleString('de-DE')+' km':'–';
 const addMonths=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+Number(m));return x.toISOString().slice(0,10)};
 const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 
-const P={cam:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',play:'<path d="M7 5l12 7-12 7z"/>',warn:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',check:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 16h8"/>',doc:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M9 8h3"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',home:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>',ai:'<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',gauge:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.5"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>'};
+const P={mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',cam:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',play:'<path d="M7 5l12 7-12 7z"/>',warn:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',check:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 16h8"/>',doc:'<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M9 8h3"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',home:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>',ai:'<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',gauge:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.5"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]||''}</svg>`;
 const CAR=`<svg class="carfig" viewBox="0 0 240 92" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 66H14c-3 0-4-2-4-5v-9c0-8 6-13 14-14l32-6 20-17c4-4 9-6 15-6h42c5 0 10 1 14 4l30 20 31 5c6 1 9 4 9 10v8c0 6-3 10-8 10h-17"/><path d="M166 66H62"/><path d="M84 32l13-13h38l25 13z" opacity=".55"/><path d="M118 19v13" opacity=".55"/><circle cx="46" cy="66" r="15"/><circle cx="46" cy="66" r="5"/><circle cx="182" cy="66" r="15"/><circle cx="182" cy="66" r="5"/><path d="M8 86h224" opacity=".22"/><g stroke-width="5" transform="skewX(-24)"><path d="M126 50h22" stroke="#81c4ff"/><path d="M151 50h22" stroke="#1f5aa6"/><path d="M176 50h22" stroke="#e4202e"/></g></svg>`;
 
@@ -108,7 +108,7 @@ function toast(t,err){const d=document.createElement('div');d.className='t'+(err
 async function busy(btn,label,fn){if(btn?.disabled)return;const old=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML=`<span class="spin"></span> ${esc(label)}`}
   try{return await fn()}catch(e){console.error(e);toast(e?.message||String(e),true)}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=old}}}
 function modal(title,html){$('#mt').textContent=title;$('#mb').innerHTML=html;$('#modal').hidden=false;$('#mb').scrollTop=0;hydrate()}
-function closeM(){$('#modal').hidden=true;$('#mb').innerHTML='';S.m=null}
+function closeM(){if(S.m?.type==='voice')voiceStop();$('#modal').hidden=true;$('#mb').innerHTML='';S.m=null}
 function ask(text,yes,fn){S.m={type:'ask',fn};modal('Bitte bestätigen',`<p>${esc(text)}</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="yes">${esc(yes)}</button><button class="btn" data-act="close">Abbrechen</button></div>`)}
 const route=()=>{const h=decodeURIComponent(location.hash.slice(1))||'start';const i=h.indexOf('-');return i<0?{r:h,arg:''}:{r:h.slice(0,i),arg:h.slice(i+1)}};
 function schedule(){if(S.raf)return;S.raf=requestAnimationFrame(()=>{S.raf=0;const a=document.activeElement;if(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.dirty=true;return}render()})}
@@ -454,10 +454,10 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
   <div class="row" style="margin-top:12px"><input type="search" id="hq" placeholder="Kennzeichen, Kunde, FIN …" data-enter="gosearch" aria-label="Suche" style="flex:1;min-width:180px"><button class="btn" data-act="gosearch">${ic('search')}Suchen</button></div></div>
 </section>
   <div class="tabs big" role="tablist">${[['reifen','Reifen'],['reparatur','Reparatur'],['stempel','Stempeluhr'],['wissen','Gelernt']].map(([k,l])=>`<button class="${(S.home||'reifen')===k?'on':''}" data-act="hometab" data-t="${k}" role="tab">${l}</button>`).join('')}</div>
-  ${(S.home||'reifen')==='wissen'?wissenView():(S.home||'reifen')==='stempel'?clockView():(S.home||'reifen')==='reifen'?`<div class="stack-v" style="gap:10px"><button class="bigcam" data-act="auftragnew">${ic('plus')}<span>Neuer Reifenauftrag</span></button><button class="bigcam alt" data-act="auftragcam">${ic('doc')}<span>Arbeitsauftrag fotografieren</span></button><div class="row"><button class="btn ghost sm" data-act="auftraggal">Auftrag aus der Galerie</button><a class="btn ghost sm" href="#aufnehmen">Fahrzeug aufnehmen</a></div></div>`
+  ${(S.home||'reifen')==='wissen'?wissenView():(S.home||'reifen')==='stempel'?clockView():(S.home||'reifen')==='reifen'?`<div class="stack-v" style="gap:10px"><button class="bigcam" data-act="auftragnew">${ic('plus')}<span>Neuer Reifenauftrag</span></button><button class="bigcam alt" data-act="voiceopen">${ic('mic')}<span>Auftrag ansagen</span></button><button class="bigcam alt" data-act="auftragcam">${ic('doc')}<span>Arbeitsauftrag fotografieren</span></button><div class="row"><button class="btn ghost sm" data-act="auftraggal">Auftrag aus der Galerie</button><a class="btn ghost sm" href="#aufnehmen">Fahrzeug aufnehmen</a></div></div>`
    :`<div class="card stack-v"><h2>Reparatur</h2><p class="mute">Der Reparatur-Bereich wird als Nächstes gebaut: erst Auftrag (was soll gemacht werden), dann gemachte Arbeit mit Teilen, Mängeln, Fotos und Zeit.</p>${has('werkstatt')?'<p class="small">Bis dahin: In der Fahrzeugakte über <b>Arbeit</b> dokumentieren.</p>':''}<a class="btn" href="#aufnehmen">${ic('cam')}Fahrzeug aufnehmen</a></div>`}
   ${['stempel','wissen'].includes(S.home)||!others().length?'':(()=>{const dh=dayHelpers();return `<div class="card stack-v"${dh?'':' style="border-color:var(--m1)"'}><h2>${dh?'Heute hilft dir':'Wer hilft dir heute?'}</h2>${helperChips()}<p class="mute small">${dh?'Bleibt für heute bei jedem neuen Auftrag drin, bis du jemand anderen antippst.':'Einmal antippen – gilt dann für jeden neuen Auftrag heute.'}</p></div>`})()}
-  ${['stempel','wissen'].includes(S.home)?'':(()=>{const oo=openOrders();return oo.length?`<div class="card"><h2>Offene Aufträge (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
+  ${['stempel','wissen'].includes(S.home)?'':(()=>{const oo=openOrders();const nq=oo.reduce((a,x)=>a+openQs(x.order).length,0);return oo.length?`<div class="card"><div class="row between"><h2>Offene Aufträge (${oo.length})</h2>${nq?`<button class="btn sm" data-act="oqall" style="border-color:var(--amber);color:var(--amber)">Nachfragen (${nq})</button>`:''}</div>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
   <div class="tiles">${menu().slice(1).filter(m=>!['suche','checklisten','technik'].includes(m[0])).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
   ${(()=>{const isT=t=>!!t&&new Date(t).toDateString()===new Date().toDateString();const td=D.vehicles.filter(v=>isT(v.updatedAt||v.createdAt)||D.visits.some(x=>x.vehicleId===v.id&&(x.date===today()||isT(x.ts)))).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
     const xt=xOf(today());return `<div class="card"><div class="row between"><h2>Heute gemacht${td.length+xt.length?' ('+(td.length+xt.length)+')':''}</h2><button class="btn sm" data-act="xnew">${ic('plus')}Andere Arbeit</button></div>${td.map(v=>vRow(v)).join('')}${xt.length?`${td.length?'<h3 style="margin-top:14px">Andere Arbeiten</h3>':''}${xt.map(xRow).join('')}`:''}${td.length+xt.length?'':empty('Heute noch nichts eingetragen. Fahrzeuge erscheinen hier von selbst – Schulung, Montage & Co. trägst du über „Andere Arbeit“ ein.')}</div>`})()}</div>`};
@@ -695,7 +695,7 @@ function drawNote(x){const m=S.m;const v=veh(m.vid);modal((m.nid?'Bemerkung bear
 function addPreview(sel,blob){const pv=$(sel);if(!pv)return;const i=document.createElement('img');i.src=URL.createObjectURL(blob);i.alt='';pv.append(i)}
 
 /* ---------- Arbeitsauftrag vom Büro: Zettel fotografieren -> Akte + Auftrag ---------- */
-const ARB=[['aufab','Auf-/Abziehen'],['wuchten','Wuchten'],['rep','Reifenreparatur'],['umschr','Räder umgeschraubt'],['entsorg','Altreifenentsorgung'],['rdks','RDKS zurückgestellt'],['nachgez','Räder nachgezogen (Drehmoment)'],['naben','Nabendeckel richtig drauf'],['hinweis50','Hinweis Nachziehen nach 50 km gegeben'],['schloss','Felgenschloss im Auto']];
+const ARB=[['wheber','Wagenhebermodus an'],['aufab','Auf-/Abziehen'],['wuchten','Wuchten'],['rep','Reifenreparatur'],['umschr','Räder umgeschraubt'],['entsorg','Altreifenentsorgung'],['rdks','RDKS zurückgestellt'],['nachgez','Räder nachgezogen (Drehmoment)'],['naben','Nabendeckel richtig drauf'],['hinweis50','Hinweis Nachziehen nach 50 km gegeben'],['schloss','Felgenschloss im Auto']];
 const RART=['','Neu','Lager','bestellt/reserviert','im Auto','vom Kunden mitgebracht'];const BROUGHT=['im Auto','vom Kunden mitgebracht'];
 const felgeHint=o=>!!o&&((o.jobs?.wechsel&&['im Auto','lose'].includes(o.quelle))||(BROUGHT.includes(o.art)&&o.felge));const RORT=['','eingelagert','im Auto','lose','nur umschrauben','Reifenreparatur'];
 const nTime=s=>{const m=String(s??'').match(/(?<!\d)([01]?\d|2[0-3])\s*[:.,h°º ]?\s*([0-5]\d)?(?!\d)/);return m?m[1].padStart(2,'0')+':'+(m[2]||'00'):''};
@@ -767,15 +767,18 @@ function aMatch(p){const key=pk(p);if(!key)return '';const v=veh(key);
 /* ---------- Reifenauftrag: 1. Auftrag anlegen ---------- */
 const JOBS=[['neu','Neue Reifen'],['wechsel','Räderwechsel'],['vorb','Vorbereitung (Reifen vorab montieren)'],['umschr','Nur umschrauben'],['rep','Reifenreparatur']];
 const QUELLEN=[['eingelagert','aus dem Lager (eingelagert)'],['im Auto','im Kofferraum / im Auto'],['lose','lose mitgebracht']];
-function normOrder(o){o={...(o||{})};if(o.jobs)return o;const j={};const a=o.art||'',r=o.raeder||'';
+function normOrder(o){o={...(o||{})};if(!o.neuWo&&o.neuSt==='bestellt/reserviert')o.neuWo='bestellt';if(!o.alt&&o.arb?.entsorg)o.alt='entsorgen';if(o.jobs)return o;const j={};const a=o.art||'',r=o.raeder||'';
   if(a==='Neu'||a==='bestellt/reserviert'){j.neu=true;if(a==='bestellt/reserviert')o.neuSt='bestellt/reserviert'}
   if(a==='Lager'||r==='eingelagert'){j.wechsel=true;o.quelle='eingelagert'}
   if(a==='im Auto'||a==='vom Kunden mitgebracht'||r==='im Auto'){j.wechsel=true;o.quelle='im Auto'}
   if(r==='lose'){j.wechsel=true;o.quelle='lose'}if(r==='nur umschrauben')j.umschr=true;if(r==='Reifenreparatur')j.rep=true;o.jobs=j;return o}
 const jobTxt=o=>{o=normOrder(o);const t=[];const J=o.jobs;const rf=`${o.qty?o.qty+'× ':''}${o.spec||''}`.trim();
-  if(J.neu)t.push(`Neue Reifen${rf?': '+rf:''}${o.neuSt?' ('+o.neuSt+')':''}`);if(J.vorb)t.push(`Vorbereitung: Reifen vorab montieren${!J.neu&&rf?': '+rf:''}`);
+  if(J.neu)t.push(`Neue Reifen${rf?': '+rf:''}${o.neuWo?' ('+(NEUWO.find(w=>w[0]===o.neuWo)?.[1]||o.neuWo)+')':o.neuSt?' ('+o.neuSt+')':''}`);if(J.vorb)t.push(`Vorbereitung: Reifen vorab montieren${!J.neu&&rf?': '+rf:''}`);
   if(J.wechsel)t.push(`Räderwechsel${o.quelle?' – '+(QUELLEN.find(q=>q[0]===o.quelle)?.[1]||o.quelle):''}${o.lagerort?' (Lagerort '+o.lagerort+')':''}`);
-  if(J.umschr)t.push('Nur umschrauben');if(J.rep)t.push('Reifenreparatur'+(o.repWo?' – '+o.repWo:''));return t};
+  if(J.umschr)t.push('Nur umschrauben');if(J.rep)t.push('Reifenreparatur'+(o.repWo?' – '+o.repWo:''));
+  if(o.alt)t.push('Alte Reifen: '+(ALT.find(a=>a[0]===o.alt)?.[1]||o.alt)+(o.alt==='einlagern'&&o.altPlatz?' (Platz '+o.altPlatz+')':''));return t};
+const NEUWO=[['Vorbereitung','in der Vorbereitung (unten)'],['Lager oben','im Lager (oben)'],['bestellt','noch bestellt / kommt noch']];
+const ALT=[['entsorgen','entsorgen'],['mitnehmen','Kunde nimmt mit'],['einlagern','einlagern']];
 function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(y=>y.id===xid):null;
   if(x)o={...(x.order||{}),date:x.date,km:x.km,plate:veh(x.vehicleId)?.plate||x.order?.plate||''};o=normOrder(o);o.date=o.date||today();
   S.m={type:'auftrag',xid,blob,keep:false,pre:xid?null:o};const mk=k=>!xid&&o[k]!=null&&o[k]!==''&&k!=='date'?' class="ai"':'';const J=o.jobs;
@@ -786,17 +789,18 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
   <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}</div>
   <h3>Was wird gemacht?</h3><div class="chks">${JOBS.map(([k,l])=>`<label class="row${!xid&&J[k]?' ai':''}"><input type="checkbox" name="job" value="${k}" data-chg="ajob"${J[k]?' checked':''}> ${l}</label>`).join('')}</div>
-  <div id="jbReifen" class="c2 stack-v"${J.neu||J.vorb?'':' hidden'}><b>Reifen</b><div class="fgrid">${inp('qty','Wie viele?','number',' inputmode="numeric" min="1" max="20" placeholder="4"')}<span id="jbNeuSt">${opt('neuSt','Reifen sind',[['vorrätig','vorrätig'],['bestellt/reserviert','bestellt / reserviert']])}</span>
+  <div id="jbReifen" class="c2 stack-v"${J.neu||J.vorb?'':' hidden'}><b>Reifen</b><div class="fgrid">${inp('qty','Wie viele?','number',' inputmode="numeric" min="1" max="20" placeholder="4"')}<span id="jbNeuSt">${opt('neuWo','Wo liegen die neuen Reifen?',NEUWO)}</span>
     <label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label></div></div>
   <div id="jbWechsel" class="c2 stack-v"${J.wechsel?'':' hidden'}><b>Räderwechsel</b><div class="fgrid">${opt('quelle','Die Räder sind',QUELLEN)}<span id="jbLager"${o.quelle==='eingelagert'?'':' hidden'}>${inp('lagerort','Lagerort','text',' placeholder="z. B. Regal 4 / B12"')}</span></div>
     <div id="felgeHint" class="banner err"${felgeHint(o)?'':' hidden'}><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b></div></div>
+  <div id="jbAlt" class="c2 stack-v"${J.neu||J.wechsel?'':' hidden'}><b>Alte Reifen / abmontierte Räder</b><div class="fgrid">${opt('alt','Was passiert damit?',ALT)}<span id="jbAltP"${o.alt==='einlagern'?'':' hidden'}>${inp('altPlatz','Neuer Lagerplatz','text',' placeholder="z. B. Regal 4 / B12"')}</span></div><p class="mute small" style="margin:0">Noch unklar? Einfach leer lassen – die Frage erscheint dann beim Auftrag zum Antippen.</p></div>
   <div id="jbRep" class="c2"${J.rep?'':' hidden'}>${inp('repWo','Reifenreparatur – wo?','text',' placeholder="z. B. HL, Nagel in der Lauffläche"')}</div>
   <label class="f">Bemerkung<textarea name="note"${mk('note')} placeholder="z. B. alte Reifen entsorgen">${esc(o.note||'')}</textarea></label>
   ${o._raw?`<details class="small"><summary class="mute">Erkannter Text anzeigen</summary><pre style="white-space:pre-wrap;font-size:12px;background:#0c0e0f;padding:8px;border-radius:6px;user-select:text">${esc(o._raw)}</pre></details>`:''}
   ${blob?`<div class="row"><button type="button" class="btn sm" data-act="akeep">${ic('cam')}Foto speichern</button><span class="mute small">Sonst wird das Foto vom Zettel nur zum Auslesen benutzt.</span></div>`:''}
   <div class="row"><button type="button" class="btn pri" data-act="asave">${xid?'Speichern':'Auftrag anlegen'}</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
 function ajobUpd(){const f=$('#af');if(!f)return;const J=Object.fromEntries([...f.querySelectorAll('input[name=job]')].map(i=>[i.value,i.checked]));const q=f.elements.quelle.value;
-  $('#jbReifen').hidden=!(J.neu||J.vorb);$('#jbNeuSt').hidden=!J.neu;$('#jbWechsel').hidden=!J.wechsel;$('#jbRep').hidden=!J.rep;$('#jbLager').hidden=q!=='eingelagert';$('#felgeHint').hidden=!(J.wechsel&&(q==='im Auto'||q==='lose'))}
+  $('#jbReifen').hidden=!(J.neu||J.vorb);$('#jbNeuSt').hidden=!J.neu;$('#jbWechsel').hidden=!J.wechsel;$('#jbRep').hidden=!J.rep;$('#jbLager').hidden=q!=='eingelagert';$('#jbAlt').hidden=!(J.neu||J.wechsel);$('#jbAltP').hidden=f.elements.alt.value!=='einlagern';$('#felgeHint').hidden=!(J.wechsel&&(q==='im Auto'||q==='lose'))}
 function auftragText(o){o=normOrder(o);const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];for(const t of jobTxt(o))r.push('- '+t);if(felgeHint(o))r.push('- ACHTUNG: Kompletträder vom Kunden – erst wuchten!');
   const a=ARB.filter(([k])=>o.arb?.[k]).map(x=>x[1]);if(a.length)r.push('- Erledigt: '+a.join(', ')+(o.arb?.rdks&&o.kalib?` (${o.kalib} min Kalibrierungsfahrt)`:''));
   if((o.druckVA??'')!==''||(o.druckHA??'')!=='')r.push(`- Reifendruck VA ${(o.druckVA??'')===''?'–':String(o.druckVA).replace('.',',')} / HA ${(o.druckHA??'')===''?'–':String(o.druckHA).replace('.',',')} bar`);
@@ -809,7 +813,7 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const plateV=old?(veh(old.vehicleId)?.plate||''):g('plate').toUpperCase().replace(/\s+/g,' ');const key=old?old.vehicleId:pk(plateV);
   if(!key)throw new Error('Bitte das Kennzeichen eintragen.');const jobs=Object.fromEntries(JOBS.map(([k])=>[k,fd.getAll('job').includes(k)]));
   const qty=g('qty')===''?'':Number(g('qty'));const prev=old?normOrder(old.order):(m.pre||{});
-  const order={...prev,jobs,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),qty,neuSt:jobs.neu?g('neuSt'):'',spec:g('spec'),quelle:jobs.wechsel?g('quelle'):'',lagerort:jobs.wechsel&&g('quelle')==='eingelagert'?g('lagerort'):'',repWo:jobs.rep?g('repWo'):'',note:g('note'),label:m.label||prev.label||null};
+  const order={...prev,jobs,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),qty,neuWo:jobs.neu?g('neuWo'):'',neuSt:jobs.neu?(g('neuWo')==='bestellt'?'bestellt/reserviert':g('neuWo')?'vorrätig':''):'',alt:jobs.neu||jobs.wechsel?g('alt'):'',altPlatz:(jobs.neu||jobs.wechsel)&&g('alt')==='einlagern'?g('altPlatz'):'',spec:g('spec'),quelle:jobs.wechsel?g('quelle'):'',lagerort:jobs.wechsel&&g('quelle')==='eingelagert'?g('lagerort'):'',repWo:jobs.rep?g('repWo'):'',note:g('note'),label:m.label||prev.label||null};
   delete order._raw;delete order.art;delete order.raeder;delete order.felge;order.arb=order.arb||{};if(felgeHint(order))order.arb.wuchten=order.arb.wuchten||false;
   for(const k of ['druckVA','druckHA'])if(order[k]==null)order[k]='';order.kind=(old&&old.order?.kindSet)?old.order.kind:deriveKind(order);
   const date=g('date')||today();let v=veh(key);const isNew=!v;const km=old?old.km:(prev.km??'');
@@ -828,9 +832,13 @@ function doneForm(id){const x=D.visits.find(y=>y.id===id);if(!x)return;const v=v
   modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="dw" class="stack-v" onsubmit="return false">
   <div class="c2 small" style="${tint(x.createdBy)}"><b>Auftrag${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}<ul style="margin:.4em 0 0 1.1em;padding:0">${jobTxt(o).map(t=>`<li>${esc(t)}</li>`).join('')||'<li>keine Angabe</li>'}</ul>${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
     <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><a class="btn sm ghost" href="#akte-${esc(x.vehicleId)}" data-act="close">Akte öffnen</a></div></div>
+  ${openQs(o).length?`<div class="c2 stack-v" style="border-color:var(--amber);gap:8px"><b style="color:var(--amber)">Noch offen – beim Büro nachfragen</b>${openQs(o).map(q=>oqHTML(x.id,q)).join('')}</div>`:''}
   ${felgeHint(o)?'<div class="banner err"><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b></div>':''}
   <div class="row" id="dwTimer" style="gap:6px">${timerCtl(x,true)}</div>
   <div class="row"><button type="button" class="btn sm" data-act="dwscan">${ic('cam')}Abgehakten Zettel fotografieren</button><span class="mute small">trägt Häkchen, Luftdruck, km und Monteur ein${S.kiReady?'':' (Häkchen nur mit KI)'}</span></div>
+  <div class="c2 stack-v" style="gap:8px"><button type="button" class="bigcam alt" id="dvMic" data-act="dvmic">${ic('mic')}<span>Ansagen</span></button>
+    <span class="mute small">z. B. „Kilometerstand 53.000, Wagenhebermodus ist drin, Luftdruck vorne 2,5, hinten 2,7 bar, gewuchtet, nachgezogen“</span>
+    <textarea id="dvText" data-inp="dvtext" placeholder="Angesagt …" style="min-height:56px" hidden></textarea><div id="dvPrev" class="stack-v small" style="gap:2px">${dvMissing(o,x)}</div></div>
   <h3>Erledigt</h3><div class="chks">${ARB.map(([k,l])=>`<label class="row"><input type="checkbox" name="arb" value="${k}"${A[k]?' checked':''}${k==='wuchten'&&felgeHint(o)&&!A[k]?' data-must="1"':''}> ${l}</label>`).join('')}</div>
   <div class="fgrid"><label class="f">RDKS: Minuten Kalibrierungsfahrt<input name="kalib" inputmode="numeric" value="${esc(o.kalib??'')}"></label>
     <label class="f">Reifendruck VA (bar)<input name="druckVA" inputmode="decimal" value="${esc(f(o.druckVA))}" placeholder="${v?.pressVA?'Soll '+esc(v.pressVA):''}"></label>
@@ -847,8 +855,10 @@ async function doneSave(finish){const fd=new FormData($('#dw'));const g=k=>Strin
   const dec=k=>{const s2=g(k).replace(',','.');if(s2==='')return '';const y=Number(s2);if(!isFinite(y)||y<0.5||y>6)throw new Error('Reifendruck unplausibel: '+g(k));return y};
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');const sel=fd.getAll('arb');
   const o=normOrder(x.order);const kind=g('kind')||deriveKind(o);
-  const order={...o,arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),kalib:g('kalib'),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),kind,kindSet:kind!==deriveKind(o)};
+  const P=S.m.patch||{};const order={...o,...P,jobs:{...(o.jobs||{}),...(P.jobs||{})},arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),kalib:g('kalib'),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),kind,kindSet:kind!==deriveKind(o)};
   if(finish&&felgeHint(order)&&!order.arb.wuchten&&!S.m.warned){S.m.warned=true;throw new Error('Achtung: Kompletträder vom Kunden – Wuchten ist noch nicht abgehakt. Nochmal tippen zum Abschließen.')}
+  if(finish&&order.arb.wheber&&!S.m.whWarned){S.m.whWarned=true;throw new Error('Wagenhebermodus wieder ausgeschaltet? Nochmal tippen zum Abschließen.')}
+  if(P.quelle||P.lagerort||P.alt||P.neuWo||P.jobs)order.kind=order.kindSet?order.kind:deriveKind(order);
   const ch={order,km,helpers:$('#dw input[name=helper]')?fd.getAll('helper'):(x.helpers||[]),notes:g('notes'),work:auftragText(order)};
   if(finish&&x.status!=='erledigt'){ch.times=closeSegs(x);ch.status='erledigt';ch.doneAt=today()}
   await upd('visits',x.id,ch);if(km!=='')await vehAfterVisit(veh(x.vehicleId),x.date,km);
@@ -859,7 +869,138 @@ async function shareFiles(ids,title){const FS=plug('Filesystem'),SH=plug('Share'
   if(!files.length)throw new Error('Keine Fotos gefunden.');try{await SH.share({title,files,dialogTitle:'An Firmen-App senden'})}catch(e){if(!isCancel(e))throw e}}
 const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
 function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=normOrder(x.order);const c=v?custOf(v):null;const what=[felgeHint(o)?'⚠ erst wuchten –':'',jobTxt(o).join(' · ')].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
-  return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><button class="btn sm" data-act="dwopen" data-id="${esc(x.id)}">Gemachte Arbeit</button><div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
+  return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><button class="btn sm" data-act="dwopen" data-id="${esc(x.id)}">Gemachte Arbeit</button>${oqLine(x)}<div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
+
+/* ---------- Offene Fragen zum Auftrag (beim Büro nachfragen, mit einem Tipp beantworten) ---------- */
+function openQs(o){o=normOrder(o);const J=o.jobs||{},q=[];
+  if(!JOBS.some(([k])=>J[k]))q.push({k:'job',t:'Was wird gemacht?',a:JOBS.filter(j=>j[0]!=='vorb').map(([k,l])=>[k,l])});
+  if(J.neu&&!o.qty)q.push({k:'qty',t:'Wie viele neue Reifen?',a:[['4','4'],['2','2'],['1','1']]});
+  if(J.neu&&!o.neuWo)q.push({k:'neuWo',t:'Wo liegen die neuen Reifen?',a:[['Vorbereitung','Vorbereitung (unten)'],['Lager oben','Lager (oben)'],['bestellt','noch bestellt']]});
+  if(J.wechsel&&!o.quelle)q.push({k:'quelle',t:'Wo sind die Räder?',a:[['eingelagert','bei uns eingelagert'],['im Auto','im Kofferraum'],['lose','lose mitgebracht']]});
+  if(J.wechsel&&o.quelle==='eingelagert'&&!o.lagerort)q.push({k:'lagerort',t:'Lagerort der Räder?',input:'z. B. Regal 4 / B12'});
+  if((J.neu||J.wechsel)&&!o.alt)q.push({k:'alt',t:'Alte Reifen?',a:ALT});
+  if(o.alt==='einlagern'&&!o.altPlatz)q.push({k:'altPlatz',t:'Lagerplatz für die alten?',input:'z. B. Regal 4 / B12'});
+  return q}
+const oqHTML=(id,q)=>`<div class="row" style="gap:6px;align-items:center"><span class="small" style="min-width:150px"><b>${esc(q.t)}</b></span>${q.input?`<input data-oqin="${esc(id)}|${q.k}" placeholder="${esc(q.input)}" style="flex:1;min-width:120px;min-height:40px;padding:6px 10px"><button type="button" class="btn sm" data-act="oqin" data-id="${esc(id)}" data-k="${q.k}">OK</button>`:q.a.map(([v,l])=>`<button type="button" class="chip" style="padding:6px 12px;font-size:15px" data-act="oqa" data-id="${esc(id)}" data-k="${q.k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+function oqLine(x){const q=openQs(x.order);if(!q.length)return '';return `<div class="stack-v" style="width:100%;gap:4px;margin-top:6px;padding:8px 10px;border:1px solid var(--amber);border-radius:8px"><span class="small" style="color:var(--amber)">Offen${q.length>1?' ('+q.length+')':''}</span>${oqHTML(x.id,q[0])}</div>`}
+async function oqAnswer(id,k,v){const x=D.visits.find(y=>y.id===id);if(!x)return;const o=normOrder(x.order);v=String(v??'').trim();if(!v)throw new Error('Bitte etwas eintragen.');
+  if(k==='job')o.jobs={...o.jobs,[v]:true};else if(k==='qty')o.qty=Number(v);else o[k]=v;
+  if(k==='neuWo')o.neuSt=v==='bestellt'?'bestellt/reserviert':'vorrätig';if(!o.kindSet)o.kind=deriveKind(o);
+  await upd('visits',id,{order:o,work:auftragText(o),parts:o.jobs?.neu&&o.spec?`${o.qty?o.qty+'× ':''}${o.spec} (neu)`:(x.parts||'')});
+  const t=S.m?.type;if(t==='done'&&S.m.id===id)doneForm(id);else if(t==='oq')oqModal();schedule()}
+function oqModal(){S.m={type:'oq'};const l=openOrders().map(x=>({x,q:openQs(x.order)})).filter(y=>y.q.length);
+  modal('Beim Büro nachfragen',`<div class="stack-v">${l.length?l.map(({x,q})=>{const v=veh(x.vehicleId);const o=normOrder(x.order);return `<div class="c2 stack-v" style="gap:8px;${tint(x.createdBy)}"><b>${esc(o.time||'––:––')} · ${esc(v?.plate||o.plate||'')} ${esc(custOf(v)?.name||o.name||'')}</b><div class="mute small">${esc(jobTxt(o).join(' · ')||'noch nichts eingetragen')}</div>${q.map(y=>oqHTML(x.id,y)).join('')}</div>`}).join(''):'<p>Alles geklärt – keine offenen Fragen mehr. 👍</p>'}
+  <div class="row"><button class="btn" data-act="close">Schließen</button></div></div>`)}
+
+/* ---------- Auftrag ansagen (Spracherkennung des Handys, kostenlos) ---------- */
+const NWU={null:0,ein:1,eins:1,eine:1,zwei:2,zwo:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9};
+const NWT={zehn:10,elf:11,zwölf:12,dreizehn:13,vierzehn:14,fünfzehn:15,sechzehn:16,siebzehn:17,achtzehn:18,neunzehn:19};
+const NWZ={zwanzig:20,dreißig:30,dreissig:30,vierzig:40,fünfzig:50,sechzig:60,siebzig:70,achtzig:80,neunzig:90};
+function wNum(w){w=String(w||'').toLowerCase();if(!w)return null;if(w in NWT)return NWT[w];if(w in NWZ)return NWZ[w];if(w in NWU)return NWU[w];
+  let m=w.match(/^(.*?)tausend(.*)$/);if(m){const a=m[1]?wNum(m[1]):1,b=m[2]?wNum(m[2]):0;return a!=null&&b!=null&&a>0?a*1000+b:null}
+  m=w.match(/^(.*?)hundert(.*)$/);if(m){const a=m[1]?wNum(m[1]):1,b=m[2]?wNum(m[2]):0;return a!=null&&b!=null&&a>0&&a<10&&b<100?a*100+b:null}
+  m=w.match(/^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(zwanzig|dreißig|dreissig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)$/);if(m)return NWU[m[1]]+NWZ[m[2]];return null}
+function numWords(t){return String(t).replace(/[A-Za-zÄÖÜäöüß]+/g,w=>{const lw=w.toLowerCase();if(['ein','eine','einen','einem','einer'].includes(lw))return w;const v=wNum(lw);return v==null?w:String(v)})}
+const PL_STOP=new Set(['um','ab','im','in','an','am','zu','mit','und','die','der','das','den','dem','auf','bei','für','aus','vom','von','mal','x','r','uhr','ca','vor','nach','halb','km','ist','es','er','sie','wir','herr','frau','neu','neue','oder','nur','noch','hat','vl','vr','hl','hr','va','ha','bar']);
+const PL_STOPB=new Set(['x','r','um','im','am','in','an','zu','km','va','ha','er','es','ob']);
+const PL_CITY={borken:'BOR',bohr:'BOR',bor:'BOR',bocholt:'BOH',coesfeld:'COE',recklinghausen:'RE',münster:'MS',steinfurt:'ST',wesel:'WES',dortmund:'DO',essen:'E',gelsenkirchen:'GE',bottrop:'BOT',düsseldorf:'D',köln:'K',ahaus:'AH',aha:'AH',ah:'AH'};
+const PL_KNOWN=['BOR','BOH','COE','AH','RE','MS','ST','WES','BOT','GE','DO','KLE','EN','HAM','UN','HER','OB','MH','DU','KR','VIE','NE','WAF','GT','BI','HX','PB','SO','HSK','MK','LH','DOR'];
+function findPlate(t){const T=' '+String(t).replace(/[,;]/g,' ')+' ';
+  const kw=T.match(/kennzeichen\s*(?:ist\s*)?([a-zäöü]+(?:[\s-]+[a-z]{1,2})?(?:[\s-]*[a-z]{1,2})?[\s-]*\d{1,4}\s?[eh]?)\b/i);const src=kw?kw[1]:T;
+  let city=null;const m0=src.match(/\b(borken|bohr|bocholt|ahaus|coesfeld|recklinghausen|münster|steinfurt|wesel|dortmund|essen|gelsenkirchen|bottrop|düsseldorf|köln)\b[\s-]*([a-z](?:\s?[a-z])?)\b[\s-]*(\d{1,4})\b\s?([eh](?=\s))?/i);
+  if(m0){city=PL_CITY[m0[1].toLowerCase()];return {plate:`${city}-${m0[2].replace(/\s/g,'').toUpperCase()} ${m0[3]}${m0[4]?m0[4].toUpperCase():''}`,raw:m0[0]}}
+  const re=/(?:^|[\s])([a-zäöü]{1,3})[\s-]+([a-z]{1,2})[\s-]*(\d{1,4})(?:\s?([eh]))?(?=[\s.,]|$)/gi;let m;
+  while((m=re.exec(src))){const a=m[1].toLowerCase(),b=m[2].toLowerCase();if(PL_STOP.has(a)||PL_STOPB.has(b)&&!kw)continue;if(/[äöü]/.test(a))continue;return {plate:`${(PL_CITY[a]||a).toUpperCase()}-${b.toUpperCase()} ${m[3]}${m[4]?m[4].toUpperCase():''}`,raw:m[0].trim()}}
+  const sp=src.match(/(?:^|\s)((?:[a-z]\s){2,6}[a-z]?)\s*(\d{1,4})(?=[\s.,]|$)/i)||src.match(/(?:^|\s)([a-z]{3,5})\s*(\d{1,4})(?=[\s.,]|$)/i);
+  if(sp){const L=sp[1].replace(/\s/g,'').toUpperCase();if(L.length>=3&&L.length<=5&&!PL_STOP.has(L.toLowerCase())){const k=PL_KNOWN.find(c=>L.startsWith(c)&&L.length-c.length>=1&&L.length-c.length<=2);const cut=k?k.length:(L.length<=3?L.length-1:L.length-2);return {plate:`${L.slice(0,cut)}-${L.slice(cut)} ${sp[2]}`,raw:sp[0].trim()}}}
+  return null}
+function findTime(t){let m;
+  if((m=t.match(/\bhalb\s+(\d{1,2})\b/i))){const h=(Number(m[1])+23)%24;return {v:String(h).padStart(2,'0')+':30',raw:m[0]}}
+  if((m=t.match(/\bviertel\s+nach\s+(\d{1,2})\b/i)))return {v:m[1].padStart(2,'0')+':15',raw:m[0]};
+  if((m=t.match(/\bviertel\s+vor\s+(\d{1,2})\b/i))){const h=(Number(m[1])+23)%24;return {v:String(h).padStart(2,'0')+':45',raw:m[0]}}
+  if((m=t.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:uhr)?/i)))return {v:m[1].padStart(2,'0')+':'+m[2],raw:m[0]};
+  if((m=t.match(/\b([01]?\d|2[0-3])\s*uhr(?:\s*([0-5]?\d)\b)?/i)))return {v:m[1].padStart(2,'0')+':'+(m[2]||'00').padStart(2,'0'),raw:m[0]};
+  if((m=t.match(/\b(?:termin|um)\s+([01]?\d|2[0-3])\b/i)))return {v:m[1].padStart(2,'0')+':00',raw:m[0]};
+  return null}
+const SP_WORDS=/^(neue?n?|reifen|räder|rad|vier|zwei|mal|stück|x|wechsel|räderwechsel|reifenwechsel|und|aus|dem|lager|telefon|nummer|handy|kunde|kundin|kennzeichen|uhr|wuchten|entsorgen|mitnehmen|einlagern|vorbereitung|bestellt|kofferraum|bemerkung|km|kilometer|kilometerstand|oben|unten|im|auto|lose|der|die|das|ist|alte|alten|altreifen|komplett|kompletträder|felgen|sommerreifen|winterreifen|ganzjahresreifen)$/i;
+function parseSpoken(text,mode='auftrag'){const done=mode==='done';const raw=String(text||'').replace(/\s+/g,' ').trim();let t=numWords(raw).replace(/(\d)\s*(?:komma|punkt)\s*(\d)/gi,'$1,$2').replace(/[,;.!?]+(?=\s|$)/g,' ').replace(/\s+/g,' ');const o={jobs:{},arb:{}};const lo=()=>t.toLowerCase();const cut=s=>{if(s)t=t.replace(s,' ').replace(/\s+/g,' ')};const note=[];
+  const nt=t.match(/\b(?:bemerkung|notiz)\s*:?\s*(.+)$/i);if(nt){note.push(nt[1].trim());t=t.slice(0,nt.index)}
+  const tm=findTime(t);if(tm){o.time=tm.v;cut(tm.raw)}
+  let m;m=t.match(/(?:hinweis\s+)?(?:nachziehen\s+nach|nach)\s+50\s*(?:km|kilometer)n?(?:\s+(?:nachziehen|hinweis\s+gegeben|gegeben|gesagt|hingewiesen))?/i);if(m){o.arb.hinweis50=true;cut(m[0])}
+  m=t.match(/(?:kilometer(?:stand)?|km(?:-?stand)?)\s*:?\s*(\d[\d.\s]{1,9}\d)|(\d[\d.\s]{1,9}\d)\s*(?:kilometer|km)\b/i);if(m){const k=Number((m[1]||m[2]).replace(/[.\s]/g,''));if(k>=10&&k<2e6){o.km=k;cut(m[0])}}
+  for(const [re,k] of [[/\b(?:luftdruck|reifendruck|druck)?\s*(?:vorne?n?|vorderachse|va)\s*(?:auf\s*)?(\d(?:,\d{1,2})?)\s*(?:bar)?/i,'druckVA'],[/\b(?:luftdruck|reifendruck|druck)?\s*(?:hinten|hinterachse|ha)\s*(?:auf\s*)?(\d(?:,\d{1,2})?)\s*(?:bar)?/i,'druckHA']]){const mm=t.match(re);if(mm){o[k]=Number(mm[1].replace(',','.'));cut(mm[0])}}
+  m=t.match(/\b(?:luftdruck|reifendruck|druck)?\s*(?:rundum|überall|alle\s+(?:4\s+)?(?:reifen\s+)?(?:auf)?)\s*(\d(?:,\d{1,2})?)\s*bar/i)||t.match(/\b(?:luftdruck|reifendruck)\s*(?:auf\s*)?(\d(?:,\d{1,2})?)\s*bar/i);if(m){const v=Number(m[1].replace(',','.'));if(o.druckVA==null)o.druckVA=v;if(o.druckHA==null)o.druckHA=v;cut(m[0])}
+  m=t.match(/kalibrierungsfahrt\s*(?:von\s*)?(\d{1,3})\s*(?:min(?:uten)?)?/i);if(m){o.kalib=m[1];o.arb.rdks=true;cut(m[0])}
+  m=t.match(/\bmonteur\s+(?:ist\s+|war\s+)?([A-Za-zÄÖÜäöüß-]{2,})/i);if(m){o.monteur=m[1].charAt(0).toUpperCase()+m[1].slice(1);cut(m[0])}
+  m=t.match(/\b(?:eingelagert|einlagerung|lager(?:ort|platz)?)\s+(?:auf|in|bei|unter|platz|ist)?\s*(?:platz\s+)?([a-z]{1,2}\s?\d{1,4}[a-z]?)\b/i);if(m&&!/\b(?:alte|alten|neu)\b/i.test(t.slice(Math.max(0,m.index-20),m.index))){o.lagerort=m[1].replace(/\s+/g,'').toUpperCase();o.quelle='eingelagert';cut(m[0].replace(/^\S+\s*/,''))}
+  m=done?null:(t.match(/(?:telefon(?:nummer)?|tel|handy(?:nummer)?|nummer)\s*:?\s*((?:\+?\d[\d\s\/-]{4,}\d))/i)||t.match(/(?:^|\s)(0[\d\s\/-]{6,}\d)(?=\s|$)/));if(m){const p=m[1].replace(/[^\d+]/g,'');if(p.length>=6){o.phone=p;cut(m[0])}}
+  m=t.match(/(\d{3})\s*[\/ ]\s*(\d{2})\s*(?:r|zoll|er)?\s*(\d{2})\b/i);let size='';if(m&&Number(m[1])>=125&&Number(m[1])<=355){size=`${m[1]}/${m[2]} R${m[3]}`;cut(m[0])}
+  const brand=TBRANDS.find(b=>new RegExp('\\b'+b.replace(/[-\s]/g,'[-\\s]?')+'\\b','i').test(t));if(size||brand)o.spec=[size,brand?brand.charAt(0)+brand.slice(1).toLowerCase():''].filter(Boolean).join(' ');
+  const pl=done?null:findPlate(t);if(pl){o.plate=pl.plate;const i=t.indexOf(pl.raw);const after=i>=0?t.slice(i+pl.raw.length):'';cut(pl.raw);o._after=after}
+  const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);m=done?null:t.match(/\b(?:herr|frau|kunde|kundin|familie|name(?:\s+ist)?)\s+([A-ZÄÖÜa-zäöüß][\wäöüß-]+(?:\s+[A-ZÄÖÜ][\wäöüß-]+)?)/i);
+  if(m){const ws=m[1].split(' ');const keep=[];for(const x of ws){if(SP_WORDS.test(x)||/reifen|räder|wechsel|lager|kofferraum|uhr|kennzeichen|telefon|neu/i.test(x))break;keep.push(x)}
+    if(keep.length){const kw0=m[0].slice(0,m[0].length-m[1].length);const pre=/^(herr|frau)\b/i.test(kw0.trim())?cap(kw0.trim().split(' ')[0].toLowerCase())+' ':'';o.name=pre+keep.map(cap).join(' ');cut(kw0+keep.join(' '))}}
+  else if(o._after){const w=o._after.trim().split(/[\s,]+/)[0]||'';if(w&&/^[A-ZÄÖÜa-zäöüß][a-zäöüß-]{2,}$/.test(w)&&!SP_WORDS.test(w)&&!PL_STOP.has(w.toLowerCase())){o.name=cap(w);cut(w)}}
+  delete o._after;const L=lo();
+  if(/nagelneu|\bneue?n?\s+(?:\w+\s+)?reifen|reifen\s+(?:erneuern|neu)|neureifen|erneuern|reifen\s+tauschen/.test(L))o.jobs.neu=true;
+  if(/eingelagerte?n?\s+(?:reifen|räder)|räderwechsel|reifenwechsel|räder\s+(?:wechseln|umstecken|tauschen|drauf)|umstecken|\bwechsel\b|sommerräder|winterräder|kompletträder/.test(L))o.jobs.wechsel=true;
+  if(/vorab\s+montier|vormontier|vorbereiten\b/.test(L))o.jobs.vorb=true;if(/umschrauben/.test(L))o.jobs.umschr=true;
+  if(/reparatur|reparieren|flicken|\bnagel\b|\bloch\b|platten/.test(L))o.jobs.rep=true;
+  m=L.match(/(\d{1,2})\s*(?:x|mal|stück)?\s*(?:neue?n?\s+)?(?:\w+\s+)?(?:reifen|räder|rad)\b/)||L.match(/reifen\s*(\d{1,2})\s*(?:x|mal|stück)/);if(m&&Number(m[1])>0&&Number(m[1])<=20)o.qty=Number(m[1]);
+  if(o.jobs.neu){if(/bestellt|kommt noch|kommen noch|reserviert/.test(L))o.neuWo='bestellt';else if(/vorbereitung|\bunten\b/.test(L))o.neuWo='Vorbereitung';else if(/\boben\b|lager\s+oben|im\s+lager/.test(L)&&!o.jobs.wechsel)o.neuWo='Lager oben'}
+  if(o.quelle==='eingelagert'&&!o.jobs.neu)o.jobs.wechsel=true;if(o.jobs.wechsel&&!o.quelle){if(/kofferraum|im\s+(?:auto|wagen)/.test(L))o.quelle='im Auto';else if(/\blose\b|mitgebracht/.test(L))o.quelle='lose';else if(/eingelagert|aus\s+(?:dem|der)\s+(?:lager|einlagerung)|vom\s+lager|einlagerung\b(?!\s+neu)/.test(L))o.quelle='eingelagert'}
+  m=t.match(/\b(?:lagerort|lagerplatz|platz|regal)\s*:?\s*([a-z]?\s?\d{1,4}\s?[a-z]?(?:\s*[\/-]\s*[a-z]?\d{1,4}[a-z]?)?)/i);if(m){if(o.jobs.wechsel&&o.quelle==='eingelagert'&&!o.lagerort&&!/neu|alte/.test(L.slice(Math.max(0,L.indexOf(m[0].toLowerCase())-25),L.indexOf(m[0].toLowerCase()))))o.lagerort=m[1].replace(/\s+/g,'').toUpperCase();else o.altPlatz=m[1].replace(/\s+/g,'').toUpperCase()}
+  if(/entsorg|wegschmei|wegwerf|weg\s*damit|kommen\s+weg|können\s+weg|altreifen\s+weg/.test(L))o.alt='entsorgen';
+  else if(/nimmt\s+(?:\w+\s+){0,3}mit|mitnehmen/.test(L))o.alt='mitnehmen';
+  else if(/\beinlagern|ins\s+lager|neu\s+einlager|einlagerung\s+neu|werden\s+eingelagert|kommen\s+ins/.test(L))o.alt='einlagern';
+  if(o.alt!=='einlagern')delete o.altPlatz;
+  if(/wagenheber/.test(L))o.arb.wheber=true;
+  if(done){for(const [re,k] of [[/wuchten|gewuchtet/,'wuchten'],[/aufgezogen|abgezogen|auf\s*(?:und|-)\s*ab|umgezogen|montiert/,'aufab'],[/repariert|geflickt/,'rep'],[/umgeschraubt|umgesteckt|räder\s+(?:sind\s+)?drauf|gewechselt/,'umschr'],[/entsorgt/,'entsorg'],[/rdks/,'rdks'],[/nachgezogen|drehmoment/,'nachgez'],[/nabendeckel|nabenkappe/,'naben'],[/felgenschloss/,'schloss']])if(re.test(L))o.arb[k]=true}
+  else for(const [re,l] of [[/wuchten/,'wuchten'],[/rdks|reifendruck(?:kontroll|sensor)/,'RDKS'],[/felgenschloss/,'Felgenschloss im Auto'],[/kunde\s+wartet|wartet/,'Kunde wartet'],[/radkappe/,'Radkappen']])if(re.test(L))note.push(l);
+  if(note.length)o.note=[...new Set(note)].join('\n');o._spoken=raw;return o}
+const SR=()=>plug('SpeechRecognition');
+async function voiceStop(){S.vOn=false;try{await SR()?.stop()}catch(e){}try{await SR()?.removeAllListeners()}catch(e){}}
+async function voiceToggle(taSel='#vText',onUpd=vPrev,btn=vBtn,onEnd=()=>{}){const ta=$(taSel);if(!ta)return;
+  if(S.vOn){await voiceStop();btn();onEnd();return}
+  const sr=SR();if(!sr)throw new Error('Die Spracheingabe geht nur in der installierten App. Du kannst den Text auch eintippen oder das Mikrofon der Tastatur benutzen.');
+  let p=await sr.checkPermissions().catch(()=>({}));if(p.speechRecognition!=='granted')p=await sr.requestPermissions();if(p.speechRecognition!=='granted')throw new Error('Mikrofon nicht erlaubt. Bitte in den Android-Einstellungen bei der App das Mikrofon erlauben.');
+  const av=await sr.available().catch(()=>({available:false}));if(!av.available)throw new Error('Auf dem Handy ist keine Spracherkennung verfügbar (Google-App bzw. Sprachdienst fehlt).');
+  const base=ta.value.trim();await sr.removeAllListeners();
+  await sr.addListener('partialResults',d=>{const tx=(d.matches||[])[0];if(tx!=null&&ta.isConnected){ta.value=(base?base+', ':'')+tx;onUpd()}});
+  await sr.addListener('listeningState',d=>{if(d.status==='stopped'){S.vOn=false;btn();onEnd()}});
+  S.vOn=true;btn();try{await sr.start({language:'de-DE',maxResults:1,partialResults:true,popup:false})}catch(e){S.vOn=false;btn();throw new Error('Spracherkennung: '+(e?.message||e))}}
+function vBtn(){const b=$('#vMic');if(!b)return;b.innerHTML=S.vOn?`<span class="spin"></span><span>Ich höre zu … (tippen = Stopp)</span>`:`${ic('mic')}<span>${$('#vText')?.value.trim()?'Weiter ansagen':'Jetzt ansagen'}</span>`}
+const VLAB=[['time','Uhrzeit'],['plate','Kennzeichen'],['name','Kunde'],['phone','Telefon'],['km','Km'],['spec','Reifen']];
+function vPrev(){const el=$('#vPrev');if(!el)return;const o=parseSpoken($('#vText').value);const it=VLAB.filter(([k])=>o[k]!=null&&o[k]!=='').map(([k,l])=>[l,o[k]]);
+  const J=JOBS.filter(([k])=>o.jobs[k]).map(x=>x[1]);if(J.length)it.push(['Arbeit',J.join(', ')]);if(o.qty)it.push(['Anzahl',o.qty]);
+  if(o.neuWo)it.push(['Neue Reifen',NEUWO.find(w=>w[0]===o.neuWo)?.[1]]);if(o.quelle)it.push(['Räder',QUELLEN.find(q=>q[0]===o.quelle)?.[1]]);if(o.lagerort)it.push(['Lagerort',o.lagerort]);
+  if(o.alt)it.push(['Alte Reifen',ALT.find(a=>a[0]===o.alt)?.[1]+(o.altPlatz?' ('+o.altPlatz+')':'')]);if(o.note)it.push(['Bemerkung',o.note.replace(/\n/g,', ')]);vMore(o,it);
+  el.innerHTML=it.length?`<div class="small mute">Erkannt:</div>${it.map(([l,v])=>`<div class="row small" style="gap:8px;flex-wrap:nowrap"><span class="mute" style="min-width:96px">${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}`:'<p class="mute small">Noch nichts erkannt.</p>'}
+function vMore(o,it){if(o.druckVA!=null||o.druckHA!=null)it.push(['Luftdruck',`vorne ${o.druckVA!=null?String(o.druckVA).replace('.',','):'–'} · hinten ${o.druckHA!=null?String(o.druckHA).replace('.',','):'–'} bar`]);
+  if(o.kalib)it.push(['Kalibrierung',o.kalib+' min']);if(o.monteur)it.push(['Monteur',o.monteur]);const a=ARB.filter(([k])=>o.arb?.[k]).map(x=>x[1]);if(a.length)it.push(['Erledigt',a.join(', ')])}
+function voiceOpen(){S.m={type:'voice'};S.vOn=false;
+  modal('Auftrag ansagen',`<div class="stack-v"><p class="small" style="margin:0">Sag einfach an, was auf dem Zettel steht – in der Reihenfolge, wie du willst. Zum Beispiel:<br><i class="mute">„11 Uhr, BOR AB 123, Müller, vier neue Reifen aus der Vorbereitung, alte entsorgen“</i></p>
+  <button type="button" class="bigcam" id="vMic" data-act="vmic">${ic('mic')}<span>Jetzt ansagen</span></button>
+  <label class="f">Angesagt (kannst du auch ändern oder tippen)<textarea id="vText" data-inp="vtext" style="min-height:80px"></textarea></label><div id="vPrev" class="c2 stack-v" style="gap:4px"><p class="mute small">Noch nichts erkannt.</p></div>
+  <p class="mute small" style="margin:0">Was du nicht weißt, lässt du einfach weg – fehlende Angaben erscheinen später als Frage zum Antippen.</p>
+  <div class="row"><button type="button" class="btn pri" data-act="vtake">Weiter zum Auftrag</button><button type="button" class="btn" data-act="close">Abbrechen</button></div></div>`)}
+function voiceTake(){const tx=$('#vText').value.trim();if(!tx)throw new Error('Noch nichts angesagt.');voiceStop();const o=parseSpoken(tx);const sp=o._spoken;delete o._spoken;
+  const cnt=VLAB.filter(([k])=>o[k]!=null&&o[k]!=='').length+JOBS.filter(([k])=>o.jobs[k]).length+['qty','neuWo','quelle','lagerort','alt','note'].filter(k=>o[k]).length;
+  o.km=o.km??'';auftragForm(o,null,null,`${cnt} Angaben aus deiner Ansage übernommen – gelb markierte Felder kurz prüfen.<details class="small" style="margin-top:4px"><summary class="mute">Angesagt</summary>${esc(sp)}</details>`)}
+
+/* Ansage im Fenster „Gemachte Arbeit“: trägt km, Luftdruck, Häkchen und Auftragsangaben ein */
+function dvMissing(o,x){const f=$('#dw');const miss=[];const val=k=>f?f.elements[k]?.value:(k==='km'?x.km:o[k]);
+  if(!String(val('km')??'').trim())miss.push('Kilometerstand');if(!String(val('druckVA')??'').trim()||!String(val('druckHA')??'').trim())miss.push('Luftdruck');
+  const q=openQs(o).map(y=>y.t.replace('?',''));return miss.length||q.length?`<span style="color:var(--amber)">Noch nicht da: ${esc([...miss,...q].join(' · '))}</span>`:'<span class="mute">Alles Wichtige ist eingetragen.</span>'}
+function dvBtn(){const b=$('#dvMic');if(b)b.innerHTML=S.vOn?`<span class="spin"></span><span>Ich höre zu … (tippen = Stopp)</span>`:`${ic('mic')}<span>${$('#dvText')?.value.trim()?'Weiter ansagen':'Ansagen'}</span>`}
+function dvApply(){const f=$('#dw'),ta=$('#dvText');if(!f||!ta||S.m?.type!=='done')return;const x=D.visits.find(y=>y.id===S.m.id);const o=parseSpoken(ta.value,'done');
+  const setv=(k,v)=>{const el=f.elements[k];if(el&&v!=null&&v!==''){el.value=String(v);el.classList.add('ai')}};
+  setv('km',o.km);setv('druckVA',o.druckVA!=null?String(o.druckVA).replace('.',','):null);setv('druckHA',o.druckHA!=null?String(o.druckHA).replace('.',','):null);setv('kalib',o.kalib);setv('monteur',o.monteur);
+  for(const [k,v] of Object.entries(o.arb||{}))if(v){const cb=f.querySelector(`input[name=arb][value="${k}"]`);if(cb&&!cb.checked){cb.checked=true;cb.closest('label')?.classList.add('ai')}}
+  const P={};const J={};for(const [k,v] of Object.entries(o.jobs||{}))if(v)J[k]=true;if(Object.keys(J).length)P.jobs=J;for(const k of ['qty','spec','neuWo','quelle','lagerort','alt','altPlatz'])if(o[k])P[k]=o[k];S.m.patch=P;
+  const it=[];vMore(o,it);if(o.km)it.unshift(['Km',o.km]);const pj=JOBS.filter(([k])=>J[k]).map(y=>y[1]);if(pj.length)it.push(['Arbeit',pj.join(', ')]);if(P.quelle)it.push(['Räder',QUELLEN.find(q=>q[0]===P.quelle)?.[1]]);if(P.lagerort)it.push(['Lagerort',P.lagerort]);if(P.neuWo)it.push(['Neue Reifen',NEUWO.find(w=>w[0]===P.neuWo)?.[1]]);if(P.alt)it.push(['Alte Reifen',ALT.find(a=>a[0]===P.alt)?.[1]]);
+  const merged={...normOrder(x.order),...P,jobs:{...(normOrder(x.order).jobs||{}),...J}};
+  $('#dvPrev').innerHTML=(it.length?it.map(([l,v])=>`<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="mute" style="min-width:96px">${esc(l)}</span><b>${esc(v)}</b></div>`).join(''):'')+dvMissing(merged,x)}
 
 /* ---------- Reifenaufkleber (EU-Reifenlabel) fotografieren ---------- */
 const TBRANDS=['HIFLY','CONTINENTAL','MICHELIN','BRIDGESTONE','GOODYEAR','DUNLOP','PIRELLI','HANKOOK','KUMHO','NOKIAN','FALKEN','VREDESTEIN','UNIROYAL','BARUM','FIRESTONE','YOKOHAMA','TOYO','NEXEN','LAUFENN','SEMPERIT','FULDA','KLEBER','BFGOODRICH','GENERAL','MATADOR','GISLAVED','NANKANG','SAILUN','LINGLONG','TRIANGLE','MINERVA','IMPERIAL','TRACMAX','ROTALLA','ROADSTONE','KORMORAN','TAURUS','RIKEN','DEBICA','SAVA','KENDA','MAXXIS','COOPER','AVON','CEAT','APOLLO','GOODRIDE','WESTLAKE','ZEETEX','AUSTONE','PETLAS','LASSA','STARMAXX','GT RADIAL','INFINITY','AEOLUS','ARIVO','SUNNY','COMFORSER','FORTUNA','DAVANTI','LANDSAIL','TOMKET','ESA-TECNICA','VIKING','CHAMPIRO','OVATION','TRISTAR','SECURITY','MOMO','ACCELERA','KINGSTAR','MARSHAL','ROADX','BLACKSTONE','GRENLANDER','NORDEXX'];
@@ -1102,6 +1243,10 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const bb=$('#dwPhB');if(bb)bb.innerHTML=`<button type="button" class="btn sm" data-act="dwphoto" data-id="${esc(x.id)}">${ic('cam')}Foto machen</button><button type="button" class="btn sm" data-act="dwshare" data-id="${esc(x.id)}">An Firmen-App senden (${ph.length})</button>`;toast('Foto gespeichert')}),
   dwshare:b=>busy(b,'Teile',async()=>{const x=D.visits.find(y=>y.id===b.dataset.id);const v=veh(x.vehicleId);await shareFiles((x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag').map(p=>p.id),`${v?.plate||''} ${fd(x.date)}`)}),
   hometab:b=>{S.home=b.dataset.t;render()},
+  voiceopen:()=>voiceOpen(),vmic:b=>voiceToggle().catch(e=>{toast(e.message,true);vBtn()}),
+  dvmic:b=>{const ta=$('#dvText');if(ta)ta.hidden=false;voiceToggle('#dvText',dvApply,dvBtn,dvApply).catch(e=>{toast(e.message,true);dvBtn()})},vtake:()=>voiceTake(),
+  oqa:b=>busy(b,'…',()=>oqAnswer(b.dataset.id,b.dataset.k,b.dataset.v)),oqall:()=>oqModal(),
+  oqin:b=>busy(b,'…',()=>{const i=document.querySelector(`[data-oqin="${b.dataset.id}|${b.dataset.k}"]`);return oqAnswer(b.dataset.id,b.dataset.k,i?.value)}),
   xnew:()=>xForm(null),xedit:b=>xForm(b.dataset.id),xsave:b=>busy(b,'Speichere',xSave),
   xkind:b=>{const f=$('#xf');if(!f)return;const on=b.classList.contains('on');f.querySelectorAll('[data-act=xkind]').forEach(c=>c.classList.remove('on'));if(!on)b.classList.add('on');f.elements.kind.value=on?'':b.dataset.k;
     const t=f.elements.title;if(!on&&!t.value&&b.dataset.k.startsWith('Schulung')){t.value='Schulung vom Chef';t.select()}},
@@ -1155,6 +1300,7 @@ const CHG={
   clval:el=>{S.m.items[+el.dataset.i].val=el.checked;drawCl()},
 };
 const INP={
+  vtext:()=>{vPrev();vBtn()},dvtext:()=>{dvApply();dvBtn()},
   wq:el=>{S.wq=el.value;const p=el.selectionStart;render();const e2=$('#wq');if(e2){e2.focus();try{e2.setSelectionRange(p,p)}catch(e){}}},
   aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value)},
   plate:el=>{if(!S.cap)S.cap={plate:'',state:'manuell'};S.cap.plate=el.value;$('#plMatch').innerHTML=matchHTML()},

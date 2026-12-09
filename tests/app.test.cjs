@@ -10,7 +10,8 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   w.WA_BUILD={code:3,name:'1.0.3'};w.open=u=>{w.__opened=u};w.fetch=async u=>/api\.github/.test(u)?{ok:true,json:async()=>({tag_name:'v1.0.5',body:'Neu',assets:[{name:'Werkstatt-Akte.apk',browser_download_url:'https://github.com/x/Werkstatt-Akte.apk'}]})}:{blob:async()=>new Blob(['jpeg-daten'],{type:'image/jpeg'})};
   const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
     TextRecognition:{processImage:async()=>{const t=(w.__ocrQ&&w.__ocrQ.length)?w.__ocrQ.shift():ocrNext;return typeof t==='object'?t:({text:t,blocks:[]})}},
-    Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}}};
+    Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}},
+    SpeechRecognition:(()=>{const L={};return {checkPermissions:async()=>({speechRecognition:'granted'}),requestPermissions:async()=>({speechRecognition:'granted'}),available:async()=>({available:true}),removeAllListeners:async()=>{},addListener:async(e,f)=>{L[e]=f},stop:async()=>{},start:async()=>{setTimeout(()=>{L.partialResults&&L.partialResults({matches:[w.__say||'']});L.listeningState&&L.listeningState({status:'stopped'})},10)}}})()};
   w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
 const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
 for(const code of [jszip,app]){const s=d.createElement('script');s.textContent=code;d.body.append(s)}
@@ -194,5 +195,17 @@ click('[data-act=xnew]');await wait(30);{const f=d.querySelector('#xf');click('[
  const vt=d.querySelector('#view').textContent;ok(/Schulung vom Chef/.test(vt)&&/Achsmessstand/.test(vt)&&/Gewinde schneiden/.test(vt)&&/07:30–08:00 Uhr/.test(vt),'Andere Arbeiten unter „Heute gemacht“ sichtbar');}
 w.location.hash='statistik';await wait(40);{const vt=d.querySelector('#view').textContent;ok(/2<\/b> andere Arbeiten|2 andere Arbeiten/.test(vt)&&/Achsmessstand/.test(vt)&&/3 h 00 min/.test(vt),'Statistik zählt andere Arbeiten und Zeit')}
 click('[data-act=xedit]');await wait(30);click('[data-act=xdel]');await wait(20);click('[data-act=yes]');await wait(80);ok((await docs('extra')).length===1,'Andere Arbeit löschen');
+// Auftrag ansagen + offene Fragen + zweite Ansage bei „Gemachte Arbeit“
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=voiceopen]');await wait(20);
+w.__say='8 Uhr Kennzeichen aha K62 Name klein vier Reifen erneuern';click('[data-act=vmic]');await wait(80);
+ok(/AH-K 62/.test(d.querySelector('#vPrev').textContent)&&/Klein/.test(d.querySelector('#vPrev').textContent),'Ansage: Kennzeichen und Name erkannt');
+click('[data-act=vtake]');await wait(40);{const f=d.querySelector('#af');ok(f.elements.time.value==='08:00'&&f.elements.plate.value==='AH-K 62'&&f.elements.name.value==='Klein'&&f.elements.qty.value==='4'&&f.querySelector('input[name=job][value=neu]').checked,'Ansage füllt den Auftrag');}
+click('[data-act=asave]');await wait(200);ok(/Wo liegen die neuen Reifen/.test(d.querySelector('#mb').textContent)&&/Alte Reifen/.test(d.querySelector('#mb').textContent),'Offene Fragen bei Gemachte Arbeit');
+click('[data-act=oqa][data-k=neuWo][data-v=Vorbereitung]');await wait(120);ok(!/Wo liegen die neuen Reifen/.test(d.querySelector('#mb').textContent)&&/Vorbereitung/.test(d.querySelector('#mb').textContent),'Frage mit einem Tipp beantwortet');
+w.__say='Kilometerstand 53.000 Kilometer Wagenhebermodus ist drin Luftdruck vorne 2,5 bar hinten 2,7 bar gewuchtet alte entsorgt';click('[data-act=dvmic]');await wait(100);
+{const f=d.querySelector('#dw');ok(f.elements.km.value==='53000'&&f.elements.druckVA.value==='2,5'&&f.elements.druckHA.value==='2,7','Zweite Ansage: km und Luftdruck eingetragen');
+ ok(f.querySelector('input[name=arb][value=wheber]').checked&&f.querySelector('input[name=arb][value=wuchten]').checked&&f.querySelector('input[name=arb][value=entsorg]').checked,'Zweite Ansage: Wagenhebermodus, Wuchten, Entsorgt angekreuzt');}
+click('[data-act=dwfinish]');await wait(60);ok(d.querySelector('#dw')&&!!errs.length===false,'Warnung Wagenhebermodus beim ersten Abschließen');click('[data-act=dwfinish]');await wait(150);
+{const a=(await docs('visits')).find(x=>x.data.order?.plate==='AH-K 62');ok(a&&a.data.status==='erledigt'&&a.data.order.neuWo==='Vorbereitung'&&a.data.order.alt==='entsorgen'&&a.data.km===53000&&a.data.order.arb.wheber,'Auftrag mit allen Angaben abgeschlossen')}
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});
