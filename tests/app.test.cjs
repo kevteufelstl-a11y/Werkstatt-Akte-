@@ -169,5 +169,16 @@ ok(/Feierabend/.test(d.querySelector('#view').textContent)&&/Letzte Tage/.test(d
 click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');f.elements.t0.value='00:00';click('[data-act=clksave]');await wait(80);const sd=(await docs('stempel'))[0];ok(new Date(sd.data.events[0].at).getHours()===0&&new Date(sd.data.events[0].at).getMinutes()===0,'Zeiten korrigierbar')}
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);{const vt=d.querySelector('#view').textContent;const tl=[...d.querySelectorAll('.tiles .tile')].map(a=>a.getAttribute('href'));
 ok(!tl.includes('#suche')&&!tl.includes('#checklisten')&&!tl.includes('#technik'),'Startseite ohne Suche, Checklisten, Technik-Kachel');ok(!/Fällige Arbeiten/.test(vt)&&/Heute bearbeitet/.test(vt),'Startseite: Heute bearbeitet, keine fälligen Arbeiten')}
+// Gelernt
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=wissen]');await wait(20);ok(/Hier trägst du ein, was dir beigebracht wird/.test(d.querySelector('#view').textContent),'Reiter Gelernt');
+click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elements.title.value='RDKS anlernen VW';f.elements.cat.value='Reifen';
+ d.querySelector('#wSteps textarea[data-i="0"]').value='Diagnosegerät anschließen';click('[data-act=wphoto2][data-i="0"]');await wait(120);ok(d.querySelectorAll('#wSteps img').length===1,'Foto im Schritt');
+ click('[data-act=wstepadd]');await wait(20);ok(d.querySelector('#wSteps textarea[data-i="0"]').value==='Diagnosegerät anschließen','Text bleibt beim Hinzufügen erhalten');d.querySelector('#wSteps textarea[data-i="1"]').value='Sensoren einzeln auslösen';
+ click('[data-act=wsave]');await wait(150);}
+{const wd=(await docs('wissen'))[0];ok(wd&&wd.data.steps.length===2&&wd.data.steps[0].photos.length===1&&wd.data.createdBy==='Kevin Klein','Gelerntes mit 2 Schritten und Foto gespeichert');
+ ok(/1\s*Diagnosegerät anschließen/.test(d.querySelector('#mb').textContent.replace(/\s+/g,' '))||/Diagnosegerät anschließen/.test(d.querySelector('#mb').textContent),'Ansicht zeigt Schritte');click('[data-act=close]');await wait(20);
+ ok(/RDKS anlernen VW/.test(d.querySelector('#view').textContent)&&/2 Schritte · 1 Foto/.test(d.querySelector('#view').textContent),'Liste zeigt Eintrag');
+ const q=d.querySelector('#wq');q.value='sensoren';q.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(20);ok(/RDKS anlernen VW/.test(d.querySelector('#view').textContent),'Suche findet Text in Schritten');
+ const q2=d.querySelector('#wq');q2.value='bremse';q2.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(20);ok(/Nichts gefunden/.test(d.querySelector('#view').textContent),'Suche ohne Treffer');}
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

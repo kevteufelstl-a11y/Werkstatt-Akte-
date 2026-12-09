@@ -30,7 +30,7 @@ const REL={hoch:'b-red',mittel:'b-warn',gering:'b-info'};
 const REMP=['Ölwechsel','Inspektion','Bremsflüssigkeitswechsel','Reifenwechsel','HU/AU','Zahnriemenwechsel','Zündkerzen','Luftfilter','Innenraumfilter'];
 
 /* ---------- Zustand ---------- */
-const COLS=['vehicles','customers','visits','tech','weak','checklists','reminders','notes','stempel'];
+const COLS=['vehicles','customers','visits','tech','weak','checklists','reminders','notes','stempel','wissen'];
 const S={wname:'',online:navigator.onLine,assets:true,sample:null,imgOK:false,kiReady:false,canWrite:true,dbState:'laden',dbErr:'',
   data:Object.fromEntries(COLS.map(c=>[c,[]])),loaded:new Set(),cur:null,tab:'uebersicht',q:'',ftab:'v',cap:null,m:null,weakAI:{},chat:[],raf:0,dirty:false};
 const D=S.data;
@@ -363,6 +363,41 @@ function ensureTeam(){if(LS.get('wa-team-seed',0)>=1)return;const t=team();for(c
 function helperChips(){const dh=dayHelpers();const cur=dh?(dh[0]||''):null;
   return `<div class="row" style="gap:8px">${[['','allein'],...others().map(h=>[h,h])].map(([v,l])=>`<button class="chip${cur===v?' on':''}" data-act="dayset" data-n="${esc(v)}">${v?dot(v)+' ':''}${esc(l)}</button>`).join('')}</div>`}
 
+/* ---------- Gelernt: eigene Anleitungen Schritt für Schritt mit Fotos ---------- */
+const LCATS=['Reifen','Bremsen','Motor','Getriebe','Fahrwerk','Elektrik','Diagnose','Klima','Karosserie','Sonstiges'];
+const wThumb=(id,w,back)=>`<button type="button" data-act="wphoto" data-id="${esc(id)}" data-back="${esc(back||'')}" style="all:unset;cursor:pointer"><img data-ph="${esc(id)}" alt="" style="width:${w}px;height:${Math.round(w*.75)}px;object-fit:cover;border-radius:6px"></button>`;
+function wissenView(){const q=n(S.wq||'');const L=[...D.wissen].filter(x=>!q||n([x.title,x.cat,x.forCar,...(x.steps||[]).map(s=>s.text)].join(' ')).includes(q)).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  return `<div class="stack-v"><div class="row" style="flex-wrap:nowrap"><input id="wq" placeholder="Gelerntes durchsuchen …" value="${esc(S.wq||'')}" data-inp="wq" style="flex:1"><button class="btn pri" data-act="wnew">${ic('plus')}Neu</button></div>
+  ${L.length?L.map(x=>{const ph=(x.steps||[]).flatMap(s=>s.photos||[]);return `<button class="card row" data-act="wopen" data-id="${esc(x.id)}" style="text-align:left;width:100%;gap:12px;flex-wrap:nowrap;cursor:pointer">${ph[0]?`<img data-ph="${esc(ph[0])}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:6px;flex:none">`:`<span style="flex:none;width:72px;text-align:center">${ic('doc')}</span>`}<span style="min-width:0"><b>${esc(x.title)}</b><div class="mute small">${esc([x.cat,x.forCar].filter(Boolean).join(' · '))}${x.cat||x.forCar?' · ':''}${(x.steps||[]).length} ${(x.steps||[]).length===1?'Schritt':'Schritte'}${ph.length?' · '+ph.length+(ph.length===1?' Foto':' Fotos'):''}</div></span></button>`}).join('')
+   :empty(q?'Nichts gefunden.':'Hier trägst du ein, was dir beigebracht wird – Schritt für Schritt, mit Fotos. So vergisst du es beim nächsten Mal nicht.')}</div>`}
+function wissenOpen(id){const x=D.wissen.find(y=>y.id===id);if(!x)return;S.m={type:'wview',id};
+  modal(x.title,`<div class="stack-v">${x.cat||x.forCar?`<div class="mute small">${esc([x.cat,x.forCar&&'gilt für '+x.forCar].filter(Boolean).join(' · '))}</div>`:''}
+  ${(x.steps||[]).map((s,i)=>`<div class="c2 stack-v" style="gap:8px"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:10px"><b class="ordt" style="min-width:34px">${i+1}</b><div style="white-space:pre-wrap;flex:1">${esc(s.text||'')}</div></div>${(s.photos||[]).length?`<div class="row" style="gap:8px">${s.photos.map(p=>wThumb(p,140,x.id)).join('')}</div>`:''}</div>`).join('')||empty('Noch keine Schritte.')}
+  ${x.note?`<div class="small" style="white-space:pre-wrap"><b>Merke:</b> ${esc(x.note)}</div>`:''}
+  <div class="mute small">${x.createdBy?'von '+esc(x.createdBy)+' · ':''}zuletzt ${fd(x.updatedAt||x.createdAt)}</div>
+  <div class="row"><button class="btn pri" data-act="wedit" data-id="${esc(x.id)}">${ic('edit')}Bearbeiten</button><button class="btn" data-act="close">Schließen</button><button class="btn danger" data-act="wdel" data-id="${esc(x.id)}">Löschen</button></div></div>`);hydrate()}
+function wissenForm(id){const x=id?D.wissen.find(y=>y.id===id):null;S.m={type:'wedit',id,steps:x?clean(x.steps||[]):[{text:'',photos:[]}],added:[]};
+  modal(x?'Bearbeiten':'Neues gelernt',`<form id="wf" class="stack-v" onsubmit="return false">
+  <label class="f">Was hast du gelernt? *<input name="title" value="${esc(x?.title||'')}" placeholder="z. B. RDKS-Sensor anlernen (VW)"></label>
+  <div class="fgrid"><label class="f">Bereich<input name="cat" list="wcatList" value="${esc(x?.cat||'')}" placeholder="z. B. Reifen"></label><datalist id="wcatList">${LCATS.map(c=>`<option value="${c}">`).join('')}</datalist>
+    <label class="f">Gilt für (optional)<input name="forCar" value="${esc(x?.forCar||'')}" placeholder="z. B. VW Golf 7, alle BMW"></label></div>
+  <h3>Schritte</h3><div id="wSteps"></div><button type="button" class="btn" data-act="wstepadd">${ic('plus')}Schritt hinzufügen</button>
+  <label class="f">Merke / Tipps (optional)<textarea name="note" placeholder="z. B. Drehmoment 120 Nm, Spezialwerkzeug im Schrank links">${esc(x?.note||'')}</textarea></label>
+  <div class="row"><button type="button" class="btn pri" data-act="wsave">Speichern</button><button type="button" class="btn" data-act="wcancel">Abbrechen</button></div></form>`);wStepsRender()}
+function wStepsSync(){const m=S.m;if(m?.type!=='wedit')return;document.querySelectorAll('#wSteps textarea[data-i]').forEach(t=>{const s=m.steps[Number(t.dataset.i)];if(s)s.text=t.value})}
+function wStepsRender(){const m=S.m;const el=$('#wSteps');if(!el||m?.type!=='wedit')return;
+  el.innerHTML=m.steps.map((s,i)=>`<div class="c2 stack-v" style="gap:8px;margin-bottom:10px"><div class="row between"><b>Schritt ${i+1}</b><span class="row" style="gap:4px">${i?`<button type="button" class="icb" data-act="wstepup" data-i="${i}" aria-label="Nach oben">▲</button>`:''}<button type="button" class="icb" data-act="wstepdel" data-i="${i}" aria-label="Schritt löschen">✕</button></span></div>
+    <textarea data-i="${i}" placeholder="Was machst du in diesem Schritt?">${esc(s.text||'')}</textarea>
+    ${(s.photos||[]).length?`<div class="row" style="gap:8px">${s.photos.map((p,k)=>`<span style="position:relative">${`<img data-ph="${esc(p)}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:6px">`}<button type="button" class="icb" data-act="wphdel" data-i="${i}" data-k="${k}" aria-label="Foto entfernen" style="position:absolute;top:-6px;right:-6px;background:#000a">✕</button></span>`).join('')}</div>`:''}
+    <div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="wphoto2" data-i="${i}">${ic('cam')}Foto</button><button type="button" class="btn sm ghost" data-act="wgal" data-i="${i}">Galerie</button></div></div>`).join('');hydrate()}
+async function wAddPhotos(i,gal){wStepsSync();const shots=gal?await choosePhotos(true):[await takePhoto()].filter(Boolean);if(!shots?.length)return;const m=S.m;
+  for(const sh of shots){const id=await upload(sh.blob);m.added.push(id);m.steps[i].photos=[...(m.steps[i].photos||[]),id]}wStepsRender()}
+async function wissenSave(){wStepsSync();const f=new FormData($('#wf'));const g=k=>String(f.get(k)||'').trim();const m=S.m;if(!g('title'))throw new Error('Bitte eintragen, was du gelernt hast.');
+  const steps=m.steps.map(s=>({text:String(s.text||'').trim(),photos:s.photos||[]})).filter(s=>s.text||s.photos.length);const old=m.id?D.wissen.find(y=>y.id===m.id):null;
+  const kept=new Set(steps.flatMap(s=>s.photos));const gone=[...(old?(old.steps||[]).flatMap(s=>s.photos||[]):[]),...m.added].filter(p=>!kept.has(p));if(gone.length)await removeFiles(gone);
+  const id=m.id||newId('wissen');await put('wissen',id,{...(old?clean(old):{}),title:g('title'),cat:g('cat'),forCar:g('forCar'),note:g('note'),steps,createdAt:old?.createdAt||now(),updatedAt:now()});
+  toast('Gespeichert');schedule();wissenOpen(id)}
+
 /* ---------- Statistik ---------- */
 const KINDS=['Reifen neu (4)','Reifen neu (2)','Räderwechsel','Vorbereitung (montieren)','Nur umschrauben','Räder umstecken','Reifen umziehen','Reifenreparatur','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
 function deriveKind(o){o=normOrder(o);const J=o.jobs;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
@@ -382,11 +417,11 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
   return `<div class="stack-v"><section class="card hero"><div><h1>${esc(greet())}</h1><p class="mute">${esc(setting().name||'Werkstatt-Akte')} · ${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${clockLine()}
   <div class="row" style="margin-top:12px"><input type="search" id="hq" placeholder="Kennzeichen, Kunde, FIN …" data-enter="gosearch" aria-label="Suche" style="flex:1;min-width:180px"><button class="btn" data-act="gosearch">${ic('search')}Suchen</button></div></div>
 </section>
-  <div class="tabs big" role="tablist">${[['reifen','Reifen'],['reparatur','Reparatur'],['stempel','Stempeluhr']].map(([k,l])=>`<button class="${(S.home||'reifen')===k?'on':''}" data-act="hometab" data-t="${k}" role="tab">${l}</button>`).join('')}</div>
-  ${(S.home||'reifen')==='stempel'?clockView():(S.home||'reifen')==='reifen'?`<div class="stack-v" style="gap:10px"><button class="bigcam" data-act="auftragnew">${ic('plus')}<span>Neuer Reifenauftrag</span></button><button class="bigcam alt" data-act="auftragcam">${ic('doc')}<span>Arbeitsauftrag fotografieren</span></button><div class="row"><button class="btn ghost sm" data-act="auftraggal">Auftrag aus der Galerie</button><a class="btn ghost sm" href="#aufnehmen">Fahrzeug aufnehmen</a></div></div>`
+  <div class="tabs big" role="tablist">${[['reifen','Reifen'],['reparatur','Reparatur'],['stempel','Stempeluhr'],['wissen','Gelernt']].map(([k,l])=>`<button class="${(S.home||'reifen')===k?'on':''}" data-act="hometab" data-t="${k}" role="tab">${l}</button>`).join('')}</div>
+  ${(S.home||'reifen')==='wissen'?wissenView():(S.home||'reifen')==='stempel'?clockView():(S.home||'reifen')==='reifen'?`<div class="stack-v" style="gap:10px"><button class="bigcam" data-act="auftragnew">${ic('plus')}<span>Neuer Reifenauftrag</span></button><button class="bigcam alt" data-act="auftragcam">${ic('doc')}<span>Arbeitsauftrag fotografieren</span></button><div class="row"><button class="btn ghost sm" data-act="auftraggal">Auftrag aus der Galerie</button><a class="btn ghost sm" href="#aufnehmen">Fahrzeug aufnehmen</a></div></div>`
    :`<div class="card stack-v"><h2>Reparatur</h2><p class="mute">Der Reparatur-Bereich wird als Nächstes gebaut: erst Auftrag (was soll gemacht werden), dann gemachte Arbeit mit Teilen, Mängeln, Fotos und Zeit.</p>${has('werkstatt')?'<p class="small">Bis dahin: In der Fahrzeugakte über <b>Arbeit</b> dokumentieren.</p>':''}<a class="btn" href="#aufnehmen">${ic('cam')}Fahrzeug aufnehmen</a></div>`}
-  ${(S.home||'reifen')==='stempel'||!others().length?'':(()=>{const dh=dayHelpers();return `<div class="card stack-v"${dh?'':' style="border-color:var(--m1)"'}><h2>${dh?'Heute hilft dir':'Wer hilft dir heute?'}</h2>${helperChips()}<p class="mute small">${dh?'Bleibt für heute bei jedem neuen Auftrag drin, bis du jemand anderen antippst.':'Einmal antippen – gilt dann für jeden neuen Auftrag heute.'}</p></div>`})()}
-  ${(S.home||'reifen')==='stempel'?'':(()=>{const oo=openOrders();return oo.length?`<div class="card"><h2>Offene Aufträge (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
+  ${['stempel','wissen'].includes(S.home)||!others().length?'':(()=>{const dh=dayHelpers();return `<div class="card stack-v"${dh?'':' style="border-color:var(--m1)"'}><h2>${dh?'Heute hilft dir':'Wer hilft dir heute?'}</h2>${helperChips()}<p class="mute small">${dh?'Bleibt für heute bei jedem neuen Auftrag drin, bis du jemand anderen antippst.':'Einmal antippen – gilt dann für jeden neuen Auftrag heute.'}</p></div>`})()}
+  ${['stempel','wissen'].includes(S.home)?'':(()=>{const oo=openOrders();return oo.length?`<div class="card"><h2>Offene Aufträge (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
   <div class="tiles">${menu().slice(1).filter(m=>!['suche','checklisten','technik'].includes(m[0])).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
   ${(()=>{const isT=t=>!!t&&new Date(t).toDateString()===new Date().toDateString();const td=D.vehicles.filter(v=>isT(v.updatedAt||v.createdAt)||D.visits.some(x=>x.vehicleId===v.id&&(x.date===today()||isT(x.ts)))).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
     return `<div class="card"><h2>Heute bearbeitet${td.length?' ('+td.length+')':''}</h2>${td.length?td.map(v=>vRow(v)).join(''):empty('Heute noch kein Fahrzeug bearbeitet.')}</div>`})()}</div>`};
@@ -1031,6 +1066,15 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const bb=$('#dwPhB');if(bb)bb.innerHTML=`<button type="button" class="btn sm" data-act="dwphoto" data-id="${esc(x.id)}">${ic('cam')}Foto machen</button><button type="button" class="btn sm" data-act="dwshare" data-id="${esc(x.id)}">An Firmen-App senden (${ph.length})</button>`;toast('Foto gespeichert')}),
   dwshare:b=>busy(b,'Teile',async()=>{const x=D.visits.find(y=>y.id===b.dataset.id);const v=veh(x.vehicleId);await shareFiles((x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag').map(p=>p.id),`${v?.plate||''} ${fd(x.date)}`)}),
   hometab:b=>{S.home=b.dataset.t;render()},
+  wnew:()=>wissenForm(null),wopen:b=>wissenOpen(b.dataset.id),wedit:b=>wissenForm(b.dataset.id),wsave:b=>busy(b,'Speichere',wissenSave),
+  wcancel:b=>busy(b,'…',async()=>{const m=S.m;if(m?.added?.length)await removeFiles(m.added);closeM()}),
+  wdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag mit allen Fotos löschen?','Löschen',async()=>{const x=D.wissen.find(y=>y.id===id);await removeFiles((x?.steps||[]).flatMap(s=>s.photos||[]));await del('wissen',id);schedule()})},
+  wstepadd:()=>{wStepsSync();S.m.steps.push({text:'',photos:[]});wStepsRender();const t=[...document.querySelectorAll('#wSteps textarea')].pop();t?.focus()},
+  wstepdel:b=>{wStepsSync();const i=Number(b.dataset.i);S.m.steps.splice(i,1);if(!S.m.steps.length)S.m.steps.push({text:'',photos:[]});wStepsRender()},
+  wstepup:b=>{wStepsSync();const i=Number(b.dataset.i),st=S.m.steps;[st[i-1],st[i]]=[st[i],st[i-1]];wStepsRender()},
+  wphdel:b=>{wStepsSync();S.m.steps[Number(b.dataset.i)].photos.splice(Number(b.dataset.k),1);wStepsRender()},
+  wphoto2:b=>busy(b,'Foto',()=>wAddPhotos(Number(b.dataset.i),false)),wgal:b=>busy(b,'Lade',()=>wAddPhotos(Number(b.dataset.i),true)),
+  wphoto:b=>{const back=b.dataset.back;modal('Foto',`<img data-ph="${esc(b.dataset.id)}" alt="" style="width:100%;border-radius:8px"><div class="row" style="margin-top:10px">${back?`<button class="btn pri" data-act="wopen" data-id="${esc(back)}">Zurück</button>`:''}<button class="btn" data-act="close">Schließen</button></div>`);hydrate()},
   dayset:b=>{const v=b.dataset.n;LS.set('wa-day',{date:today(),helpers:v?[v]:[]});render();toast(v?'Heute hilft dir '+v:'Heute allein')},
   clkstart:b=>busy(b,'…',()=>clockEvent('start')),clkpause:b=>busy(b,'…',()=>clockEvent('pause')),clkweiter:b=>busy(b,'…',()=>clockEvent('weiter')),
   clkende:b=>{ask('Feierabend stempeln?','Feierabend',()=>clockEvent('ende'))},clkedit:b=>clockEdit(b.dataset.id),clksave:b=>busy(b,'Speichere',clockSave),
@@ -1068,6 +1112,7 @@ const CHG={
   clval:el=>{S.m.items[+el.dataset.i].val=el.checked;drawCl()},
 };
 const INP={
+  wq:el=>{S.wq=el.value;const p=el.selectionStart;render();const e2=$('#wq');if(e2){e2.focus();try{e2.setSelectionRange(p,p)}catch(e){}}},
   aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value)},
   plate:el=>{if(!S.cap)S.cap={plate:'',state:'manuell'};S.cap.plate=el.value;$('#plMatch').innerHTML=matchHTML()},
   flt:el=>{S.flt=el.value;$('#flist').innerHTML=flist()},sq:el=>{S.q=el.value;$('#sres').innerHTML=sres()},tflt:el=>{S.tflt=el.value;$('#tlist').innerHTML=tlist()},
