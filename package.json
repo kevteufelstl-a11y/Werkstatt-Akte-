@@ -1,7 +1,7 @@
 {
   "name": "werkstatt-akte",
   "version": "1.0.0",
-  "description": "Werkstatt-Akte – digitales Fahrzeuggedächtnis für die Kfz-Werkstatt (alle Daten lokal auf dem Gerät)",
+  "description": "Kleinwerk – digitales Fahrzeuggedächtnis für die Kfz-Werkstatt (alle Daten lokal auf dem Gerät)",
   "private": true,
   "scripts": {
     "www": "node make_www.mjs",

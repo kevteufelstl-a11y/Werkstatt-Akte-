@@ -1,4 +1,4 @@
-# Werkstatt-Akte – Einrichtung (einmalig, am Handy)
+# Kleinwerk – Einrichtung (einmalig, am Handy)
 
 ## Schritt 1: Repository
 Das Repository `Werkstatt-Akte-` ist öffentlich – so kann die App selbst nach Updates suchen. Darin steht nur der Programmcode, **keine Kundendaten** (die liegen nur in der App auf deinem Handy). Bitte öffentlich lassen.
@@ -8,7 +8,7 @@ Das Repository `Werkstatt-Akte-` ist öffentlich – so kann die App selbst nach
 2. 5–10 Minuten warten, bis der Lauf einen grünen Haken hat. Bei rotem Kreuz: roten Schritt öffnen, Text an Claude schicken.
 
 ## Schritt 3: App installieren
-1. Im Repository rechts **Releases** → neueste Version → **Werkstatt-Akte.apk** herunterladen.
+1. Im Repository rechts **Releases** → neueste Version → **Kleinwerk.apk** herunterladen.
 2. Datei öffnen, „Installation aus unbekannten Quellen“ für Chrome erlauben, **Installieren**.
 3. Auf dem Tablet genauso.
 

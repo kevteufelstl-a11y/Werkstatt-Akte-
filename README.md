@@ -1,4 +1,4 @@
-# Werkstatt-Akte
+# Kleinwerk
 
 Digitales Fahrzeuggedächtnis für die Kfz-Werkstatt – Android-App (APK) für Handy und Tablet.
 **Alle Kundendaten und Fotos bleiben lokal auf dem Gerät.** Dieses Repository enthält nur den Programmcode.

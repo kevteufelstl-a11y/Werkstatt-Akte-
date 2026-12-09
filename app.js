@@ -114,7 +114,7 @@ const route=()=>{const h=decodeURIComponent(location.hash.slice(1))||'start';con
 function schedule(){if(S.raf)return;S.raf=requestAnimationFrame(()=>{S.raf=0;const a=document.activeElement;if(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.dirty=true;return}render()})}
 function render(){S.dirty=false;const {r,arg}=route();if(r==='akte'&&arg&&S.cur!==arg){S.cur=arg}
   const nm=setting().name;
-  $('#side').innerHTML=`<div class="brand">${esc(nm||'Werkstatt-Akte')}<i></i></div><a class="navi${r==='start'?' on':''}" href="#start">${ic('home')}Start</a>`+menu().map(m=>`<a class="navi${r===m[0]?' on':''}" href="#${m[0]}">${ic(m[2])}${m[1]}</a>`).join('');
+  $('#side').innerHTML=`<div class="brand">${esc(nm||'Kleinwerk')}<i></i></div><a class="navi${r==='start'?' on':''}" href="#start">${ic('home')}Start</a>`+menu().map(m=>`<a class="navi${r===m[0]?' on':''}" href="#${m[0]}">${ic(m[2])}${m[1]}</a>`).join('');
   const B=[['start','Start','home'],['fahrzeuge','Fahrzeuge','users'],['aufnehmen','Aufnehmen','cam'],['suche','Suche','search'],['einstellungen','Mehr','gear']];
   $('#bottom').innerHTML=B.map(b=>b[0]==='aufnehmen'?`<a class="cam" href="#aufnehmen" aria-label="Fahrzeug aufnehmen"><span class="c">${ic('cam')}</span></a>`:`<a class="${r===b[0]?'on':''}" href="#${b[0]}">${ic(b[2])}${b[1]}</a>`).join('');
   if(!me()?.done){$('#side').innerHTML='';$('#bottom').innerHTML='';$('#view').innerHTML=onboard();return}
@@ -233,13 +233,13 @@ const AIRULES=`Du bist der Werkstattassistent eines Kfz-Mechatronikers. Regeln:
 4. Erfinde keine Schwachstellen, Rückrufe, Teilenummern oder Quellen. Wenn du unsicher bist, sag es deutlich.`;
 
 /* ---------- Begrüßung & erster Start ---------- */
-function greet(){if(S.greet)return S.greet;const f=me()?.first||'';if(!f)return 'Werkstatt-Akte';const h=new Date().getHours();const tod=h<5?'Moin':h<11?'Guten Morgen':h<14?'Mahlzeit':h<18?'Hallo':'Guten Abend';
+function greet(){if(S.greet)return S.greet;const f=me()?.first||'';if(!f)return 'Kleinwerk';const h=new Date().getHours();const tod=h<5?'Moin':h<11?'Guten Morgen':h<14?'Mahlzeit':h<18?'Hallo':'Guten Abend';
   const L=[`${tod}, ${f}!`,`${tod}, ${f}!`,`Willkommen zurück, ${f}!`,`Servus ${f}!`,`Moin ${f}!`,`Einen geilen Tag wünsch ich dir, ${f}!`,`Hallo ${f}, auf geht's!`];return S.greet=L[Math.floor(Math.random()*L.length)]}
 function modChecks(sel,chg){return MODS.map(([k,t,dsc])=>`<label class="row" style="align-items:flex-start"><input type="checkbox" name="mod" value="${k}"${chg?` data-chg="${chg}"`:''}${sel[k]!==false?' checked':''}> <span><b>${t}</b><br><span class="mute small">${dsc}</span></span></label>`).join('')}
 const modeOf=m=>MODS.every(x=>m[x[0]]!==false)?'full':MODS.every(x=>m[x[0]]===false)?'tire':'custom';
 const CORE='Immer dabei: Fahrzeuge & Kunden, Aufnehmen, Arbeitsaufträge mit Zeiterfassung, Statistik, Reifen & km, Reifenaufkleber, Soll-Luftdruck, Bemerkungen, Fotos, Suche, Abgleich und Sicherung.';
 function onboard(){const u=me()||{};
-  if((S.ob||1)===1)return `<div class="stack-v" style="max-width:560px;margin:5vh auto 0"><section class="card stack-v"><h1>Willkommen bei der Werkstatt-Akte</h1>
+  if((S.ob||1)===1)return `<div class="stack-v" style="max-width:560px;margin:5vh auto 0"><section class="card stack-v"><h1>Willkommen bei Kleinwerk</h1>
   <p class="mute">Wie heißt du? Dein Name steht unter jedem Auftrag und jeder Arbeit, die du einträgst – auch nach einem Abgleich mit Kollegen.</p>
   <div class="fgrid"><label class="f">Vorname *<input id="obFirst" value="${esc(u.first||'')}" autocomplete="given-name"></label><label class="f">Nachname<input id="obLast" value="${esc(u.last||'')}" autocomplete="family-name"></label></div>
   <div class="row"><button class="btn pri" data-act="ob1">Weiter</button></div></section></div>`;
@@ -283,7 +283,7 @@ async function syncGo(){const m=S.m;if(m?.type!=='sync')return;const j=m.j,von=j
   modal('Abgleich fertig',`<p>Von <b>${esc(von)}</b> übernommen:</p><ul><li>${st.vehNew} neue Fahrzeuge, ${st.vehUpd} Fahrzeuge ergänzt</li><li>${st.custNew} neue Kunden, ${st.custUpd} Kunden ergänzt</li><li>${st.docs} neue oder geänderte Einträge</li><li>${st.fotos} Fotos</li></ul>
     ${j.von?`<p>Damit ${esc(j.von)} auch deine Daten bekommt, schick ihm jetzt deine Abgleich-Datei zurück.</p>`:''}<div class="row"><button class="btn pri" data-act="syncsend">Meine Abgleich-Datei senden</button><button class="btn" data-act="close">Fertig</button></div>`)}
 async function syncIn(el){const f=el.files?.[0];el.value='';if(!f)return;try{if(!window.JSZip)throw new Error('Sicherungs-Baustein fehlt.');const zip=await JSZip.loadAsync(f);const dj=zip.file('daten.json');
-    const j=dj?JSON.parse(await dj.async('string')):null;if(!j||j.app!=='Werkstatt-Akte'||!j.daten)throw new Error('Das ist keine Datei der Werkstatt-Akte.');
+    const j=dj?JSON.parse(await dj.async('string')):null;if(!j||j.app!=='Werkstatt-Akte'||!j.daten)throw new Error('Das ist keine Kleinwerk-Datei.');
     if(j.dev&&j.dev===me()?.dev)throw new Error('Das ist deine eigene Abgleich-Datei. Spiel die Datei deines Kollegen ein.');const von=j.von||'Sicherung';
     const known=j.von&&(team().some(t=>n(t.name)===n(j.von)));S.m={type:'sync',j,zip,color:known?colorOf(j.von):freeColor()};
     modal('Abgleich',`<p>Abgleich mit <b>${esc(von)}</b> vom ${fd(j.erstellt)} einspielen?</p><p class="small">Neue Fahrzeuge, Kunden und Aufträge kommen dazu, fehlende Angaben werden ergänzt. Deine Einträge bleiben erhalten.</p>
@@ -450,7 +450,7 @@ V.statistik=()=>{const me1=meName();const mine=D.visits.filter(x=>x.type==='auft
   <div class="card"><h2>Aufträge pro Tag</h2>${dk.length?dk.map(k=>`<details><summary><b>${fd(k)}</b> · ${dayTxt(k)}</summary>${(days[k]||[]).map(row).join('')}${xs(k).map(xRow).join('')}</details>`).join(''):empty('Noch keine erledigten Aufträge.')}</div></div>`};
 
 V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,6);const dl=allDue().filter(x=>x.d.st==='over'||x.d.st==='soon');
-  return `<div class="stack-v"><section class="card hero"><div><h1>${esc(greet())}</h1><p class="mute">${esc(setting().name||'Werkstatt-Akte')} · ${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${clockLine()}
+  return `<div class="stack-v"><section class="card hero"><div><h1>${esc(greet())}</h1><p class="mute">${esc(setting().name||'Kleinwerk')} · ${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${clockLine()}
   <div class="row" style="margin-top:12px"><input type="search" id="hq" placeholder="Kennzeichen, Kunde, FIN …" data-enter="gosearch" aria-label="Suche" style="flex:1;min-width:180px"><button class="btn" data-act="gosearch">${ic('search')}Suchen</button></div></div>
 </section>
   <div class="tabs big" role="tablist">${[['reifen','Reifen'],['reparatur','Reparatur'],['stempel','Stempeluhr'],['wissen','Gelernt']].map(([k,l])=>`<button class="${(S.home||'reifen')===k?'on':''}" data-act="hometab" data-t="${k}" role="tab">${l}</button>`).join('')}</div>
@@ -589,7 +589,7 @@ V.einstellungen=()=>{const key=kiKey();
   <div class="card stack-v"><h2>Team & Farben</h2><p class="mute small">Kollegen und Lehrlinge, die du bei Aufträgen ankreuzen kannst. Die Farbe zeigt, wer einen Auftrag angelegt hat. Punkt antippen = Farbe wechseln.</p>
   <div>${[{name:meName(),me:1},...team().filter(t=>n(t.name)!==n(meName()))].map(t=>`<div class="li"><button class="icb" data-act="tcol" data-n="${t.me?'':esc(t.name)}" style="color:${colorOf(t.name)};font-size:26px" aria-label="Farbe wechseln">●</button><b class="grow">${esc(t.name)}${t.me?' <span class="mute small">(du)</span>':''}</b>${t.me?'':`<button class="icb" data-act="tdel" data-n="${esc(t.name)}" aria-label="Entfernen">✕</button>`}</div>`).join('')}</div>
   <div class="row" style="flex-wrap:nowrap"><input id="tName" placeholder="Name, z. B. Basti" data-enter="tadd" style="flex:1"><button class="btn" data-act="tadd">${ic('plus')}Hinzufügen</button></div></div>
-  <div class="card stack-v"><h2>Abgleich mit Kollegen</h2><p>Arbeitet ein Kollege auch mit der Werkstatt-Akte, gleicht ihr eure Daten ohne Cloud ab: Abgleich-Datei senden (z. B. per WhatsApp oder Quick Share), der Kollege spielt sie ein und schickt dir seine zurück. Neue Fahrzeuge, Kunden und Aufträge kommen dazu, fehlende Angaben werden ergänzt. Jeder Eintrag behält den Namen dessen, der ihn gemacht hat.</p>
+  <div class="card stack-v"><h2>Abgleich mit Kollegen</h2><p>Arbeitet ein Kollege auch mit Kleinwerk, gleicht ihr eure Daten ohne Cloud ab: Abgleich-Datei senden (z. B. per WhatsApp oder Quick Share), der Kollege spielt sie ein und schickt dir seine zurück. Neue Fahrzeuge, Kunden und Aufträge kommen dazu, fehlende Angaben werden ergänzt. Jeder Eintrag behält den Namen dessen, der ihn gemacht hat.</p>
   ${pe.length?`<p class="mute small">Zuletzt abgeglichen: ${pe.map(([k,t])=>esc(k)+' ('+fd(t)+')').join(', ')}</p>`:''}
   <div class="row"><button class="btn pri" data-act="syncsend">Abgleich-Datei senden</button><label class="btn" for="syIn">Abgleich-Datei einspielen</label><input type="file" id="syIn" accept=".zip,application/zip" hidden data-chg="syncin"></div>
   <p class="mute small">Gelöschte Einträge werden nicht mit abgeglichen. Die Datei enthält Kundendaten – nur an Kollegen schicken.</p></div>
@@ -1313,7 +1313,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
   pgal:b=>busy(b,'…',async()=>{const shots=await choosePhotos(true);if(!shots.length)return;const v=veh(b.dataset.id);const add=[];for(const sh of shots)add.push({id:await upload(sh.blob),kind:'foto',date:today()});await upd('vehicles',v.id,{photos:[...(v.photos||[]),...add],updatedAt:now()});toast(`${add.length} Foto(s) gespeichert`)}),
   backup:b=>busy(b,'Erstelle Sicherung',async()=>{if(!window.JSZip)throw new Error('Sicherungs-Baustein fehlt.');const zip=new JSZip();zip.file('daten.json',JSON.stringify({app:'Werkstatt-Akte',version:APPV,erstellt:now(),werkstatt:S.wname,daten:D}));
     const keys=await idbKeys('files');const ff=zip.folder('fotos');for(const k of keys){const bl=await idbGet('files',k);if(bl&&bl.arrayBuffer)ff.file(String(k),Uint8Array.from(new Uint8Array(await bl.arrayBuffer())))}
-    const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const name=`werkstatt-akte-sicherung-${today()}.zip`;
+    const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const name=`kleinwerk-sicherung-${today()}.zip`;
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
 const CHG={
@@ -1384,7 +1384,7 @@ async function capture(btn,kind,src){let shot;try{shot=src==='gal'?(await choose
       else Object.assign(S.cap,{state:'fertig',plate:p,conf:'Texterkennung auf dem Handy'})}}
   catch(e){if(S.cap){S.cap.state='fehler';S.cap.err=(e.message||'Erkennung fehlgeschlagen.')+' Bitte Kennzeichen eintippen.'}}render()}
 async function checkUpdate(manual){if(!manual&&!native())return;if(!navigator.onLine){if(manual)toast('Keine Internetverbindung.',true);return}
-  if(!manual)modal('Werkstatt-Akte',`<div class="row"><span class="spin"></span>Suche nach Updates …</div>`);
+  if(!manual)modal('Kleinwerk',`<div class="row"><span class="spin"></span>Suche nach Updates …</div>`);
   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
   try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{signal:ctl.signal,headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub antwortet nicht ('+r.status+')');
     const j=await r.json();const code=Number(String(j.tag_name||'').split('.').pop())||0;const apk=(j.assets||[]).find(a=>/\.apk$/i.test(a.name));
