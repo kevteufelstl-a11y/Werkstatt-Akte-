@@ -30,7 +30,7 @@ const REL={hoch:'b-red',mittel:'b-warn',gering:'b-info'};
 const REMP=['Ölwechsel','Inspektion','Bremsflüssigkeitswechsel','Reifenwechsel','HU/AU','Zahnriemenwechsel','Zündkerzen','Luftfilter','Innenraumfilter'];
 
 /* ---------- Zustand ---------- */
-const COLS=['vehicles','customers','visits','tech','weak','checklists','reminders','notes','stempel','wissen'];
+const COLS=['vehicles','customers','visits','tech','weak','checklists','reminders','notes','stempel','wissen','extra'];
 const S={wname:'',online:navigator.onLine,assets:true,sample:null,imgOK:false,kiReady:false,canWrite:true,dbState:'laden',dbErr:'',
   data:Object.fromEntries(COLS.map(c=>[c,[]])),loaded:new Set(),cur:null,tab:'uebersicht',q:'',ftab:'v',cap:null,m:null,weakAI:{},chat:[],raf:0,dirty:false};
 const D=S.data;
@@ -266,9 +266,9 @@ async function mergeIn(R,zip){const st={vehNew:0,vehUpd:0,custNew:0,custUpd:0,do
     if(!lc){await write('customers',rc.id,strip(rc));cmap[rc.id]=rc.id;st.custNew++;continue}cmap[rc.id]=lc.id;const m=fillMerge(lc,rc);if(m){await write('customers',lc.id,strip(m));st.custUpd++}}
   for(const rv of R.vehicles||[]){if(!rv?.id)continue;const r2={...rv,customerId:rv.customerId?(cmap[rv.customerId]||rv.customerId):''};const lv=D.vehicles.find(v=>v.id===rv.id);
     if(!lv){await write('vehicles',rv.id,strip(r2));st.vehNew++;continue}const m=fillMerge(lv,r2);if(m){await write('vehicles',lv.id,strip(m));st.vehUpd++}}
-  for(const c of ['visits','notes','reminders','tech','weak','checklists'])for(const rd of R[c]||[]){if(!rd?.id)continue;let ld=D[c].find(x=>x.id===rd.id);if(!ld&&c==='checklists')ld=D[c].find(x=>n(x.name)===n(rd.name));
+  for(const c of ['visits','notes','reminders','tech','weak','checklists','extra'])for(const rd of R[c]||[]){if(!rd?.id)continue;let ld=D[c].find(x=>x.id===rd.id);if(!ld&&c==='checklists')ld=D[c].find(x=>n(x.name)===n(rd.name));
     if(!ld){await write(c,rd.id,strip(rd));st.docs++;continue}if(tsOf(rd)>tsOf(ld)&&JSON.stringify(strip(rd))!==JSON.stringify(strip({...ld})))
-      {const m={...strip(rd)};if(c==='visits'||c==='notes'){for(const k of ['photos','before','after']){if(Array.isArray(ld[k])&&Array.isArray(rd[k])){const ids=new Set(rd[k].map(p=>p.id));m[k]=[...rd[k],...ld[k].filter(p=>!ids.has(p.id))]}}}await write(c,ld.id,m);st.docs++}}
+      {const m={...strip(rd)};if(c==='visits'||c==='notes'||c==='extra'){for(const k of ['photos','before','after']){if(Array.isArray(ld[k])&&Array.isArray(rd[k])){const ids=new Set(rd[k].map(p=>p.id));m[k]=[...rd[k],...ld[k].filter(p=>!ids.has(p.id))]}}}await write(c,ld.id,m);st.docs++}}
   if(zip)for(const p of Object.keys(zip.files).filter(p=>p.startsWith('fotos/')&&!zip.files[p].dir)){const id=p.slice(6);if(await idbGet('files',id).catch(()=>null))continue;const bl=await zip.file(p).async('blob');await idbWrite('files',s=>s.put(new Blob([bl],{type:'image/jpeg'}),id));st.fotos++}
   return st}
 async function makeZip(extra){if(!window.JSZip)throw new Error('Sicherungs-Baustein fehlt.');const zip=new JSZip();zip.file('daten.json',JSON.stringify({app:'Werkstatt-Akte',version:APPV,erstellt:now(),werkstatt:S.wname,...extra,daten:D}));
@@ -398,20 +398,51 @@ async function wissenSave(){wStepsSync();const f=new FormData($('#wf'));const g=
   const id=m.id||newId('wissen');await put('wissen',id,{...(old?clean(old):{}),title:g('title'),cat:g('cat'),forCar:g('forCar'),note:g('note'),steps,createdAt:old?.createdAt||now(),updatedAt:now()});
   toast('Gespeichert');schedule();wissenOpen(id)}
 
+/* ---------- Andere Arbeiten (ohne Fahrzeug): Schulung, Montage, Aufräumen … ---------- */
+const XKINDS=['Schulung / Einweisung','Montage / Umbau','Werkstatt aufräumen / putzen','Lager / Ware','Fahrt / Botengang','Sonstiges'];
+const tmin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null};
+const xMin=x=>{const a=tmin(x.from),b=tmin(x.to);if(a!=null&&b!=null&&b>a)return b-a;return Number(x.mins)||0};
+const xMine=()=>D.extra.filter(x=>!x.createdBy||n(x.createdBy)===n(meName()));
+const xOf=d=>xMine().filter(x=>x.date===d).sort((a,b)=>String(a.from||'99').localeCompare(String(b.from||'99'))||String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+function xRow(x){const m=xMin(x);const ph=x.photos||[];const t=x.from?(x.from+(x.to?'–'+x.to:'')+' Uhr'):'';
+  return `<div class="li" style="${tint(x.createdBy)}">${ph[0]?`<img data-ph="${esc(ph[0])}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:6px;flex:none">`:`<span style="flex:none;width:56px;text-align:center;color:var(--m1)">${ic('doc')}</span>`}
+  <button class="grow" data-act="xedit" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0"><b>${esc(x.title)}</b><div class="mute small">${esc([x.kind,t,m?fdur(m*60000):'',(x.helpers||[]).length?'mit '+x.helpers.join(', '):'',ph.length>1?ph.length+' Fotos':''].filter(Boolean).join(' · '))}</div>${x.details?`<div class="small" style="white-space:pre-wrap;margin-top:2px">${esc(x.details)}</div>`:''}</button></div>`}
+function xForm(id,date){const x=id?D.extra.find(y=>y.id===id):null;const dh=x?(x.helpers||[]):(dayHelpers()||[]);S.m={type:'xedit',id,photos:x?[...(x.photos||[])]:[],added:[]};
+  modal(x?'Arbeit bearbeiten':'Andere Arbeit eintragen',`<form id="xf" class="stack-v" onsubmit="return false">
+  <p class="mute small" style="margin:0">Für alles ohne Kundenfahrzeug – z. B. Schulung vom Chef, Montage in der Werkstatt, Aufräumen.</p>
+  <div class="row" style="gap:8px">${XKINDS.map(k=>`<button type="button" class="chip${(x?.kind||'')===k?' on':''}" data-act="xkind" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div><input type="hidden" name="kind" value="${esc(x?.kind||'')}">
+  <label class="f">Was hast du gemacht? *<input name="title" value="${esc(x?.title||'')}" placeholder="z. B. Halter für neuen Achsmessstand an die Bühne montiert"></label>
+  <label class="f">Einzelne Arbeitsschritte (optional)<textarea name="details" placeholder="z. B. Ausrichten, Bohren, Gewinde schneiden, Verschrauben">${esc(x?.details||'')}</textarea></label>
+  <div class="fgrid"><label class="f">Datum<input type="date" name="date" value="${esc(x?.date||date||today())}"></label><label class="f">Von<input type="time" name="from" value="${esc(x?.from||'')}"></label><label class="f">Bis<input type="time" name="to" value="${esc(x?.to||'')}"></label><label class="f">oder Dauer (Min.)<input type="number" inputmode="numeric" name="mins" min="0" value="${esc(x?.mins??'')}" placeholder="z. B. 45"></label></div>
+  ${others().length?`<div><b>Mit wem?</b><div class="chks" style="margin-top:6px">${others().map(h=>`<label class="row"><input type="checkbox" name="xh" value="${esc(h)}"${dh.some(d=>n(d)===n(h))?' checked':''}> ${dot(h)} ${esc(h)}</label>`).join('')}</div></div>`:''}
+  <div><b>Fotos (optional)</b><div id="xPh" class="row" style="gap:8px;margin:6px 0"></div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="xphoto">${ic('cam')}Foto</button><button type="button" class="btn sm ghost" data-act="xgal">Galerie</button></div></div>
+  <div class="row"><button type="button" class="btn pri" data-act="xsave">Speichern</button><button type="button" class="btn" data-act="xcancel">Abbrechen</button>${x?`<button type="button" class="btn danger" data-act="xdel" data-id="${esc(x.id)}">Löschen</button>`:''}</div></form>`);xPhRender()}
+function xPhRender(){const el=$('#xPh');if(!el||S.m?.type!=='xedit')return;el.innerHTML=S.m.photos.map((p,k)=>`<span style="position:relative"><img data-ph="${esc(p)}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:6px"><button type="button" class="icb" data-act="xphdel" data-k="${k}" aria-label="Foto entfernen" style="position:absolute;top:-6px;right:-6px;background:#000a">✕</button></span>`).join('');hydrate()}
+async function xAddPhotos(gal){const shots=gal?await choosePhotos(true):[await takePhoto()].filter(Boolean);if(!shots?.length)return;const m=S.m;if(m?.type!=='xedit')return;
+  for(const sh of shots){const id=await upload(sh.blob);m.added.push(id);m.photos.push(id)}xPhRender()}
+async function xSave(){const f=new FormData($('#xf'));const g=k=>String(f.get(k)||'').trim();const m=S.m;
+  if(!g('title'))throw new Error('Bitte eintragen, was du gemacht hast.');if(!g('date'))throw new Error('Bitte ein Datum angeben.');
+  if(g('from')&&g('to')&&tmin(g('to'))<=tmin(g('from')))throw new Error('„Bis“ muss später sein als „Von“.');
+  const old=m.id?D.extra.find(y=>y.id===m.id):null;const gone=[...(old?.photos||[]),...m.added].filter(p=>!m.photos.includes(p));if(gone.length)await removeFiles(gone);
+  await put('extra',m.id||newId(),{...(old?clean(old):{}),date:g('date'),kind:g('kind'),title:g('title'),details:g('details'),from:g('from'),to:g('to'),mins:g('mins')===''?'':Number(g('mins')),helpers:f.getAll('xh').map(String),photos:[...m.photos],createdAt:old?.createdAt||now(),updatedAt:now()});
+  closeM();toast(g('date')===today()?'Bei „Heute“ eingetragen':'Arbeit gespeichert');schedule()}
+
 /* ---------- Statistik ---------- */
 const KINDS=['Reifen neu (4)','Reifen neu (2)','Räderwechsel','Vorbereitung (montieren)','Nur umschrauben','Räder umstecken','Reifen umziehen','Reifenreparatur','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
 function deriveKind(o){o=normOrder(o);const J=o.jobs;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
 const kindOf=x=>x.order?.kind||deriveKind(x.order);
 V.statistik=()=>{const me1=meName();const mine=D.visits.filter(x=>x.type==='auftrag'&&n(x.createdBy)===n(me1));const done=mine.filter(x=>x.status==='erledigt');const dayOf=x=>x.doneAt||x.date;
   const row=x=>{const v=veh(x.vehicleId);return `<div class="li" style="${tint(x.createdBy)}"><b class="grow">${esc(v?.plate||'')} <span class="mute small">${esc(kindOf(x))}${(x.helpers||[]).length?' · mit '+esc(x.helpers.join(', ')):''}</span></b><span class="small">${x.times?.length?fdur(segMs(x.times)):'–'}</span></div>`};
-  const td=done.filter(x=>dayOf(x)===today());const days={};for(const x of done)(days[dayOf(x)]=days[dayOf(x)]||[]).push(x);const dk=Object.keys(days).sort().reverse().slice(0,30);
+  const td=done.filter(x=>dayOf(x)===today());const days={};for(const x of done)(days[dayOf(x)]=days[dayOf(x)]||[]).push(x);const xd={};for(const x of xMine())(xd[x.date]=xd[x.date]||[]).push(x);
+  const dk=[...new Set([...Object.keys(days),...Object.keys(xd)])].sort().reverse().slice(0,30);const xs=k=>(xd[k]||[]).sort((a,b)=>String(a.from||'99').localeCompare(String(b.from||'99')));const xms=l=>l.reduce((s,x)=>s+xMin(x)*60000,0);
+  const dayTxt=k=>{const a=(days[k]||[]).length,b=(xd[k]||[]).length;return [a?a+' Aufträge':'',b?b+(b===1?' andere Arbeit':' andere Arbeiten'):''].filter(Boolean).join(' · ')+' · '+fdur((days[k]||[]).reduce((s,x)=>s+segMs(x.times),0)+xms(xd[k]||[]))};
   const g={};for(const x of done){const ms=segMs(x.times);if(!ms)continue;const h=(x.helpers||[]).slice().sort().join(' + ')||'allein';const k=kindOf(x);((g[k]=g[k]||{})[h]=g[k][h]||[]).push(ms)}
   const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
   return `<div class="stack-v"><h1>Statistik</h1><p class="mute small">Deine Aufträge (${esc(me1)}). Die Zeit wird erfasst, wenn du einen Auftrag mit ▶ startest.</p>
-  <div class="card"><h2>Heute</h2><p><b>${td.length}</b> Aufträge erledigt · <b>${fdur(td.reduce((s,x)=>s+segMs(x.times),0))}</b> erfasste Zeit</p>${td.map(row).join('')}</div>
+  <div class="card"><div class="row between"><h2>Heute</h2><button class="btn sm" data-act="xnew">${ic('plus')}Andere Arbeit</button></div><p><b>${td.length}</b> Aufträge erledigt${xOf(today()).length?` · <b>${xOf(today()).length}</b> andere ${xOf(today()).length===1?'Arbeit':'Arbeiten'}`:''} · <b>${fdur(td.reduce((s,x)=>s+segMs(x.times),0)+xms(xOf(today())))}</b> erfasste Zeit</p>${td.map(row).join('')}${xOf(today()).map(xRow).join('')}</div>
   <div class="card"><h2>Mit wem bist du am schnellsten?</h2>${Object.keys(g).length?Object.keys(g).sort().map(k=>{const rs=Object.entries(g[k]).map(([h,a])=>({h,a:avg(a),c:a.length})).sort((x,y)=>x.a-y.a);
     return `<h3 style="margin-top:12px">${esc(k)}</h3>${rs.map((r,i)=>`<div class="li"><span class="grow">${r.h==='allein'?'allein':r.h.split(' + ').map(h=>dot(h)+' '+esc(h)).join(' + ')}${i===0&&rs.length>1?' <span class="badge b-ok">am schnellsten</span>':''}</span><b>Ø ${fdur(r.a)}</b><span class="mute small">${r.c}×</span></div>`).join('')}`}).join(''):empty('Noch keine Aufträge mit erfasster Zeit.')}</div>
-  <div class="card"><h2>Aufträge pro Tag</h2>${dk.length?dk.map(k=>`<details><summary><b>${fd(k)}</b> · ${days[k].length} Aufträge · ${fdur(days[k].reduce((s,x)=>s+segMs(x.times),0))}</summary>${days[k].map(row).join('')}</details>`).join(''):empty('Noch keine erledigten Aufträge.')}</div></div>`};
+  <div class="card"><h2>Aufträge pro Tag</h2>${dk.length?dk.map(k=>`<details><summary><b>${fd(k)}</b> · ${dayTxt(k)}</summary>${(days[k]||[]).map(row).join('')}${xs(k).map(xRow).join('')}</details>`).join(''):empty('Noch keine erledigten Aufträge.')}</div></div>`};
 
 V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,6);const dl=allDue().filter(x=>x.d.st==='over'||x.d.st==='soon');
   return `<div class="stack-v"><section class="card hero"><div><h1>${esc(greet())}</h1><p class="mute">${esc(setting().name||'Werkstatt-Akte')} · ${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${clockLine()}
@@ -424,7 +455,7 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
   ${['stempel','wissen'].includes(S.home)?'':(()=>{const oo=openOrders();return oo.length?`<div class="card"><h2>Offene Aufträge (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
   <div class="tiles">${menu().slice(1).filter(m=>!['suche','checklisten','technik'].includes(m[0])).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
   ${(()=>{const isT=t=>!!t&&new Date(t).toDateString()===new Date().toDateString();const td=D.vehicles.filter(v=>isT(v.updatedAt||v.createdAt)||D.visits.some(x=>x.vehicleId===v.id&&(x.date===today()||isT(x.ts)))).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
-    return `<div class="card"><h2>Heute bearbeitet${td.length?' ('+td.length+')':''}</h2>${td.length?td.map(v=>vRow(v)).join(''):empty('Heute noch kein Fahrzeug bearbeitet.')}</div>`})()}</div>`};
+    const xt=xOf(today());return `<div class="card"><div class="row between"><h2>Heute gemacht${td.length+xt.length?' ('+(td.length+xt.length)+')':''}</h2><button class="btn sm" data-act="xnew">${ic('plus')}Andere Arbeit</button></div>${td.map(v=>vRow(v)).join('')}${xt.length?`${td.length?'<h3 style="margin-top:14px">Andere Arbeiten</h3>':''}${xt.map(xRow).join('')}`:''}${td.length+xt.length?'':empty('Heute noch nichts eingetragen. Fahrzeuge erscheinen hier von selbst – Schulung, Montage & Co. trägst du über „Andere Arbeit“ ein.')}</div>`})()}</div>`};
 
 V.aufnehmen=()=>{const c=S.cap;const ki=S.sample&&S.imgOK;
   return `<div class="stack-v"><h1>Fahrzeug aufnehmen</h1><section class="card stack-v">
@@ -1066,6 +1097,13 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const bb=$('#dwPhB');if(bb)bb.innerHTML=`<button type="button" class="btn sm" data-act="dwphoto" data-id="${esc(x.id)}">${ic('cam')}Foto machen</button><button type="button" class="btn sm" data-act="dwshare" data-id="${esc(x.id)}">An Firmen-App senden (${ph.length})</button>`;toast('Foto gespeichert')}),
   dwshare:b=>busy(b,'Teile',async()=>{const x=D.visits.find(y=>y.id===b.dataset.id);const v=veh(x.vehicleId);await shareFiles((x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag').map(p=>p.id),`${v?.plate||''} ${fd(x.date)}`)}),
   hometab:b=>{S.home=b.dataset.t;render()},
+  xnew:()=>xForm(null),xedit:b=>xForm(b.dataset.id),xsave:b=>busy(b,'Speichere',xSave),
+  xkind:b=>{const f=$('#xf');if(!f)return;const on=b.classList.contains('on');f.querySelectorAll('[data-act=xkind]').forEach(c=>c.classList.remove('on'));if(!on)b.classList.add('on');f.elements.kind.value=on?'':b.dataset.k;
+    const t=f.elements.title;if(!on&&!t.value&&b.dataset.k.startsWith('Schulung')){t.value='Schulung vom Chef';t.select()}},
+  xphoto:b=>busy(b,'Foto',()=>xAddPhotos(false)),xgal:b=>busy(b,'Lade',()=>xAddPhotos(true)),
+  xphdel:b=>{const m=S.m;if(m?.type!=='xedit')return;m.photos.splice(Number(b.dataset.k),1);xPhRender()},
+  xcancel:b=>busy(b,'…',async()=>{const m=S.m;if(m?.added?.length)await removeFiles(m.added);closeM()}),
+  xdel:b=>{const id=b.dataset.id;ask('Diese Arbeit löschen?','Löschen',async()=>{const x=D.extra.find(y=>y.id===id);await removeFiles(x?.photos||[]);await del('extra',id);schedule()})},
   wnew:()=>wissenForm(null),wopen:b=>wissenOpen(b.dataset.id),wedit:b=>wissenForm(b.dataset.id),wsave:b=>busy(b,'Speichere',wissenSave),
   wcancel:b=>busy(b,'…',async()=>{const m=S.m;if(m?.added?.length)await removeFiles(m.added);closeM()}),
   wdel:b=>{const id=b.dataset.id;ask('Diesen Eintrag mit allen Fotos löschen?','Löschen',async()=>{const x=D.wissen.find(y=>y.id===id);await removeFiles((x?.steps||[]).flatMap(s=>s.photos||[]));await del('wissen',id);schedule()})},

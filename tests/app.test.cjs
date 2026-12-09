@@ -168,7 +168,7 @@ click('[data-act=clkpause]');await wait(60);ok(!!d.querySelector('[data-act=clkw
 ok(/Feierabend/.test(d.querySelector('#view').textContent)&&/Letzte Tage/.test(d.querySelector('#view').textContent),'Feierabend und Tagesliste');
 click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');f.elements.t0.value='00:00';click('[data-act=clksave]');await wait(80);const sd=(await docs('stempel'))[0];ok(new Date(sd.data.events[0].at).getHours()===0&&new Date(sd.data.events[0].at).getMinutes()===0,'Zeiten korrigierbar')}
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);{const vt=d.querySelector('#view').textContent;const tl=[...d.querySelectorAll('.tiles .tile')].map(a=>a.getAttribute('href'));
-ok(!tl.includes('#suche')&&!tl.includes('#checklisten')&&!tl.includes('#technik'),'Startseite ohne Suche, Checklisten, Technik-Kachel');ok(!/Fällige Arbeiten/.test(vt)&&/Heute bearbeitet/.test(vt),'Startseite: Heute bearbeitet, keine fälligen Arbeiten')}
+ok(!tl.includes('#suche')&&!tl.includes('#checklisten')&&!tl.includes('#technik'),'Startseite ohne Suche, Checklisten, Technik-Kachel');ok(!/Fällige Arbeiten/.test(vt)&&/Heute gemacht/.test(vt),'Startseite: Heute gemacht, keine fälligen Arbeiten')}
 // Gelernt
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=wissen]');await wait(20);ok(/Hier trägst du ein, was dir beigebracht wird/.test(d.querySelector('#view').textContent),'Reiter Gelernt');
 click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elements.title.value='RDKS anlernen VW';f.elements.cat.value='Reifen';
@@ -180,5 +180,16 @@ click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elemen
  ok(/RDKS anlernen VW/.test(d.querySelector('#view').textContent)&&/2 Schritte · 1 Foto/.test(d.querySelector('#view').textContent),'Liste zeigt Eintrag');
  const q=d.querySelector('#wq');q.value='sensoren';q.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(20);ok(/RDKS anlernen VW/.test(d.querySelector('#view').textContent),'Suche findet Text in Schritten');
  const q2=d.querySelector('#wq');q2.value='bremse';q2.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(20);ok(/Nichts gefunden/.test(d.querySelector('#view').textContent),'Suche ohne Treffer');}
+// Andere Arbeiten (Schulung, Montage) bei „Heute gemacht“
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=xnew]');await wait(30);
+{const f=d.querySelector('#xf');ok(!!f&&f.querySelector('input[name=xh][value=Jonas]').checked,'Andere Arbeit: Formular, Tageshelfer vorausgewählt');
+ click('[data-act=xkind][data-k="Schulung / Einweisung"]');await wait(10);ok(f.elements.title.value==='Schulung vom Chef'&&f.elements.kind.value==='Schulung / Einweisung','Art Schulung gewählt, Text vorgeschlagen');
+ f.elements.from.value='07:30';f.elements.to.value='08:00';click('[data-act=xsave]');await wait(120);}
+click('[data-act=xnew]');await wait(30);{const f=d.querySelector('#xf');click('[data-act=xkind][data-k="Montage / Umbau"]');f.elements.title.value='Für den neuen Achsmessstand an die Bühne montiert';f.elements.details.value='Ausrichten, Bohren, Gewinde schneiden';f.elements.mins.value='150';
+ f.querySelector('input[name=xh][value=Jonas]').checked=false;click('[data-act=xphoto]');await wait(120);ok(d.querySelectorAll('#xPh img').length===1,'Foto bei anderer Arbeit');click('[data-act=xsave]');await wait(150);}
+{const xs=await docs('extra');ok(xs.length===2&&xs.some(x=>x.data.kind==='Montage / Umbau'&&x.data.photos.length===1&&x.data.mins===150&&!x.data.helpers.length)&&xs.some(x=>x.data.helpers.includes('Jonas')),'2 andere Arbeiten gespeichert');
+ const vt=d.querySelector('#view').textContent;ok(/Schulung vom Chef/.test(vt)&&/Achsmessstand/.test(vt)&&/Gewinde schneiden/.test(vt)&&/07:30–08:00 Uhr/.test(vt),'Andere Arbeiten unter „Heute gemacht“ sichtbar');}
+w.location.hash='statistik';await wait(40);{const vt=d.querySelector('#view').textContent;ok(/2<\/b> andere Arbeiten|2 andere Arbeiten/.test(vt)&&/Achsmessstand/.test(vt)&&/3 h 00 min/.test(vt),'Statistik zählt andere Arbeiten und Zeit')}
+click('[data-act=xedit]');await wait(30);click('[data-act=xdel]');await wait(20);click('[data-act=yes]');await wait(80);ok((await docs('extra')).length===1,'Andere Arbeit löschen');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});
