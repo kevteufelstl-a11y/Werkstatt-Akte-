@@ -167,6 +167,8 @@ click('[data-act=clkpause]');await wait(60);ok(!!d.querySelector('[data-act=clkw
 {const sd=(await docs('stempel'))[0];ok(sd&&sd.data.events.map(e=>e.k).join(',')==='start,pause,weiter,ende','Stempelzeiten gespeichert: '+(sd?sd.data.events.map(e=>e.k).join(','):''))}
 ok(/Feierabend/.test(d.querySelector('#view').textContent)&&/Letzte Tage/.test(d.querySelector('#view').textContent),'Feierabend und Tagesliste');
 click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');f.elements.t0.value='00:00';click('[data-act=clksave]');await wait(80);const sd=(await docs('stempel'))[0];ok(new Date(sd.data.events[0].at).getHours()===0&&new Date(sd.data.events[0].at).getMinutes()===0,'Zeiten korrigierbar')}
+click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');[['t0','07:00'],['t1','09:00'],['t2','09:20'],['t3','16:00']].forEach(([k,v])=>f.elements[k].value=v);click('[data-act=clksave]');await wait(80);
+ const vt=d.querySelector('#view').textContent;ok(/8:55:00/.test(vt)&&/15 bezahlt/.test(vt)&&/8 h 55 min/.test(vt),'Frühstückspause: 15 min der 20 min Pause bezahlt (8:40 + 0:15)')}
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);{const vt=d.querySelector('#view').textContent;const tl=[...d.querySelectorAll('.tiles .tile')].map(a=>a.getAttribute('href'));
 ok(!tl.includes('#suche')&&!tl.includes('#checklisten')&&!tl.includes('#technik'),'Startseite ohne Suche, Checklisten, Technik-Kachel');ok(!/Fällige Arbeiten/.test(vt)&&/Heute gemacht/.test(vt),'Startseite: Heute gemacht, keine fälligen Arbeiten')}
 // Gelernt
