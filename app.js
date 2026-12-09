@@ -325,10 +325,11 @@ function timesHTML(x){if(!(x.times||[]).length)return '';const f=segMs(x.times,'
 function runBar(){const r=running();if(!r.length)return '';return r.map(x=>{const v=veh(x.vehicleId);return `<div class="card stack-v" style="${tint(x.createdBy)};padding:12px 14px;gap:8px"><a href="#akte-${esc(x.vehicleId)}" data-gotab="uebersicht" style="color:inherit;text-decoration:none"><b>${esc(v?.plate||'')}</b> <span class="mute small">${esc(x.order?.kind||String(x.work||'').split('\n')[1]||'')} · ${esc(whoTxt(x))}</span></a><div class="row" style="gap:6px">${timerCtl(x)}</div></div>`}).join('')}
 /* ---------- Stempeluhr (eigene Arbeitszeit, nur auf diesem Gerät + in der Sicherung, nicht im Abgleich) ---------- */
 const clockDoc=d=>D.stempel.find(x=>x.id===(d||today()));
-function clockCalc(doc){const ev=[...(doc?.events||[])].sort((a,b)=>a.at.localeCompare(b.at));let st='aus',since=null,work=0,pause=0;const begin=ev.find(e=>e.k==='start')?.at||null;let end=null;
-  for(const e of ev){const t=Date.parse(e.at);if(st==='arbeit')work+=t-since;if(st==='pause')pause+=t-since;
-    if(e.k==='start'||e.k==='weiter'){st='arbeit';end=null}else if(e.k==='pause')st='pause';else if(e.k==='ende'){st='fertig';end=e.at}since=t}
-  const paid=Math.min(pause,FREE_PAUSE);return {st,since:since?new Date(since).toISOString():null,work,pause,paid,total:work+paid,begin,end,ev}}
+function clockCalc(doc){const ev=[...(doc?.events||[])].sort((a,b)=>a.at.localeCompare(b.at));let st='aus',since=null,work=0,pause=0;const pauses=[];const begin=ev.find(e=>e.k==='start')?.at||null;let end=null;
+  for(const e of ev){const t=Date.parse(e.at);if(st==='pause'&&pauses.length&&e.k!=='pause')pauses[pauses.length-1].e=e.at;if(st==='arbeit')work+=t-since;if(st==='pause')pause+=t-since;
+    if(e.k==='start'||e.k==='weiter'){st='arbeit';end=null}else if(e.k==='pause'){st='pause';pauses.push({s:e.at,e:null})}else if(e.k==='ende'){st='fertig';end=e.at}since=t}
+  const paid=Math.min(pause,FREE_PAUSE);return {st,since:since?new Date(since).toISOString():null,work,pause,paid,total:work+paid,pauses,begin,end,ev}}
+const pauseList=c=>c.pauses.length?`<div class="mute small" style="width:100%">Pausen: ${c.pauses.map(p=>hm(p.s)+'–'+(p.e?hm(p.e):'…')+(p.e?' ('+Math.round((Date.parse(p.e)-Date.parse(p.s))/6e4)+' min)':'')).join(' · ')}</div>`:'';
 /* Frühstückspause: die ersten 15 Minuten Pause am Tag werden bezahlt (zählen zur Arbeitszeit) */
 const FREE_PAUSE=15*6e4;
 const liveTotal=c=>{const el=c.since?Date.now()-Date.parse(c.since):0;return c.total+(c.st==='arbeit'?el:c.st==='pause'?Math.min(el,Math.max(0,FREE_PAUSE-c.pause)):0)};
@@ -347,10 +348,10 @@ function clockView(){const c=clockCalc(clockDoc());const big=(act,label,cls,icn)
   return `<div class="card stack-v"><h2>Stempeluhr</h2>
   <div class="grid g2" style="gap:10px"><div class="c2"><div class="mute small">Arbeitszeit heute</div><div style="font-size:30px">${totalTick(c)}</div></div>
     <div class="c2"><div class="mute small">Pause heute</div><div style="font-size:30px">${c.st==='pause'?clockTick(c.pause,c.since):'<b class="tick">'+fclock(c.pause)+'</b>'}</div><div class="mute small">davon 15 min Frühstück bezahlt</div></div></div>
-  <div class="small">${c.begin?`Arbeitsbeginn <b>${hm(c.begin)}</b>`:'Noch nicht eingestempelt.'}${c.end?` · Feierabend <b>${hm(c.end)}</b>`:''}${c.st==='pause'?` · Pause seit <b>${hm(c.since)}</b>`:''}</div>
+  <div class="small">${c.begin?`Arbeitsbeginn <b>${hm(c.begin)}</b>`:'Noch nicht eingestempelt.'}${c.end?` · Feierabend <b>${hm(c.end)}</b>`:''}${c.st==='pause'?` · Pause seit <b>${hm(c.since)}</b>`:''}</div>${pauseList(c)}
   ${pauseHint(c)}<div class="stack-v" style="gap:10px">${btns}</div>
   ${c.ev.length?`<button class="btn sm ghost" data-act="clkedit" data-id="${today()}">Zeiten von heute korrigieren</button>`:''}</div>
-  <div class="card"><h2>Letzte Tage</h2><p class="small">Diese Woche: <b>${fdur(wk)}</b></p>${days.length?days.map(x=>{const k=clockCalc(x);return `<div class="li"><b class="grow">${fd(x.id)}</b><span class="small">${k.begin?hm(k.begin):'–'}–${k.end?hm(k.end):k.st==='fertig'?'':'…'}</span><span class="small">Pause ${Math.round(k.pause/6e4)} min${k.paid?` (${Math.round(k.paid/6e4)} bezahlt)`:''}</span><b>${fdur(k.total)}</b><button class="icb" data-act="clkedit" data-id="${esc(x.id)}" aria-label="Korrigieren">${ic('edit')}</button></div>`}).join(''):empty('Noch keine Stempelzeiten.')}</div>`}
+  <div class="card"><h2>Letzte Tage</h2><p class="small">Diese Woche: <b>${fdur(wk)}</b></p>${days.length?days.map(x=>{const k=clockCalc(x);return `<div class="li" style="flex-wrap:wrap"><b class="grow">${fd(x.id)}</b><span class="small">${k.begin?hm(k.begin):'–'}–${k.end?hm(k.end):k.st==='fertig'?'':'…'}</span><span class="small">Pause ${Math.round(k.pause/6e4)} min${k.paid?` (${Math.round(k.paid/6e4)} bezahlt)`:''}</span><b>${fdur(k.total)}</b><button class="icb" data-act="clkedit" data-id="${esc(x.id)}" aria-label="Korrigieren">${ic('edit')}</button>${pauseList(k)}</div>`}).join(''):empty('Noch keine Stempelzeiten.')}</div>`}
 const CLK={start:'Arbeitsbeginn',pause:'Pause',weiter:'Pause beendet',ende:'Feierabend'};
 function clockEdit(id){const doc=clockDoc(id)||{date:id,events:[]};S.m={type:'clock',id};const ev=[...doc.events].sort((a,b)=>a.at.localeCompare(b.at));
   modal('Zeiten korrigieren – '+fd(id),`<form id="ckf" class="stack-v" onsubmit="return false">${ev.map((e,i)=>`<div class="row" style="flex-wrap:nowrap"><select name="k${i}" style="flex:1">${Object.entries(CLK).map(([k,l])=>`<option value="${k}"${e.k===k?' selected':''}>${l}</option>`).join('')}<option value="x">– löschen –</option></select><input type="time" name="t${i}" value="${hm(e.at)}" style="width:120px"></div>`).join('')}
