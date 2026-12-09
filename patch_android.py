@@ -15,7 +15,7 @@ for d in os.listdir('android-res'):
         shutil.copy('android-res/%s/%s' % (d, f), '%s/%s/%s' % (res, d, f))
 bg = res + '/values/ic_launcher_background.xml'
 if os.path.exists(bg):
-    open(bg, 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#08090b</color>\n</resources>\n')
+    open(bg, 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#00000000</color>\n</resources>\n')
 
 # Handy-KI (ML Kit GenAI) braucht mindestens Android 8 (API 26)
 vg = a + '/variables.gradle'
