@@ -444,6 +444,47 @@ async function xSave(){const f=new FormData($('#xf'));const g=k=>String(f.get(k)
   await put('extra',m.id||newId(),{...(old?clean(old):{}),date:g('date'),kind:g('kind'),title:g('title'),details:g('details'),from:g('from'),to:g('to'),mins:g('mins')===''?'':Number(g('mins')),helpers:f.getAll('xh').map(String),photos:[...m.photos],createdAt:old?.createdAt||now(),updatedAt:now()});
   closeM();toast(g('date')===today()?'Bei „Heute“ eingetragen':'Arbeit gespeichert');schedule()}
 
+
+/* ---------- Arbeitsbericht (Akte) + Drucken ---------- */
+function repLines(x){const o=x.order?normOrder(x.order):null;const L=[];
+  if(o&&isRep(x.order)){for(const c of (o.cats||[]))L.push(c);if(o.task)L.push('Auftrag: '+o.task);if(o.befund)L.push('Befund: '+o.befund);if(o.done)L.push('Gemacht: '+o.done);for(const [k,l] of REPCHK)if(o.rchk?.[k])L.push(l)}
+  else if(o){for(const t of jobTxt(o))L.push(t);for(const [k,l] of ARB)if(o.arb?.[k])L.push(l+(k==='rdks'&&o.kalib?` (${o.kalib} min Kalibrierungsfahrt)`:''));
+    if((o.druckVA??'')!==''||(o.druckHA??'')!=='')L.push(`Reifendruck VA ${(o.druckVA??'')===''?'–':String(o.druckVA).replace('.',',')} / HA ${(o.druckHA??'')===''?'–':String(o.druckHA).replace('.',',')} bar`)}
+  else L.push(...lines(x.work));
+  return L}
+const repBy=x=>x.createdBy||meName();
+function repCard(x,v){const ph=[...(x.before||[]).map(p=>({...p,label:'vorher'})),...(x.after||[]).map(p=>({...p,label:'nachher'})),...(x.photos||[])];const o=x.order||{};const ms=segMs(x.times||[]);
+  return `<div class="repc${S.hlO===x.id?' hl':''}" id="rep-${esc(x.id)}" style="${tint(x.createdBy)}"><div class="row between" style="gap:8px"><b class="rept">${fd(x.date)}${o.time?' · '+esc(o.time)+' Uhr':''}</b><span class="badge ${x.status==='offen'?'b-warn':'b-ok'}">${x.status==='offen'?'offen':'erledigt'}</span></div>
+  <div class="small">Bearbeitet von: <b>${esc(repBy(x))}</b>${(x.helpers||[]).length?' · mit '+esc(x.helpers.join(', ')):''}${ms?' · '+fdur(ms):''}${x.km!==''&&x.km!=null?' · '+fkm(x.km):''}</div>
+  <ul class="repl">${repLines(x).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  ${lines(x.parts).length?`<div class="small"><span class="mute">Teile:</span> ${esc(lines(x.parts).join(', '))}</div>`:''}${x.defects?`<div class="small"><span class="badge b-red">Mängel</span> ${esc(x.defects)}</div>`:''}${x.custNote?`<div class="small"><span class="mute">Bemerkung:</span> ${esc(x.custNote)}</div>`:''}${x.notes?`<div class="small"><span class="mute">Notiz:</span> ${esc(x.notes)}</div>`:''}
+  ${ph.length?`<div class="thumbs" style="margin-top:8px">${ph.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="Foto"><small>${esc(p.label||'Foto')}</small></button>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-act="repprint" data-id="${esc(v.id)}" data-o="${esc(x.id)}">🖨 Drucken</button>${x.type==='auftrag'?`<button class="btn sm ghost" data-act="dwopen" data-id="${esc(x.id)}">Bearbeiten</button>`:''}</div></div>`}
+function reportPanel(v){const vs=visitsOf(v.id).filter(x=>x.type==='auftrag'||x.work);
+  return `<div class="card"><div class="row between"><h2>Gemachte Arbeiten (${vs.length})</h2>${vs.length?`<button class="btn sm pri" data-act="repprint" data-id="${esc(v.id)}">🖨 Alles drucken</button>`:''}</div>${vs.length?vs.map(x=>repCard(x,v)).join(''):empty('Hier stehen später alle Arbeiten an diesem Fahrzeug.')}</div>`}
+function reportHTML(v,list){const c=custOf(v);const firm=setting().name||'Kleinwerk';const by=[...new Set(list.map(repBy))].join(', ');
+  const rows=list.map(x=>{const L=repLines(x);const o=x.order||{};const extra=[lines(x.parts).length?'Teile: '+lines(x.parts).join(', '):'',x.defects?'Hinweis / Mängel: '+x.defects:'',x.km!==''&&x.km!=null?'Kilometerstand: '+fkm(x.km):''].filter(Boolean);
+    return `<tr class="day"><td colspan="3">${fd(x.date)}${o.time?' · '+esc(o.time)+' Uhr':''}${x.status==='offen'?' (offen)':''}</td></tr>`+L.map((t,i)=>`<tr><td class="n">${i+1}</td><td>${esc(t)}</td><td class="c">✓</td></tr>`).join('')+extra.map(t=>`<tr><td></td><td class="x" colspan="2">${esc(t)}</td></tr>`).join('')}).join('');
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Arbeitsbericht ${esc(v.plate)}</title><style>
+@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:11pt/1.45 Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.hd h1{font-size:20pt;margin:0;letter-spacing:.02em}.firm{font-size:13pt;font-weight:bold;text-align:right}
+.by{border:1.5px solid #000;padding:8px 10px;margin:0 0 14px;font-size:12pt}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;margin-bottom:16px}.meta div span{display:inline-block;min-width:95px;color:#444}
+table{width:100%;border-collapse:collapse}th{text-align:left;border-bottom:1.5px solid #000;padding:5px 4px;font-size:10pt}td{padding:5px 4px;border-bottom:1px solid #bbb;vertical-align:top}
+td.n{width:28px;color:#444}td.c{width:30px;text-align:center}td.x{font-size:10pt;color:#222;font-style:italic}tr.day td{font-weight:bold;background:#eee;border-bottom:1px solid #000;padding-top:8px}
+.ft{margin-top:26px;font-size:9pt;color:#444;border-top:1px solid #000;padding-top:6px;display:flex;justify-content:space-between}
+</style></head><body><div class="hd"><h1>Arbeitsbericht</h1><div class="firm">${esc(firm)}</div></div>
+<div class="by">Ihr Auftrag wurde bearbeitet von: <b>${esc(by)}</b></div>
+<div class="meta"><div><span>Kennzeichen:</span> <b>${esc(v.plate)}</b></div><div><span>Datum:</span> ${list.length===1?fd(list[0].date):fd(list[list.length-1].date)+' – '+fd(list[0].date)}</div>
+<div><span>Fahrzeug:</span> ${esc([v.fzart&&v.fzart!=='PKW'?v.fzart:'',[v.make,v.model,v.engine].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||'–')}</div>${(c?.name||list.find(x=>x.order?.name)?.order?.name)?`<div><span>Kunde:</span> ${esc(c?.name||list.find(x=>x.order?.name)?.order?.name)}</div>`:''}</div>
+<table><thead><tr><th>Pos.</th><th>Ausgeführte Arbeit</th><th>Erl.</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="ft"><span>Erstellt am ${fd(today())}</span><span>${esc(firm)}</span></div></body></html>`}
+async function printReport(vid,oid){const v=veh(vid);if(!v)return;let list=visitsOf(v.id).filter(x=>x.type==='auftrag'||x.work);if(oid)list=list.filter(x=>x.id===oid);if(!list.length)throw new Error('Nichts zum Drucken.');
+  const html=reportHTML(v,list);const name='Arbeitsbericht '+v.plate;const pr=plug('Printer');
+  if(pr){try{await pr.print({html,name});return}catch(e){console.warn('Drucken',e)}}
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.srcdoc=html;window.__lastPrint=html;
+  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)}}
+
 /* ---------- Statistik ---------- */
 const KINDS=['Reifen neu (4)','Reifen neu (2)','Räderwechsel','Vorbereitung (montieren)','Nur umschrauben','Räder umstecken','Reifen umziehen','Reifenreparatur','Felgenreparatur','Ventilreparatur','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
 function deriveKind(o){if(isRep(o))return o.kind||(o.cats||[])[0]||'Reparatur';o=normOrder(o);const J=o.jobs;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.felge&&!J.neu&&!J.wechsel)return 'Felgenreparatur';if(J.ventil&&!J.neu&&!J.wechsel)return 'Ventilreparatur';if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
@@ -476,8 +517,10 @@ V.schnellservice=()=>`<div class="stack-v"><h1>Schnellservice</h1><button class=
   return (oo.length?`<div class="card"><h2>Offen (${oo.length})</h2>${oo.map(x=>orderRow(x)).join('')}</div>`:'')+`<div class="card"><h2>Heute erledigt (${dn.length})</h2>${dn.length?dn.map(histRow).join(''):empty('Heute noch kein Schnellservice.')}</div>`})()}</div>`;
 V.stempeluhr=()=>`<div class="stack-v">${clockLine()}${clockView()}</div>`;
 V.gelernt=()=>`<div class="stack-v"><h1>Gelernt</h1>${wissenView()}</div>`;
-function histRow(x){const v=veh(x.vehicleId);const o=normOrder(x.order||{});const c=v?custOf(v):null;const what=x.order?(isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 ')+repSum(x.order):jobTxt(o).join(' · ')):String(x.work||'').slice(0,80);const ms=segMs(x.times||[]);
-  return `<button class="li hrow" data-act="dwopen" data-id="${esc(x.id)}" style="${tint(x.createdBy)}"><b class="ordt">${esc(o.time||'––:––')}</b>${plate(v?.plate||o.plate||'',1)}<span class="grow" style="text-align:left">${fzTag(v?.fzart||x.order?.fzart)} ${esc(c?.name||o.name||'')}<span class="mute small" style="display:block">${esc(what||'')}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</span></span><span class="small" style="text-align:right">${x.status==='erledigt'?'<span class="badge b-ok">erledigt</span>':'<span class="badge b-warn">offen</span>'}${ms?'<br>'+fdur(ms):''}</span></button>`}
+const JSHORT={neu:'Neue Reifen',wechsel:'Räderwechsel',vorb:'Vorbereitung',umschr:'Umschrauben',rep:'Reifenreparatur',felge:'Felgenreparatur',ventil:'Ventilreparatur'};
+function jobTitle(x){const o=x.order;if(!o)return String(x.work||'').split('\n')[0].slice(0,40)||'Arbeit';if(isRep(o))return (o.cats||[]).join(', ')||(isQuick(o)?'Schnellservice':'Reparatur');const J=normOrder(o).jobs||{};return Object.keys(JSHORT).filter(k=>J[k]).map(k=>JSHORT[k]).join(', ')||kindOf(x)}
+function histRow(x){const v=veh(x.vehicleId);const o=normOrder(x.order||{});const fa=v?.fzart||x.order?.fzart;const car=fa&&fa!=='PKW'?(FZI[fa]||'')+' '+fa:[v?.make,v?.model].filter(Boolean).join(' ');const ic2=x.order&&isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 '):'';
+  return `<button class="li hrow" data-act="dwopen" data-id="${esc(x.id)}" style="${tint(x.createdBy)}"><b class="ordt">${esc(o.time||'––:––')}</b>${plate(v?.plate||o.plate||'',1)}<span class="hmid"><b>${ic2}${esc(jobTitle(x))}</b>${car?`<span class="mute small">${esc(car)}</span>`:''}</span><span class="hst ${x.status==='erledigt'?'ok':'op'}" title="${x.status}">${x.status==='erledigt'?'✓':'•'}</span></button>`}
 V.auftraege=()=>{const all=D.visits.filter(x=>x.type==='auftrag').sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.order?.time||'').localeCompare(String(a.order?.time||'')));
   const g={};for(const x of all)(g[x.date]=g[x.date]||[]).push(x);const xd={};for(const x of xMine())(xd[x.date]=xd[x.date]||[]).push(x);
   let keys=[...new Set([...Object.keys(g),...Object.keys(xd),today()])].sort().reverse();if(S.hd)keys=[S.hd];
@@ -522,7 +565,7 @@ V.akte=arg=>{const v=veh(arg);if(!v)return S.dbState==='ok'?empty('Diese Fahrzeu
   ${(()=>{const oo=openOrders(v.id);return oo.length?`<div class="card hint"><b>Offene Aufträge</b>${oo.map(x=>orderRow(x,false)).join('')}</div>`:''})()}
   ${notesCard(v)}
   ${v.nextHint?`<div class="card hint"><b>Hinweis für diesen Besuch</b><p style="white-space:pre-wrap">${esc(v.nextHint)}</p></div>`:''}
-  <div class="card last"><div class="mute small">Zuletzt gemacht</div>${lv?`<h3 style="margin-top:4px">${fd(lv.date)} · ${fkm(lv.km)}</h3><p style="white-space:pre-wrap">${esc(lv.work)}</p>${lv.defects?`<p class="small"><span class="badge b-red">Mängel</span> ${esc(lv.defects)}</p>`:''}`:'<p>Noch kein Werkstattbesuch dokumentiert.</p>'}</div>
+  ${reportPanel(v)}
   <div class="tabs" role="tablist">${TT.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
   <section class="card">${panel(v)}</section></div>`};
 function notesOf(id){return D.notes.filter(x=>x.vehicleId===id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')))}
@@ -925,7 +968,7 @@ function repDone(id){const x=D.visits.find(y=>y.id===id);if(!x)return;const v=ve
   const hl=[...new Set([...others(),...(x.helpers||[])])].filter(h=>n(h)!==n(x.createdBy||meName()));const ph=(x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag');
   modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="rd" class="stack-v" onsubmit="return false">
   <div class="c2 small" style="${tint(x.createdBy)}"><b>${o.quick?'Schnellservice':'Reparatur'}${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}${(o.cats||[]).length?`<div><b>${esc(o.cats.join(', '))}</b></div>`:''}${o.task?`<div style="white-space:pre-wrap">${esc(o.task)}</div>`:''}${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
-    <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><a class="btn sm ghost" href="#akte-${esc(x.vehicleId)}" data-act="close">Akte öffnen</a></div></div>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><button type="button" class="btn sm ghost" data-act="goakte" data-id="${esc(x.vehicleId)}" data-o="${esc(x.id)}">Akte öffnen</button></div></div>
   <div class="row" id="dwTimer" style="gap:6px">${timerCtl(x,true)}</div>
   <label class="f">Befund / Ursache<textarea name="befund" placeholder="z. B. Leuchtmittel H7 links defekt, Masse am Rücklicht korrodiert">${esc(o.befund||'')}</textarea></label>
   <label class="f">Was wurde gemacht?<textarea name="done" placeholder="z. B. Leuchtmittel getauscht, Massepunkt gereinigt, Scheinwerfer eingestellt">${esc(o.done||'')}</textarea></label>
@@ -955,7 +998,7 @@ function doneForm(id){const x=D.visits.find(y=>y.id===id);if(!x)return;if(isRep(
   const ph=(x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag');
   modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="dw" class="stack-v" onsubmit="return false">
   <div class="c2 small" style="${tint(x.createdBy)}"><b>Auftrag${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}<ul style="margin:.4em 0 0 1.1em;padding:0">${jobTxt(o).map(t=>`<li>${esc(t)}</li>`).join('')||'<li>keine Angabe</li>'}</ul>${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
-    <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><a class="btn sm ghost" href="#akte-${esc(x.vehicleId)}" data-act="close">Akte öffnen</a></div></div>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><button type="button" class="btn sm ghost" data-act="goakte" data-id="${esc(x.vehicleId)}" data-o="${esc(x.id)}">Akte öffnen</button></div></div>
   ${openQs(o).length?`<div class="c2 stack-v" style="border-color:var(--amber);gap:8px"><b style="color:var(--amber)">Noch offen – beim Büro nachfragen</b>${openQs(o).map(q=>oqHTML(x.id,q)).join('')}</div>`:''}
   ${felgeHint(o)?'<div class="banner err"><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b></div>':''}
   <div class="row" id="dwTimer" style="gap:6px">${timerCtl(x,true)}</div>
@@ -1246,6 +1289,8 @@ async function aiSend(q){q=String(q||'').trim();if(!q||S.aiBusy)return;if(!S.sam
 /* ---------- Aktionen ---------- */
 const ACT={
   close:closeM,
+  goakte:b=>{closeM();S.tab='uebersicht';S.hlO=b.dataset.o||'';const h='akte-'+b.dataset.id;if(location.hash.slice(1)===h)render();else location.hash=h;setTimeout(()=>{const e=S.hlO&&document.getElementById('rep-'+S.hlO);if(e)e.scrollIntoView({block:'start'})},120)},
+  repprint:b=>busy(b,'Drucken',()=>printReport(b.dataset.id,b.dataset.o)),
   yes:b=>busy(b,'Bitte warten',async()=>{await S.m.fn();closeM()}),
   gosearch:()=>{S.q=$('#hq')?.value||'';location.hash='suche'},
   tab:b=>{S.tab=b.dataset.t;render()},ftab:b=>{S.ftab=b.dataset.t;render()},wf:b=>{S.wf=b.dataset.t;render()},

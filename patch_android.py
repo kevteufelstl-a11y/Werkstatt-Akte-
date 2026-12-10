@@ -42,3 +42,68 @@ if (System.getenv("KS_FILE")) {
 '''
 open(g, 'w', encoding='utf-8').write(s)
 print('Android-Projekt angepasst')
+
+# Drucken: kleines eigenes Plugin (Android-Druckdialog, auch "Als PDF speichern")
+jd = a + '/app/src/main/java/de/kevin/werkstattakte'
+os.makedirs(jd, exist_ok=True)
+open(jd + '/PrinterPlugin.java', 'w', encoding='utf-8').write('''package de.kevin.werkstattakte;
+
+import android.content.Context;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "Printer")
+public class PrinterPlugin extends Plugin {
+    private WebView printView;
+
+    @PluginMethod
+    public void print(final PluginCall call) {
+        final String html = call.getString("html", "");
+        final String name = call.getString("name", "Kleinwerk");
+        getActivity().runOnUiThread(() -> {
+            try {
+                WebView w = new WebView(getActivity());
+                printView = w;
+                w.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        try {
+                            PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                            PrintDocumentAdapter ad = view.createPrintDocumentAdapter(name);
+                            pm.print(name, ad, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                            call.resolve();
+                        } catch (Exception e) {
+                            call.reject(String.valueOf(e.getMessage()));
+                        }
+                    }
+                });
+                w.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+}
+''')
+ma = jd + '/MainActivity.java'
+open(ma, 'w', encoding='utf-8').write('''package de.kevin.werkstattakte;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PrinterPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+''')
+print('Drucken-Plugin eingebaut')

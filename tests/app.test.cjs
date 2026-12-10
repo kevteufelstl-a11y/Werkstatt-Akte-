@@ -266,6 +266,11 @@ w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);c
  w.location.hash='start';await wait(40);ok(/Anhänger/.test(d.querySelector('#view').textContent),'Anhänger in der Liste markiert');
 }
 w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');await wait(30);{const f=d.querySelector('#rf');f.elements.plate.value='BOR-AH 44';f.elements.plate.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(10);ok(f.querySelector('input[name=fzart][value="Anhänger"]').checked,'Bekannter Anhänger wird vorausgewählt');click('[data-act=close]');await wait(20);}
+// Akte: Gemachte Arbeiten + Drucken
+{const vv=(await docs('visits')).map(x=>({id:x.id,...x.data})).find(x=>x.order?.plate==='BOR-FV 5');w.location.hash='start';await wait(40);click(`[data-act=dwopen][data-id="${vv.id}"]`);await wait(40);click('#dw [data-act=goakte]');await wait(80);
+ ok(/^#akte-/.test(w.location.hash)&&d.querySelector('#modal').hidden,'Akte öffnen aus Gemachte Arbeit');const vt=d.querySelector('#view').textContent;
+ ok(/Gemachte Arbeiten/.test(vt)&&/Bearbeitet von: Kevin Klein/.test(vt)&&/Felgenreparatur – VL Bordstein/.test(vt),'Akte listet gemachte Arbeiten');ok(!!d.querySelector('.repc [data-act=photo]'),'Fotos in der Akte antippbar');
+ click(`[data-act=repprint][data-o="${vv.id}"]`);await wait(60);const h=w.__lastPrint||'';ok(/Ihr Auftrag wurde bearbeitet von: <b>Kevin Klein<\/b>/.test(h)&&/Felgenreparatur – VL Bordstein/.test(h)&&/BOR-FV 5/.test(h)&&!/<img/.test(h),'Druckansicht schwarz-weiß mit Aufgaben');}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
