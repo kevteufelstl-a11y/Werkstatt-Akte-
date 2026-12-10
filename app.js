@@ -119,7 +119,7 @@ function toast(t,err){const d=document.createElement('div');d.className='t'+(err
 async function busy(btn,label,fn){if(btn?.disabled)return;const old=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML=`<span class="spin"></span> ${esc(label)}`}
   try{return await fn()}catch(e){console.error(e);toast(e?.message||String(e),true)}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=old}}}
 function modal(title,html){$('#mt').textContent=title;$('#mb').innerHTML=html;$('#modal').hidden=false;$('#mb').scrollTop=0;hydrate()}
-function closeM(){if(S.m?.type==='voice')voiceStop();$('#modal').hidden=true;$('#mb').innerHTML='';S.m=null}
+function closeM(){if(S.vOn)voiceStop();$('#modal').hidden=true;$('#mb').innerHTML='';S.m=null}
 function ask(text,yes,fn){S.m={type:'ask',fn};modal('Bitte bestätigen',`<p>${esc(text)}</p><div class="row" style="margin-top:16px"><button class="btn danger" data-act="yes">${esc(yes)}</button><button class="btn" data-act="close">Abbrechen</button></div>`)}
 const route=()=>{const h=decodeURIComponent(location.hash.slice(1))||'start';const i=h.indexOf('-');return i<0?{r:h,arg:''}:{r:h.slice(0,i),arg:h.slice(i+1)}};
 function schedule(){if(S.raf)return;S.raf=requestAnimationFrame(()=>{S.raf=0;const a=document.activeElement;if(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.dirty=true;return}render()})}
@@ -1134,11 +1134,17 @@ async function voiceToggle(taSel='#vText',onUpd=vPrev,btn=vBtn,onEnd=()=>{}){con
   const sr=SR();if(!sr)throw new Error('Die Spracheingabe geht nur in der installierten App. Du kannst den Text auch eintippen oder das Mikrofon der Tastatur benutzen.');
   let p=await sr.checkPermissions().catch(()=>({}));if(p.speechRecognition!=='granted')p=await sr.requestPermissions();if(p.speechRecognition!=='granted')throw new Error('Mikrofon nicht erlaubt. Bitte in den Android-Einstellungen bei der App das Mikrofon erlauben.');
   const av=await sr.available().catch(()=>({available:false}));if(!av.available)throw new Error('Auf dem Handy ist keine Spracherkennung verfügbar (Google-App bzw. Sprachdienst fehlt).');
-  const base=ta.value.trim();await sr.removeAllListeners();
-  await sr.addListener('partialResults',d=>{const tx=(d.matches||[])[0];if(tx!=null&&ta.isConnected){ta.value=(base?base+', ':'')+tx;onUpd()}});
-  await sr.addListener('listeningState',d=>{if(d.status==='stopped'){S.vOn=false;btn();onEnd()}});
+  // Android hört nach kurzer Stille von selbst auf – wir starten dann sofort neu, bis „Stopp“ getippt wird (max. 5 Minuten)
+  let base=ta.value.trim(),cur='',timer=null,fails=0,ended=false;const t0=Date.now();const sess=S.vSess=(S.vSess||0)+1;
+  const show=()=>{ta.value=[base,cur].filter(Boolean).join(', ');onUpd()};
+  const finish=()=>{if(ended)return;ended=true;clearTimeout(timer);if(cur){base=[base,cur].filter(Boolean).join(', ');cur=''}S.vOn=false;btn();onEnd()};
+  const go=async()=>{if(!S.vOn||S.vSess!==sess)return;try{await sr.start({language:'de-DE',maxResults:1,partialResults:true,popup:false});fails=0}catch(e){if(!S.vOn||S.vSess!==sess)return;if(++fails>8)return finish();again()}};
+  const again=()=>{if(timer)return;timer=setTimeout(()=>{timer=null;if(!S.vOn||S.vSess!==sess||!ta.isConnected||Date.now()-t0>300000){if(S.vSess===sess){S.vOn=false;sr.stop?.().catch?.(()=>{})}return finish()}if(cur){base=[base,cur].filter(Boolean).join(', ');cur=''}go()},250)};
+  await sr.removeAllListeners();
+  await sr.addListener('partialResults',d=>{const tx=(d.matches||[])[0];if(tx!=null&&ta.isConnected&&S.vSess===sess){cur=tx;show()}});
+  await sr.addListener('listeningState',d=>{if(d.status!=='stopped'||S.vSess!==sess)return;if(S.vOn)again();else finish()});
   S.vOn=true;btn();try{await sr.start({language:'de-DE',maxResults:1,partialResults:true,popup:false})}catch(e){S.vOn=false;btn();throw new Error('Spracherkennung: '+(e?.message||e))}}
-function vBtn(){const b=$('#vMic');if(!b)return;b.innerHTML=S.vOn?`<span class="spin"></span><span>Ich höre zu … (tippen = Stopp)</span>`:`${ic('mic')}<span>${$('#vText')?.value.trim()?'Weiter ansagen':'Jetzt ansagen'}</span>`}
+function vBtn(){const b=$('#vMic');if(!b)return;b.innerHTML=S.vOn?`<span class="spin"></span><span>Ich höre zu … sprich ruhig mit Pausen (tippen = Stopp)</span>`:`${ic('mic')}<span>${$('#vText')?.value.trim()?'Weiter ansagen':'Jetzt ansagen'}</span>`}
 const VLAB=[['time','Uhrzeit'],['plate','Kennzeichen'],['name','Kunde'],['phone','Telefon'],['km','Km'],['spec','Reifen']];
 function vPrev(){const el=$('#vPrev');if(!el)return;const o=parseSpoken($('#vText').value);const it=VLAB.filter(([k])=>o[k]!=null&&o[k]!=='').map(([k,l])=>[l,o[k]]);
   const J=JOBS.filter(([k])=>o.jobs[k]).map(x=>x[1]);if(J.length)it.push(['Arbeit',J.join(', ')]);if(o.qty)it.push(['Anzahl',o.qty]);
@@ -1162,7 +1168,7 @@ async function voiceTake(){const tx=$('#vText').value.trim();if(!tx)throw new Er
 function dvMissing(o,x){const f=$('#dw');const miss=[];const val=k=>f?f.elements[k]?.value:(k==='km'?x.km:o[k]);
   if(!String(val('km')??'').trim())miss.push('Kilometerstand');if(!String(val('druckVA')??'').trim()||!String(val('druckHA')??'').trim())miss.push('Luftdruck');
   const q=openQs(o).map(y=>y.t.replace('?',''));return miss.length||q.length?`<span style="color:var(--amber)">Noch nicht da: ${esc([...miss,...q].join(' · '))}</span>`:'<span class="mute">Alles Wichtige ist eingetragen.</span>'}
-function dvBtn(){const b=$('#dvMic');if(b)b.innerHTML=S.vOn?`<span class="spin"></span><span>Ich höre zu … (tippen = Stopp)</span>`:`${ic('mic')}<span>${$('#dvText')?.value.trim()?'Weiter ansagen':'Ansagen'}</span>`}
+function dvBtn(){const b=$('#dvMic');if(b)b.innerHTML=S.vOn?`<span class="spin"></span><span>Ich höre zu … sprich ruhig mit Pausen (tippen = Stopp)</span>`:`${ic('mic')}<span>${$('#dvText')?.value.trim()?'Weiter ansagen':'Ansagen'}</span>`}
 function dvApply(){const f=$('#dw'),ta=$('#dvText');if(!f||!ta||S.m?.type!=='done')return;const x=D.visits.find(y=>y.id===S.m.id);const o=parseSpoken(ta.value,'done');
   const setv=(k,v)=>{const el=f.elements[k];if(el&&v!=null&&v!==''){el.value=String(v);el.classList.add('ai')}};
   setv('km',o.km);setv('druckVA',o.druckVA!=null?String(o.druckVA).replace('.',','):null);setv('druckHA',o.druckHA!=null?String(o.druckHA).replace('.',','):null);setv('kalib',o.kalib);setv('monteur',o.monteur);
