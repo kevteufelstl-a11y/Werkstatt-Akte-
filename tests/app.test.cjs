@@ -235,5 +235,9 @@ w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=reifen]'
 w.location.hash='akte-12ABC3';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='NL','NL-Kennzeichen gelb mit NL')}
 w.location.hash='akte-BORLI7';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&!pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='D','Deutsches Kennzeichen weiß mit D')}
 ocrNext='KENTEKEN\nGX-123-K\nVolkswagen';w.location.hash='aufnehmen';await wait(30);click('[data-act=capcam]');await wait(150);ok(/GX-123-K/.test(d.querySelector('#plIn')?.value||''),'NL-Kennzeichen per Foto erkannt: '+(d.querySelector('#plIn')?.value||''));
+// Zurück-Knopf
+w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
+ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
+click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});
