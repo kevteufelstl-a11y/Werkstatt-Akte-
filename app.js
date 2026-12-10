@@ -935,7 +935,7 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
 const REPK=['Licht / Elektrik','Bremsen','Motor','Getriebe / Kupplung','Fahrwerk / Lenkung','Abgasanlage','Klima / Heizung','Inspektion / Service','Diagnose / Fehlerspeicher','Karosserie / Glas','Sonstiges'];
 const REPCHK=[['probe','Probefahrt gemacht'],['funktion','Funktion geprüft – alles i. O.'],['fs','Fehlerspeicher ausgelesen / gelöscht'],['info','Kunde informiert']];
 const isRep=o=>o?.mode==='rep';const isQuick=o=>o?.mode==='rep'&&!!o.quick;
-const QK=['Leuchtmittel / Birne','Lichtanlage prüfen','Scheibenwischer','Scheibenwaschwasser','Kühlflüssigkeit prüfen / auffüllen','Öl prüfen / nachfüllen','AdBlue auffüllen','Reifendruck prüfen','Batterie prüfen','Bremsflüssigkeit prüfen','Innenraumfilter','Kennzeichen montieren','Ventilkappen','Sonstiges'];
+const QK=['Leuchtmittel / Birne','Lichtanlage prüfen','Scheibenwischer','Scheibenwaschwasser','Kühlflüssigkeit prüfen / auffüllen','Öl prüfen / nachfüllen','AdBlue auffüllen','Reifendruck prüfen','Batterie prüfen','Batterie wechseln','Bremsflüssigkeit prüfen','Innenraumfilter','Kennzeichen montieren','Ventilkappen','Sonstiges'];
 const repSum=o=>[(o.cats||[]).join(', '),o.task].filter(Boolean).join(' – ');
 function repText(o){const r=[`${o.quick?'Schnellservice':'Reparatur'}${o.time?' '+o.time+' Uhr':''}${(o.cats||[]).length?': '+o.cats.join(', '):''}`];if(o.task)r.push('- Auftrag: '+o.task);if(o.befund)r.push('- Befund: '+o.befund);if(o.done)r.push('- Gemacht: '+o.done);
   const c=REPCHK.filter(([k])=>o.rchk?.[k]).map(x=>x[1]);if(c.length)r.push('- '+c.join(', '));return r.join('\n')}
