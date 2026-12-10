@@ -173,7 +173,7 @@ click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');[['t
  const vt=d.querySelector('#view').textContent;ok(/8:55:00/.test(vt)&&/15 bezahlt/.test(vt)&&/8 h 55 min/.test(vt),'Frühstückspause: 15 min der 20 min Pause bezahlt (8:40 + 0:15)')
  ok(/Pausen: 09:00–09:20 \(20 min\)/.test(vt),'Pausenzeiten von–bis in der Liste')}
 w.location.hash='start';await wait(30);{const vt=d.querySelector('#view').textContent;const ts=[...d.querySelectorAll('.htile')].map(b=>b.dataset.t);
-ok(ts.join()==='reifen,reparatur,stempel,wissen,auftraege','Startseite: 5 Kacheln Reifen/Reparatur/Stempeluhr/Gelernt/Auftragshistorie');ok(!d.querySelector('#hq')&&!d.querySelector('.tiles')&&!/Fällige Arbeiten/.test(vt)&&!d.querySelector('[data-act=auftragnew]'),'Startseite aufgeräumt');ok(/Kevin/.test(d.querySelector('.greet').textContent)&&/\d{4}/.test(d.querySelector('.hdate').textContent),'Begrüßung mit Name und Datum')}
+ok(ts.join()==='reifen,reparatur,schnell,stempel,wissen,auftraege','Startseite: 6 Kacheln inkl. Schnellservice');ok(!d.querySelector('#hq')&&!d.querySelector('.tiles')&&!/Fällige Arbeiten/.test(vt)&&!d.querySelector('[data-act=auftragnew]'),'Startseite aufgeräumt');ok(/Kevin/.test(d.querySelector('.greet').textContent)&&/\d{4}/.test(d.querySelector('.hdate').textContent),'Begrüßung mit Name und Datum')}
 click('[data-act=hometab][data-t=auftraege]');await wait(30);ok(w.location.hash==='#auftraege','Auftragshistorie eigene Seite');{const vt=d.querySelector('#view').textContent;ok(/Auftragshistorie/.test(vt)&&/Heute/.test(vt)&&/BOR-FE 1/.test(vt),'Auftragshistorie zeigt Tage und Aufträge');
  const dt=d.querySelector('#hd');dt.value='2020-01-01';dt.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(20);ok(/keine Aufträge/.test(d.querySelector('#view').textContent)&&!!d.querySelector('[data-act=hdall]'),'Datum suchen');click('[data-act=hdall]');await wait(20);ok(/BOR-FE 1/.test(d.querySelector('#view').textContent),'Alle anzeigen')}
 // Gelernt
@@ -238,6 +238,15 @@ w.location.hash='akte-12ABC3';await wait(40);{const pl=d.querySelector('#view .p
 w.location.hash='akte-BORLI7';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&!pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='D','Deutsches Kennzeichen weiß mit D')}
 ocrNext='KENTEKEN\nGX-123-K\nVolkswagen';w.location.hash='aufnehmen';await wait(30);click('[data-act=capcam]');await wait(150);ok(/GX-123-K/.test(d.querySelector('#plIn')?.value||''),'NL-Kennzeichen per Foto erkannt: '+(d.querySelector('#plIn')?.value||''));
 // Zurück-Knopf
+// Schnellservice
+w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=schnell]');await wait(30);ok(w.location.hash==='#schnellservice','Schnellservice-Seite');click('[data-act=quicknew]');await wait(30);
+{const f=d.querySelector('#rf');ok(!!f&&/Scheibenwischer/.test(f.textContent)&&/Kühlflüssigkeit/.test(f.textContent)&&!!f.querySelector('[data-act=rsavedone]'),'Schnellservice-Formular mit Kleinigkeiten');
+ f.elements.plate.value='BOR-QS 7';f.querySelector('input[name=cat][value=Scheibenwischer]').checked=true;f.querySelector('input[name=cat][value="Kühlflüssigkeit prüfen / auffüllen"]').checked=true;click('[data-act=rsavedone]');await wait(150);
+ const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.quick&&x.order.plate==='BOR-QS 7');ok(!!v&&v.status==='erledigt'&&v.doneAt===v.date&&/Scheibenwischer/.test(v.order.done),'Sofort erledigt gespeichert');
+ ok(!d.querySelector('#rf')&&/Heute erledigt \(1\)/.test(d.querySelector('#view').textContent)&&/⚡/.test(d.querySelector('#view').textContent),'Schnellservice in Heute erledigt');}
+click('[data-act=quicknew]');await wait(30);{const f=d.querySelector('#rf');f.elements.plate.value='BOR-QS 8';f.querySelector('input[name=cat][value="Leuchtmittel / Birne"]').checked=true;click('[data-act=rsave]');await wait(150);ok(!!d.querySelector('#rd')&&/Schnellservice/.test(d.querySelector('#rd').textContent),'Schnellservice offen anlegen öffnet Gemachte Arbeit');click('[data-act=close]');await wait(20);}
+w.location.hash='start';await wait(20);w.location.hash='reparatur';await wait(30);ok(!/BOR-QS 8/.test(d.querySelector('#view').textContent),'Schnellservice nicht bei Reparatur');
+w.location.hash='schnellservice';await wait(30);ok(/Offen \(1\)/.test(d.querySelector('#view').textContent),'Offener Schnellservice sichtbar');
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
