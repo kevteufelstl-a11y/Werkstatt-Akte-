@@ -60,7 +60,7 @@ w.location.hash='suche';await wait(25);const q=d.querySelector('#sq');q.value='B
 w.location.hash='einstellungen';await wait(40);click('[data-act=backup]');await wait(1500);ok(shared.length===1&&/\.zip$/.test(shared[0].title),'Sicherung erstellt und geteilt');
 const zb=Buffer.from(w.__zip||'','base64');const file=new w.File([Uint8Array.from(zb)],'s.zip',{type:'application/zip'});const inp=d.querySelector('#rsIn');Object.defineProperty(inp,'files',{value:[file],configurable:true});inp.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(800);ok(/Einspielen/.test(d.querySelector('#mb').textContent),'Sicherung lesbar');click('[data-act=yes]');await wait(800);ok([...d.querySelectorAll('#toast .t')].some(x=>/Sicherung eingespielt: 1 Fahrzeuge, 4 Fotos/.test(x.textContent)),'Sicherung eingespielt');
 // Arbeitsauftrag vom Büro – neues Fahrzeug
-w.location.hash='start';await wait(30);ocrNext='11 00\nTermin\nKennzeichen:\nBOR-TW 211\nName: te Welscher\nTelefon:\n0157-39398882\nReifen:\nNeu\nMenge 4\nwelche?\n185/55 R15\nHifly AS\nEingelagert\nLabel / Bemerkung\n- alte Reifen entsorgen\ngetty 9878\nArbeit:\nKilometerstand 131737\nMonteur';
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);ocrNext='11 00\nTermin\nKennzeichen:\nBOR-TW 211\nName: te Welscher\nTelefon:\n0157-39398882\nReifen:\nNeu\nMenge 4\nwelche?\n185/55 R15\nHifly AS\nEingelagert\nLabel / Bemerkung\n- alte Reifen entsorgen\ngetty 9878\nArbeit:\nKilometerstand 131737\nMonteur';
 click('[data-act=auftragcam]');await wait(150);const af=d.querySelector('#af');ok(!!af,'Auftragsformular geöffnet');
 const E=af.elements;ok(E.plate.value==='BOR-TW 211','Auftrag: Kennzeichen');ok(E.time.value==='11:00','Auftrag: Uhrzeit');ok(E.name.value==='te Welscher','Auftrag: Name');ok(E.phone.value==='0157-39398882','Auftrag: Telefon');
 ok(E.spec.value==='185/55 R15 Hifly AS','Auftrag: Reifen');ok(E.qty.value==='4','Auftrag: Menge');ok(/alte Reifen entsorgen/.test(E.note.value),'Auftrag: Bemerkung');
@@ -73,11 +73,11 @@ const cu=(await docs('customers')).find(x=>x.data.name==='te Welscher');ok(cu&&c
 const ord=(await docs('visits')).find(x=>x.data.type==='auftrag');ok(ord&&ord.data.status==='offen'&&/4× 185\/55 R15 Hifly AS/.test(ord.data.work)&&ord.data.photos.length===0,'Auftrag offen hinterlegt, Foto nicht gespeichert');
 ok(/Offene Aufträge/.test(d.querySelector('#view').textContent),'Offene Aufträge in der Akte');
 // zweiter Auftrag, bestehendes Fahrzeug
-w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-TW 211\nKilometerstand\n140000';click('[data-act=auftragcam]');await wait(150);ok(/Bekanntes Fahrzeug/.test(d.querySelector('#aMatch').textContent)&&/schon einen offenen Auftrag/.test(d.querySelector('#aMatch').textContent),'Bestehende Akte + Doppel-Warnung');
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);ocrNext='Kennzeichen BOR-TW 211\nKilometerstand\n140000';click('[data-act=auftragcam]');await wait(150);ok(/Bekanntes Fahrzeug/.test(d.querySelector('#aMatch').textContent)&&/schon einen offenen Auftrag/.test(d.querySelector('#aMatch').textContent),'Bestehende Akte + Doppel-Warnung');
 click('[data-act=akeep]');click('[data-act=asave]');await wait(200);click('[data-act=close]');await wait(20);
 const ords=(await docs('visits')).filter(x=>x.data.type==='auftrag'&&x.data.vehicleId==='BORTW211');ok(ords.length===2&&ords.some(o=>o.data.photos.length===1),'Zweiter Auftrag in bestehender Akte, Foto per Knopf gespeichert');
 ok((await docs('vehicles')).filter(x=>x.id==='BORTW211').length===1,'Keine doppelte Akte');
-w.location.hash='start';await wait(40);ok(/Offene Aufträge \(2\)/.test(d.querySelector('#view').textContent),'Startseite zeigt offene Aufträge');
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(40);ok(/Offene Aufträge \(2\)/.test(d.querySelector('#view').textContent),'Startseite zeigt offene Aufträge');
 click('[data-act=dwopen]');await wait(40);d.querySelector('#dw input[name=arb][value=wuchten]').checked=true;d.querySelector('#dw').elements.druckVA.value='2,3';click('[data-act=dwfinish]');await wait(150);
 {const dn=(await docs('visits')).filter(x=>x.data.type==='auftrag'&&x.data.status==='erledigt');ok(dn.length===1&&dn[0].data.order.arb.wuchten&&/Erledigt: .*Wuchten/.test(dn[0].data.work),'Gemachte Arbeit abgehakt und Auftrag abgeschlossen')}
 // Reifenaufkleber
@@ -89,7 +89,7 @@ T.fuel.value='C';T.wet.value='C';click('[data-act=tsave]');await wait(200);const
 ok(tv.tire==='185/55 R15 86H XL'&&tv.tires.brand==='HIFLY'&&tv.tires.fuel==='C','Reifen am Fahrzeug gespeichert');ok((await docs('visits')).some(x=>x.data.type==='reifen'&&/HIFLY ALL-turi 221 185\/55 R15 86H XL/.test(x.data.work)),'Reifen in der Historie');
 ok(/Montierte Reifen/.test(d.querySelector('#view').textContent),'Reifenkarte in der Übersicht');
 // Aufkleber im Auftragsformular
-w.location.hash='start';await wait(30);ocrNext='Kennzeichen BOR-XY 9';click('[data-act=auftragcam]');await wait(150);ocrNext=LBL;click('[data-act=alabel]');await wait(150);
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);ocrNext='Kennzeichen BOR-XY 9';click('[data-act=auftragcam]');await wait(150);ocrNext=LBL;click('[data-act=alabel]');await wait(150);
 ok(d.querySelector('#af').elements.spec.value==='185/55 R15 86H XL HIFLY ALL-turi 221','Auftrag: Aufkleber füllt Reifenfeld');click('[data-act=asave]');await wait(200);click('[data-act=close]');await wait(20);
 ok((await docs('vehicles')).find(x=>x.id==='BORXY9')?.data.tires?.ean==='8935355571283','Auftrag: Reifendaten an neuer Akte');
 ok(w.__ocrFiles>5,'Texterkennung liest über Cache-Datei');
@@ -103,7 +103,7 @@ w.__ocrQ=['A BOR-QQ 77'];click('[data-act=swshot][data-i="0"]');await wait(60);c
  ['185/55 R15',165,865,450,910],['Hifly AS',160,925,410,985],['Eingelagert',192,1068,307,1092],['Lagerort',421,1070,505,1094],['im Auto',190,1125,268,1149],['lose',190,1183,231,1205],['Reifenreparatur',188,1240,347,1263],['wo?',462,1240,502,1263],
  ['Label / Bemerkung',148,1300,433,1330],['- alte Reifen entsorgen',152,1355,655,1420],['getty 9878',152,1440,425,1510],['Kilometerstand',779,1900,1005,1935],['131737',1020,1885,1210,1935],['Monteur',780,1978,903,2010]];
  const sh=[...Z].sort((a,b)=>(a[0].length*7)%5-(b[0].length*3)%5);ocrNext={text:sh.map(z=>z[0]).join('\n'),blocks:sh.map(z=>({text:z[0],lines:[{text:z[0],boundingBox:{left:z[1],top:z[2],right:z[3],bottom:z[4]}}]}))};}
-w.location.hash='start';await wait(30);click('[data-act=auftraggal]');await wait(150);{const E=d.querySelector('#af').elements;
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftraggal]');await wait(150);{const E=d.querySelector('#af').elements;
 ok(E.plate.value==='BOR-TW 211','Geo: Kennzeichen');ok(E.name.value==='te Welscher','Geo: Name');ok(E.phone.value==='0157-39398882','Geo: Telefon');ok(E.time.value==='11:00','Geo: Uhrzeit');
 ok(E.qty.value==='4','Geo: Menge');ok(d.querySelector('#af input[name=job][value=neu]').checked,'Geo: Neue Reifen angekreuzt');ok(E.spec.value==='185/55 R15 Hifly AS','Geo: Reifen');
 ok(E.note.value==='alte Reifen entsorgen\ngetty 9878','Geo: Bemerkung ohne fremde Felder');ok(!!d.querySelector('#af details pre'),'Erkannter Text einsehbar');click('[data-act=close]');await wait(30)}
@@ -126,7 +126,7 @@ w.location.hash='akte-BORTW211';await wait(40);click('[data-act=tab][data-t=hist
  const cs=(await docs('customers')).filter(x=>x.data.name==='te Welscher');ok(cs.length===1&&cs[0].data.email==='tw@example.de'&&vv.customerId===cs[0].id,'Gleicher Kunde erkannt und ergänzt (kein Doppel)');
  ok((await docs('vehicles')).some(x=>x.id==='BORNEU1')&&(await docs('customers')).some(x=>x.data.name==='Neukunde'),'Neues Fahrzeug und neuer Kunde übernommen');
  const bv=(await docs('visits')).find(x=>x.id==='vB1');ok(bv&&bv.data.createdBy==='Basti Muster','Auftrag von Basti mit seinem Namen');
- click('[data-act=close]');await wait(20);w.location.hash='start';await wait(40);ok(/von Basti Muster/.test(d.querySelector('#view').textContent),'Bastis Auftrag mit Namen in der Liste');
+ click('[data-act=close]');await wait(20);w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(40);ok(/von Basti Muster/.test(d.querySelector('#view').textContent),'Bastis Auftrag mit Namen in der Liste');
  const n0=(await docs('visits')).length;w.location.hash='einstellungen';await wait(40);{const i2=d.querySelector('#syIn');Object.defineProperty(i2,'files',{value:[f],configurable:true});i2.dispatchEvent(new w.Event('change',{bubbles:true}))};await wait(300);await wait(300);click('[data-act=syncgo]');await wait(500);ok((await docs('visits')).length===n0,'Zweiter Abgleich legt nichts doppelt an');click('[data-act=close]');await wait(20);
  click('[data-act=syncsend]');await wait(800);ok(/abgleich-kevin-klein-/.test(shared[shared.length-1]?.title||''),'Eigene Abgleich-Datei erstellt: '+(shared[shared.length-1]?.title||''));}
 // Nur Reifendienst
@@ -141,7 +141,7 @@ w.location.hash='einstellungen';await wait(40);click('[data-act=pmode][data-m=fu
 // Team, Tageshelfer, Zeiterfassung, Statistik
 w.location.hash='einstellungen';await wait(40);ok(/Basti Muster/.test(d.querySelector('#view').textContent),'Kollege nach Abgleich im Team');
 d.querySelector('#tName').value='Kilian';click('[data-act=tadd]');await wait(30);ok(JSON.parse(w.localStorage.getItem('wa-team')).some(t=>t.name==='Kilian'),'Teammitglied hinzugefügt');
-w.location.hash='start';await wait(40);ok(/Wer hilft dir heute/.test(d.querySelector('#view').textContent),'Morgens: Wer hilft dir heute?');
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(40);ok(/Wer hilft dir heute/.test(d.querySelector('#view').textContent),'Morgens: Wer hilft dir heute?');
 click('[data-act=dayset][data-n=Kilian]');await wait(30);ok(/Heute hilft dir/.test(d.querySelector('#view').textContent)&&d.querySelector('[data-act=dayset][data-n=Kilian]').classList.contains('on'),'Tageshelfer mit einem Tipp gewählt');
 ocrNext='Kennzeichen BOR-ZZ 5';click('[data-act=auftragcam]');await wait(150);
 d.querySelector('#af input[name=job][value=neu]').checked=true;d.querySelector('#af').elements.qty.value='4';click('[data-act=asave]');await wait(200);ok(d.querySelector('#dw input[name=helper][value=Kilian]').checked,'Tageshelfer im Auftrag eingetragen');click('[data-act=close]');await wait(20);
@@ -158,12 +158,12 @@ w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]'
  f.elements.quelle.value='eingelagert';f.elements.quelle.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(!d.querySelector('#jbLager').hidden&&d.querySelector('#felgeHint').hidden,'Lager: Lagerort-Feld');
  f.elements.quelle.value='im Auto';f.elements.quelle.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(!d.querySelector('#felgeHint').hidden,'Kofferraum: Hinweis erst wuchten');
  click('[data-act=asave]');await wait(200);ok(/erst wuchten/.test(d.querySelector('#dw').textContent),'Hinweis auf Gemachte Arbeit');click('[data-act=dwfinish]');await wait(100);ok(/Wuchten ist noch nicht abgehakt/.test(d.querySelector('#toast')?.textContent||d.body.textContent),'Warnung beim Abschließen ohne Wuchten');
- click('[data-act=close]');await wait(20);w.location.hash='start';await wait(40);ok(/erst wuchten/.test(d.querySelector('#view').textContent),'Hinweis in der Auftragsliste');ok(/Reparatur/.test(d.querySelector('.tabs.big').textContent),'Startseite: Reiter Reifen und Reparatur');}
+ click('[data-act=close]');await wait(20);w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(40);ok(/erst wuchten/.test(d.querySelector('#view').textContent),'Hinweis in der Auftragsliste');}
 // Team-Vorgabe, Helferwechsel, Stempeluhr
 {const tn=JSON.parse(w.localStorage.getItem('wa-team')).map(t=>t.name);ok(['Kilian','Basti','Jonas','Mikel','Karoll','Gays','Paula','Würger'].every(x=>tn.includes(x)),'Team-Namen fest eingetragen')}
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=dayset][data-n=Jonas]');await wait(20);
 ocrNext='Kennzeichen BOR-HW 2';click('[data-act=auftragcam]');await wait(150);click('[data-act=asave]');await wait(200);ok(d.querySelector('#dw input[name=helper][value=Jonas]').checked&&!d.querySelector('#dw input[name=helper][value=Kilian]').checked,'Helferwechsel gilt für neue Aufträge');click('[data-act=close]');await wait(20);
-click('[data-act=hometab][data-t=stempel]');await wait(20);ok(/Stempeluhr/.test(d.querySelector('#view').textContent)&&!!d.querySelector('[data-act=clkstart]'),'Reiter Stempeluhr mit Arbeitsbeginn');
+w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=stempel]');await wait(20);ok(/Stempeluhr/.test(d.querySelector('#view').textContent)&&!!d.querySelector('[data-act=clkstart]'),'Reiter Stempeluhr mit Arbeitsbeginn');
 click('[data-act=clkstart]');await wait(60);ok(!!d.querySelector('[data-act=clkpause]')&&!!d.querySelector('[data-act=clkende]'),'Eingestempelt: Pause und Feierabend');ok(/eingestempelt/.test(d.querySelector('#view').textContent),'Status oben sichtbar');
 click('[data-act=clkpause]');await wait(60);ok(!!d.querySelector('[data-act=clkweiter]'),'Pause läuft');click('[data-act=clkweiter]');await wait(60);click('[data-act=clkende]');await wait(20);click('[data-act=yes]');await wait(80);
 {const sd=(await docs('stempel'))[0];ok(sd&&sd.data.events.map(e=>e.k).join(',')==='start,pause,weiter,ende','Stempelzeiten gespeichert: '+(sd?sd.data.events.map(e=>e.k).join(','):''))}
@@ -172,8 +172,10 @@ click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');f.el
 click('[data-act=clkedit]');await wait(30);{const f=d.querySelector('#ckf');[['t0','07:00'],['t1','09:00'],['t2','09:20'],['t3','16:00']].forEach(([k,v])=>f.elements[k].value=v);click('[data-act=clksave]');await wait(80);
  const vt=d.querySelector('#view').textContent;ok(/8:55:00/.test(vt)&&/15 bezahlt/.test(vt)&&/8 h 55 min/.test(vt),'Frühstückspause: 15 min der 20 min Pause bezahlt (8:40 + 0:15)')
  ok(/Pausen: 09:00–09:20 \(20 min\)/.test(vt),'Pausenzeiten von–bis in der Liste')}
-w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);{const vt=d.querySelector('#view').textContent;const tl=[...d.querySelectorAll('.tiles .tile')].map(a=>a.getAttribute('href'));
-ok(!tl.includes('#suche')&&!tl.includes('#checklisten')&&!tl.includes('#technik'),'Startseite ohne Suche, Checklisten, Technik-Kachel');ok(!/Fällige Arbeiten/.test(vt)&&/Heute gemacht/.test(vt),'Startseite: Heute gemacht, keine fälligen Arbeiten')}
+w.location.hash='start';await wait(30);{const vt=d.querySelector('#view').textContent;const ts=[...d.querySelectorAll('.htile')].map(b=>b.dataset.t);
+ok(ts.join()==='reifen,reparatur,stempel,wissen,auftraege','Startseite: 5 Kacheln Reifen/Reparatur/Stempeluhr/Gelernt/Auftragshistorie');ok(!d.querySelector('#hq')&&!d.querySelector('.tiles')&&!/Fällige Arbeiten/.test(vt)&&!d.querySelector('[data-act=auftragnew]'),'Startseite aufgeräumt');ok(/Kevin/.test(d.querySelector('.greet').textContent)&&/\d{4}/.test(d.querySelector('.hdate').textContent),'Begrüßung mit Name und Datum')}
+click('[data-act=hometab][data-t=auftraege]');await wait(30);ok(w.location.hash==='#auftraege','Auftragshistorie eigene Seite');{const vt=d.querySelector('#view').textContent;ok(/Auftragshistorie/.test(vt)&&/Heute/.test(vt)&&/BOR-FE 1/.test(vt),'Auftragshistorie zeigt Tage und Aufträge');
+ const dt=d.querySelector('#hd');dt.value='2020-01-01';dt.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(20);ok(/keine Aufträge/.test(d.querySelector('#view').textContent)&&!!d.querySelector('[data-act=hdall]'),'Datum suchen');click('[data-act=hdall]');await wait(20);ok(/BOR-FE 1/.test(d.querySelector('#view').textContent),'Alle anzeigen')}
 // Gelernt
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=wissen]');await wait(20);ok(/Hier trägst du ein, was dir beigebracht wird/.test(d.querySelector('#view').textContent),'Reiter Gelernt');
 click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elements.title.value='RDKS anlernen VW';f.elements.cat.value='Reifen';
@@ -186,7 +188,7 @@ click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elemen
  const q=d.querySelector('#wq');q.value='sensoren';q.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(20);ok(/RDKS anlernen VW/.test(d.querySelector('#view').textContent),'Suche findet Text in Schritten');
  const q2=d.querySelector('#wq');q2.value='bremse';q2.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(20);ok(/Nichts gefunden/.test(d.querySelector('#view').textContent),'Suche ohne Treffer');}
 // Andere Arbeiten (Schulung, Montage) bei „Heute gemacht“
-w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=xnew]');await wait(30);
+w.location.hash='auftraege';await wait(30);click('[data-act=xnew]');await wait(30);
 {const f=d.querySelector('#xf');ok(!!f&&f.querySelector('input[name=xh][value=Jonas]').checked,'Andere Arbeit: Formular, Tageshelfer vorausgewählt');
  click('[data-act=xkind][data-k="Schulung / Einweisung"]');await wait(10);ok(f.elements.title.value==='Schulung vom Chef'&&f.elements.kind.value==='Schulung / Einweisung','Art Schulung gewählt, Text vorgeschlagen');
  f.elements.from.value='07:30';f.elements.to.value='08:00';click('[data-act=xsave]');await wait(120);}
