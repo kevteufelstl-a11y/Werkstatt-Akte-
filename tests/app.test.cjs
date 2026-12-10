@@ -247,6 +247,16 @@ w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=schnell]
 click('[data-act=quicknew]');await wait(30);{const f=d.querySelector('#rf');f.elements.plate.value='BOR-QS 8';f.querySelector('input[name=cat][value="Leuchtmittel / Birne"]').checked=true;click('[data-act=rsave]');await wait(150);ok(!!d.querySelector('#rd')&&/Schnellservice/.test(d.querySelector('#rd').textContent),'Schnellservice offen anlegen öffnet Gemachte Arbeit');click('[data-act=close]');await wait(20);}
 w.location.hash='start';await wait(20);w.location.hash='reparatur';await wait(30);ok(!/BOR-QS 8/.test(d.querySelector('#view').textContent),'Schnellservice nicht bei Reparatur');
 w.location.hash='schnellservice';await wait(30);ok(/Offen \(1\)/.test(d.querySelector('#view').textContent),'Offener Schnellservice sichtbar');
+// Felgen- und Ventilreparatur mit Fotos
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(40);
+{const f=d.querySelector('#af');f.elements.plate.value='BOR-FV 5';const cb=k=>{const i=f.querySelector(`input[name=job][value=${k}]`);i.checked=true;i.dispatchEvent(new w.Event('change',{bubbles:true}))};
+ ok(d.querySelector('#jbFelge').hidden&&d.querySelector('#jbVentil').hidden,'Felge/Ventil-Felder erst versteckt');cb('felge');cb('ventil');await wait(10);ok(!d.querySelector('#jbFelge').hidden&&!d.querySelector('#jbVentil').hidden,'Felge/Ventil-Felder sichtbar');
+ f.elements.felgeWo.value='VL Bordstein';f.elements.ventilWo.value='HR undicht';click('[data-act=ajph][data-l=Felgenreparatur]');await wait(120);ok(d.querySelectorAll('#jphFelge img').length===1,'Foto Felge im Formular');
+ click('[data-act=ajph][data-l=Ventilreparatur]');await wait(120);click('[data-act=asave]');await wait(200);
+ const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-FV 5');ok(!!v&&v.order.jobs.felge&&v.order.jobs.ventil&&v.order.felgeWo==='VL Bordstein'&&/Felgenreparatur – VL Bordstein/.test(v.work)&&/Ventilreparatur – HR undicht/.test(v.work),'Felgen-/Ventilreparatur gespeichert');
+ ok(v.photos.filter(p=>p.label==='Felgenreparatur').length===1&&v.photos.filter(p=>p.label==='Ventilreparatur').length===1,'Fotos mit Felge/Ventil gespeichert');
+ ok(!!d.querySelector('#dw [data-act=dwphoto][data-l=Felgenreparatur]')&&!!d.querySelector('#dw [data-act=dwphoto][data-l=Ventilreparatur]'),'Gemachte Arbeit: Foto-Knöpfe Felge/Ventil');
+ click('#dw [data-act=dwphoto][data-l=Felgenreparatur]');await wait(150);const v2=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-FV 5');ok(v2.photos.filter(p=>p.label==='Felgenreparatur').length===2,'Weiteres Felgenfoto');click('[data-act=close]');await wait(20);}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
