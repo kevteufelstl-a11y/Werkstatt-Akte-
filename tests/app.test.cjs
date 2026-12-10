@@ -257,6 +257,15 @@ w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);c
  ok(v.photos.filter(p=>p.label==='Felge vorher').length>=2&&v.photos.every(p=>p.label==='Felge vorher'),'Vorher-Fotos Felge gespeichert (Kamera + Galerie)');
  ok(!!d.querySelector('#dw [data-act=dwphoto][data-l="Felge vorher"]')&&!!d.querySelector('#dw [data-act=dwphoto][data-l="Felge nachher"]')&&!d.querySelector('#dw [data-act=dwphoto][data-l=Ventilreparatur]'),'Gemachte Arbeit: Felge vorher/nachher, kein Ventil-Foto');
  click('#dw [data-act=dwphoto][data-l="Felge nachher"]:not([data-g])');await wait(150);const v2=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-FV 5');ok(v2.photos.filter(p=>p.label==='Felge nachher').length===1&&/nachher/.test(d.querySelector('#dwPh').textContent),'Nachher-Foto Felge mit Beschriftung');click('[data-act=close]');await wait(20);}
+// Fahrzeugart Anhänger
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(40);
+{const f=d.querySelector('#af');ok(!!f.querySelector('input[name=fzart][value="Anhänger"]')&&f.querySelector('input[name=fzart][value=PKW]').checked,'Fahrzeugart wählbar, Standard PKW');
+ f.elements.plate.value='BOR-AH 44';const r=f.querySelector('input[name=fzart][value="Anhänger"]');r.checked=true;r.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(r.closest('label').classList.contains('on'),'Anhänger markiert');
+ f.querySelector('input[name=job][value=wechsel]').checked=true;click('[data-act=asave]');await wait(200);click('[data-act=close]');await wait(20);
+ const v=(await docs('vehicles')).map(x=>x.data).find(x=>x.plate==='BOR-AH 44');ok(v&&v.fzart==='Anhänger','Fahrzeug als Anhänger gespeichert');
+ w.location.hash='start';await wait(40);ok(/Anhänger/.test(d.querySelector('#view').textContent),'Anhänger in der Liste markiert');
+}
+w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');await wait(30);{const f=d.querySelector('#rf');f.elements.plate.value='BOR-AH 44';f.elements.plate.dispatchEvent(new w.Event('input',{bubbles:true}));await wait(10);ok(f.querySelector('input[name=fzart][value="Anhänger"]').checked,'Bekannter Anhänger wird vorausgewählt');click('[data-act=close]');await wait(20);}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');

@@ -19,7 +19,7 @@ const CAR=`<svg class="carfig" viewBox="0 0 240 92" fill="none" stroke="currentC
 
 const MENU=[['aufnehmen','Fahrzeug aufnehmen','cam'],['fahrzeuge','Kunden & Fahrzeuge','users'],['historie','Fahrzeughistorie','hist'],['schwachstellen','Schwachstellen','warn'],['technik','Technische Datenbank','db'],['checklisten','Werkstatt-Checklisten','check'],['arbeit','Arbeiten dokumentieren','doc'],['wartung','Wartung & Erinnerungen','bell'],['statistik','Statistik','gauge'],['suche','Suche','search'],['einstellungen','Einstellungen','gear']];
 
-const VF=[['plate','Kennzeichen *','text','z. B. BOR-AB 123 oder 12-ABC-3'],['land','Land des Kennzeichens','select',['automatisch','D','NL']],['make','Hersteller','text','z. B. BMW'],['model','Modell','text','z. B. 320d'],['series','Baureihe','text','z. B. F30'],['typ','Typ/Variante (D.2)','text'],['hsn','Schlüsselnr. HSN (2.1)','text','z. B. 0005'],['tsn','Schlüsselnr. TSN (2.2)','text','z. B. BLH'],['year','Baujahr','number','z. B. 2015'],['ez','Erstzulassung','date'],['engine','Motorisierung','text','z. B. 2.0 Diesel 184 PS'],['engineCode','Motorcode','text','z. B. N47D20C'],['fuel','Kraftstoffart','select',['','Benzin','Diesel','Hybrid (Benzin)','Hybrid (Diesel)','Plug-in-Hybrid','Elektro','Erdgas (CNG)','Autogas (LPG)']],['power','Leistung (kW)','number'],['displacement','Hubraum (cm³)','number'],['gearbox','Getriebe','text','z. B. 8-Gang Automatik'],['drive','Antrieb','select',['','Frontantrieb','Heckantrieb','Allrad']],['brakes','Bremsanlage','text','z. B. VA 330 mm belüftet'],['km','Kilometerstand','number'],['vin','Fahrgestellnummer (FIN)','text'],['tire','Reifengröße','text','z. B. 225/45 R17 91W'],['pressVA','Luftdruck vorne Soll (bar)','text','z. B. 2,3'],['pressHA','Luftdruck hinten Soll (bar)','text','z. B. 2,5']];
+const VF=[['plate','Kennzeichen *','text','z. B. BOR-AB 123 oder 12-ABC-3'],['land','Land des Kennzeichens','select',['automatisch','D','NL']],['fzart','Fahrzeugart','select',['PKW','Anhänger','Transporter','Wohnmobil','Motorrad','LKW']],['make','Hersteller','text','z. B. BMW'],['model','Modell','text','z. B. 320d'],['series','Baureihe','text','z. B. F30'],['typ','Typ/Variante (D.2)','text'],['hsn','Schlüsselnr. HSN (2.1)','text','z. B. 0005'],['tsn','Schlüsselnr. TSN (2.2)','text','z. B. BLH'],['year','Baujahr','number','z. B. 2015'],['ez','Erstzulassung','date'],['engine','Motorisierung','text','z. B. 2.0 Diesel 184 PS'],['engineCode','Motorcode','text','z. B. N47D20C'],['fuel','Kraftstoffart','select',['','Benzin','Diesel','Hybrid (Benzin)','Hybrid (Diesel)','Plug-in-Hybrid','Elektro','Erdgas (CNG)','Autogas (LPG)']],['power','Leistung (kW)','number'],['displacement','Hubraum (cm³)','number'],['gearbox','Getriebe','text','z. B. 8-Gang Automatik'],['drive','Antrieb','select',['','Frontantrieb','Heckantrieb','Allrad']],['brakes','Bremsanlage','text','z. B. VA 330 mm belüftet'],['km','Kilometerstand','number'],['vin','Fahrgestellnummer (FIN)','text'],['tire','Reifengröße','text','z. B. 225/45 R17 91W'],['pressVA','Luftdruck vorne Soll (bar)','text','z. B. 2,3'],['pressHA','Luftdruck hinten Soll (bar)','text','z. B. 2,5']];
 const NUM=['year','power','displacement','km'];
 const L=Object.fromEntries(VF.map(f=>[f[0],f[1].replace(' *','')]));
 
@@ -48,6 +48,9 @@ function isNL(p){const s=String(p||'').toUpperCase().trim();const c=s.replace(/[
 function plLand(p){const v=typeof veh==='function'?veh(pk(p)):null;return v&&(v.land==='NL'||v.land==='D')?v.land:(isNL(p)?'NL':'D')}
 function nlFmt(c){const pat=c.replace(/[A-Z]/g,'L').replace(/[0-9]/g,'9');const g=[];let cur=c[0];for(let i=1;i<c.length;i++){const same=(/[0-9]/.test(c[i])===/[0-9]/.test(c[i-1]));if(same)cur+=c[i];else{g.push(cur);cur=c[i]}}g.push(cur);
   if(g.length===2){const big=g[0].length>=g[1].length?0:1;const t=g[big];const a=t.slice(0,2),b=t.slice(2);return big===0?`${a}-${b}-${g[1]}`:`${g[0]}-${a}-${b}`}return g.join('-')}
+const FZA=['PKW','Anhänger','Transporter','Wohnmobil','Motorrad','LKW'];const FZI={'Anhänger':'🛞','Transporter':'🚐','Wohnmobil':'🚌','Motorrad':'🏍️','LKW':'🚛'};
+const fzTag=a=>a&&a!=='PKW'?`<span class="badge b-info" style="white-space:nowrap">${FZI[a]||''} ${esc(a)}</span>`:'';
+function fzChips(sel){sel=sel||'PKW';return `<div class="stack-v" style="gap:6px"><b class="small">Fahrzeugart</b><div class="row" id="fzRow" style="gap:6px">${FZA.map(a=>`<label class="chip${a===sel?' on':''}" style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="fzart" value="${a}" data-chg="fzpick" style="display:none"${a===sel?' checked':''}>${FZI[a]||'🚗'} ${a}</label>`).join('')}</div></div>`}
 const plate=(p,sm)=>{const L=plLand(p);return `<span class="plate${sm?' sm':''}${L==='NL'?' nl':''}"><span class="eu">${L}</span><b>${esc(p||'—')}</b></span>`};
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
 const vsorted=()=>[...D.vehicles].sort((a,b)=>String(a.plate).localeCompare(String(b.plate)));
@@ -62,7 +65,7 @@ const MODS=[['werkstatt','Werkstatt','Arbeiten dokumentieren, Checklisten, Wartu
 const FULL=Object.fromEntries(MODS.map(m=>[m[0],true])),TIRE=Object.fromEntries(MODS.map(m=>[m[0],false]));
 const me=()=>LS.get('wa-user',null);const meName=()=>{const u=me();return u?[u.first,u.last].filter(Boolean).join(' '):''};
 const has=k=>{const u=me();return !u||!u.mods||u.mods[k]!==false};
-const BASIC=['plate','land','make','model','year','tire','pressVA','pressHA','km'];const VFX=()=>has('details')?VF:VF.filter(f=>BASIC.includes(f[0]));
+const BASIC=['plate','land','fzart','make','model','year','tire','pressVA','pressHA','km'];const VFX=()=>has('details')?VF:VF.filter(f=>BASIC.includes(f[0]));
 const MODOF={schwachstellen:'schwach',technik:'technik',checklisten:'werkstatt',arbeit:'werkstatt',wartung:'werkstatt'};
 const menu=()=>MENU.filter(m=>!MODOF[m[0]]||has(MODOF[m[0]]));
 
@@ -136,7 +139,7 @@ function status(){if(S.dbState==='fehler')return `<div class="banner err">Der Sp
   if(D.vehicles.length&&(days===null||days>=14))return `<div class="banner"><span class="grow">${days===null?'Noch keine Datensicherung.':'Letzte Datensicherung vor '+days+' Tagen.'} Alle Daten liegen nur auf diesem Gerät.</span><button class="btn sm" data-act="backup">Jetzt sichern</button></div>`;
   return ''}
 const picker=(act='pickveh')=>`<label class="f">Fahrzeug<select data-chg="${act}"><option value="">– Fahrzeug wählen –</option>${vsorted().map(v=>`<option value="${esc(v.id)}"${v.id===S.cur?' selected':''}>${esc(v.plate)} · ${esc(vname(v))}</option>`).join('')}</select></label>`;
-function vRow(v,extra=''){const c=custOf(v);const lv=visitsOf(v.id)[0];return `<a class="li" href="#akte-${esc(v.id)}" data-gotab="uebersicht">${plate(v.plate,1)}<div class="grow"><b>${esc(vname(v))}</b><div class="mute small">${esc(c?.name||'kein Kunde')} · ${lv?'zuletzt '+fd(lv.date):'noch kein Besuch'}${extra}</div></div></a>`}
+function vRow(v,extra=''){const c=custOf(v);const lv=visitsOf(v.id)[0];return `<a class="li" href="#akte-${esc(v.id)}" data-gotab="uebersicht">${plate(v.plate,1)}<div class="grow"><b>${esc(vname(v))}</b> ${fzTag(v.fzart)}<div class="mute small">${esc(c?.name||'kein Kunde')} · ${lv?'zuletzt '+fd(lv.date):'noch kein Besuch'}${extra}</div></div></a>`}
 
 /* ---------- Konfigurationsabgleich (Datenübernahme) ---------- */
 function cfgMatch(a,b,cat){const miss=[],diff=[];const eq=(x,y)=>nk(x)===nk(y);
@@ -474,7 +477,7 @@ V.schnellservice=()=>`<div class="stack-v"><h1>Schnellservice</h1><button class=
 V.stempeluhr=()=>`<div class="stack-v">${clockLine()}${clockView()}</div>`;
 V.gelernt=()=>`<div class="stack-v"><h1>Gelernt</h1>${wissenView()}</div>`;
 function histRow(x){const v=veh(x.vehicleId);const o=normOrder(x.order||{});const c=v?custOf(v):null;const what=x.order?(isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 ')+repSum(x.order):jobTxt(o).join(' · ')):String(x.work||'').slice(0,80);const ms=segMs(x.times||[]);
-  return `<button class="li hrow" data-act="dwopen" data-id="${esc(x.id)}" style="${tint(x.createdBy)}"><b class="ordt">${esc(o.time||'––:––')}</b>${plate(v?.plate||o.plate||'',1)}<span class="grow" style="text-align:left">${esc(c?.name||o.name||'')}<span class="mute small" style="display:block">${esc(what||'')}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</span></span><span class="small" style="text-align:right">${x.status==='erledigt'?'<span class="badge b-ok">erledigt</span>':'<span class="badge b-warn">offen</span>'}${ms?'<br>'+fdur(ms):''}</span></button>`}
+  return `<button class="li hrow" data-act="dwopen" data-id="${esc(x.id)}" style="${tint(x.createdBy)}"><b class="ordt">${esc(o.time||'––:––')}</b>${plate(v?.plate||o.plate||'',1)}<span class="grow" style="text-align:left">${fzTag(v?.fzart||x.order?.fzart)} ${esc(c?.name||o.name||'')}<span class="mute small" style="display:block">${esc(what||'')}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</span></span><span class="small" style="text-align:right">${x.status==='erledigt'?'<span class="badge b-ok">erledigt</span>':'<span class="badge b-warn">offen</span>'}${ms?'<br>'+fdur(ms):''}</span></button>`}
 V.auftraege=()=>{const all=D.visits.filter(x=>x.type==='auftrag').sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.order?.time||'').localeCompare(String(a.order?.time||'')));
   const g={};for(const x of all)(g[x.date]=g[x.date]||[]).push(x);const xd={};for(const x of xMine())(xd[x.date]=xd[x.date]||[]).push(x);
   let keys=[...new Set([...Object.keys(g),...Object.keys(xd),today()])].sort().reverse();if(S.hd)keys=[S.hd];
@@ -840,6 +843,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   modal(xid?'Auftrag bearbeiten – '+o.plate:'Reifenauftrag anlegen',`<form id="af" class="stack-v" onsubmit="return false">${info?`<div class="banner">${info}</div>`:''}
   <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
+  ${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}</div>
   <h3>Was wird gemacht?</h3><div class="chks">${JOBS.map(([k,l])=>`<label class="row${!xid&&J[k]?' ai':''}"><input type="checkbox" name="job" value="${k}" data-chg="ajob"${J[k]?' checked':''}> ${l}</label>`).join('')}</div>
   <div id="jbReifen" class="c2 stack-v"${J.neu||J.vorb?'':' hidden'}><b>Reifen</b><div class="fgrid">${inp('qty','Wie viele?','number',' inputmode="numeric" min="1" max="20" placeholder="4"')}<span id="jbNeuSt">${opt('neuWo','Wo liegen die neuen Reifen?',NEUWO)}</span>
@@ -872,13 +876,13 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const plateV=old?(veh(old.vehicleId)?.plate||''):g('plate').toUpperCase().replace(/\s+/g,' ');const key=old?old.vehicleId:pk(plateV);
   if(!key)throw new Error('Bitte das Kennzeichen eintragen.');const jobs=Object.fromEntries(JOBS.map(([k])=>[k,fd.getAll('job').includes(k)]));
   const qty=g('qty')===''?'':Number(g('qty'));const prev=old?normOrder(old.order):(m.pre||{});
-  const order={...prev,jobs,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),qty,neuWo:jobs.neu?g('neuWo'):'',neuSt:jobs.neu?(g('neuWo')==='bestellt'?'bestellt/reserviert':g('neuWo')?'vorrätig':''):'',alt:jobs.neu||jobs.wechsel?g('alt'):'',altPlatz:(jobs.neu||jobs.wechsel)&&g('alt')==='einlagern'?g('altPlatz'):'',spec:g('spec'),quelle:jobs.wechsel?g('quelle'):'',lagerort:jobs.wechsel&&g('quelle')==='eingelagert'?g('lagerort'):'',repWo:jobs.rep?g('repWo'):'',felgeWo:jobs.felge?g('felgeWo'):'',ventilWo:jobs.ventil?g('ventilWo'):'',note:g('note'),label:m.label||prev.label||null};
+  const order={...prev,jobs,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),qty,neuWo:jobs.neu?g('neuWo'):'',neuSt:jobs.neu?(g('neuWo')==='bestellt'?'bestellt/reserviert':g('neuWo')?'vorrätig':''):'',alt:jobs.neu||jobs.wechsel?g('alt'):'',altPlatz:(jobs.neu||jobs.wechsel)&&g('alt')==='einlagern'?g('altPlatz'):'',spec:g('spec'),quelle:jobs.wechsel?g('quelle'):'',lagerort:jobs.wechsel&&g('quelle')==='eingelagert'?g('lagerort'):'',fzart:g('fzart')||'PKW',repWo:jobs.rep?g('repWo'):'',felgeWo:jobs.felge?g('felgeWo'):'',ventilWo:jobs.ventil?g('ventilWo'):'',note:g('note'),label:m.label||prev.label||null};
   delete order._raw;delete order.art;delete order.raeder;delete order.felge;order.arb=order.arb||{};if(felgeHint(order))order.arb.wuchten=order.arb.wuchten||false;
   for(const k of ['druckVA','druckHA'])if(order[k]==null)order[k]='';order.kind=(old&&old.order?.kindSet)?old.order.kind:deriveKind(order);
   const date=g('date')||today();let v=veh(key);const isNew=!v;const km=old?old.km:(prev.km??'');
   const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=(order.spec.match(SIZE_RE)||[''])[0];
-  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
-  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(size&&!v.tire)ch.tire=size;if(order.label&&(order.label.size||order.label.brand)){ch.tires={...order.label,qty,date};ch.tire=tireLine(order.label)||v.tire||''}if(Object.keys(ch).length)await upd('vehicles',key,ch)}
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,fzart:order.fzart,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(size&&!v.tire)ch.tire=size;if(order.label&&(order.label.size||order.label.brand)){ch.tires={...order.label,qty,date};ch.tire=tireLine(order.label)||v.tire||''}if(Object.keys(ch).length)await upd('vehicles',key,ch)}
   const photos=[...(old?.photos||[])];if(m.keep&&m.blob)photos.push({id:await upload(m.blob),kind:'foto',label:'Arbeitsauftrag',date});for(const j of (m.jph||[]))photos.push({id:await upload(j.blob),kind:'foto',label:j.label,date});m.jph=[];
   const id=m.xid||newId('visits');
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km:km===''||km==null?'':Number(km),helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:auftragText(order),parts:jobs.neu&&order.spec?`${order.qty?order.qty+'× ':''}${order.spec} (neu)`:'',custNote:order.note,order,photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
@@ -897,6 +901,7 @@ function repForm(o={},xid=null){const x=xid?D.visits.find(y=>y.id===xid):null;if
   modal(xid?(q?'Schnellservice':'Reparatur')+' bearbeiten – '+o.plate:q?'Schnellservice':'Reparaturauftrag anlegen',`<form id="rf" class="stack-v" onsubmit="return false">
   ${q?`<div class="fgrid">${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`:`<div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`}
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
+  ${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   ${q?'':`<div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}</div>`}
   <h3>${q?'Was wird gemacht? (antippen)':'Bereich'}</h3><div class="row" style="gap:8px">${K.map(k=>`<label class="chip${(o.cats||[]).includes(k)?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="cat" value="${esc(k)}" data-chg="rcat" style="display:none"${(o.cats||[]).includes(k)?' checked':''}>${esc(k)}</label>`).join('')}</div>
   <label class="f">${q?'Sonstiges / genauer':'Was soll gemacht werden? / Was sagt der Kunde?'}<textarea name="task" placeholder="${q?'z. B. Wischerblätter vorne, H7 links':'z. B. Abblendlicht links geht nicht, Rücklicht flackert'}">${esc(o.task||'')}</textarea></label>
@@ -907,10 +912,10 @@ async function repSave(qd=false){const fd=new FormData($('#rf'));const g=k=>Stri
   const plateV=old?(veh(old.vehicleId)?.plate||''):g('plate').toUpperCase().replace(/\s+/g,' ');const key=old?old.vehicleId:pk(plateV);if(!key)throw new Error('Bitte das Kennzeichen eintragen.');
   const cats=fd.getAll('cat');if(!cats.length&&!g('task'))throw new Error('Bitte einen Bereich antippen oder eintragen, was gemacht werden soll.');
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
-  const q=!!m.quick;const prev=old?.order||{};const order={...prev,mode:'rep',quick:q,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),cats,task:g('task'),note:g('note')};order.kind=prev.kindSet?prev.kind:(cats[0]||(q?'Schnellservice':'Reparatur'));if(qd){order.done=[...cats,g('task')].filter(Boolean).join(', ');order.rchk={funktion:true}}
+  const q=!!m.quick;const prev=old?.order||{};const order={...prev,mode:'rep',quick:q,fzart:g('fzart')||'PKW',time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),cats,task:g('task'),note:g('note')};order.kind=prev.kindSet?prev.kind:(cats[0]||(q?'Schnellservice':'Reparatur'));if(qd){order.done=[...cats,g('task')].filter(Boolean).join(', ');order.rchk={funktion:true}}
   const date=g('date')||today();let v=veh(key);const isNew=!v;const cid=await custUpsert(v?.customerId||'',order.name,order.phone);
-  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,customerId:cid,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
-  else if(cid&&!v.customerId)await upd('vehicles',key,{customerId:cid});
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,fzart:order.fzart,customerId:cid,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(Object.keys(ch).length)await upd('vehicles',key,ch)}
   const id=m.xid||newId('visits');
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:qd?'erledigt':old?.status||'offen',...(qd?{doneAt:date}:{}),date,km,helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:repText(order),custNote:order.note,order,photos:old?.photos||[],createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
   await put('visits',id,doc);if(km!=='')await vehAfterVisit(veh(key),date,km);S.cur=key;
@@ -988,7 +993,7 @@ async function shareFiles(ids,title){const FS=plug('Filesystem'),SH=plug('Share'
   if(!files.length)throw new Error('Keine Fotos gefunden.');try{await SH.share({title,files,dialogTitle:'An Firmen-App senden'})}catch(e){if(!isCancel(e))throw e}}
 const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
 function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=normOrder(x.order);const c=v?custOf(v):null;const what=isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 ')+repSum(x.order):[felgeHint(o)?'⚠ erst wuchten –':'',jobTxt(o).join(' · ')].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
-  return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><button class="btn sm" data-act="dwopen" data-id="${esc(x.id)}">Gemachte Arbeit</button>${oqLine(x)}<div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
+  return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${fzTag(v?.fzart||x.order?.fzart)} ${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><button class="btn sm" data-act="dwopen" data-id="${esc(x.id)}">Gemachte Arbeit</button>${oqLine(x)}<div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
 
 /* ---------- Offene Fragen zum Auftrag (beim Büro nachfragen, mit einem Tipp beantworten) ---------- */
 function openQs(o){if(isRep(o))return [];o=normOrder(o);const J=o.jobs||{},q=[];
@@ -1407,7 +1412,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const name=`kleinwerk-sicherung-${today()}.zip`;
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
-const CHG={hdset:el=>{S.hd=el.value;render()},
+const CHG={fzpick:el=>{el.closest('#fzRow').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(el)))},hdset:el=>{S.hd=el.value;render()},
   rcat:el=>{el.closest('label').classList.toggle('on',el.checked)},
   nanotog:el=>{LS.set('wa-nano',el.checked);S.nanoSt=null;nanoCheck(true).then(render)},
   ajob:()=>ajobUpd(),
@@ -1429,7 +1434,7 @@ const CHG={hdset:el=>{S.hd=el.value;render()},
 const INP={
   vtext:()=>{vPrev();vBtn()},dvtext:()=>{dvApply();dvBtn()},
   wq:el=>{S.wq=el.value;const p=el.selectionStart;render();const e2=$('#wq');if(e2){e2.focus();try{e2.setSelectionRange(p,p)}catch(e){}}},
-  aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value)},
+  aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value);const v=veh(pk(el.value));const r=v&&$('#fzRow')?.querySelector(`input[value="${v.fzart||'PKW'}"]`);if(r&&!r.checked){r.checked=true;CHG.fzpick(r)}},
   plate:el=>{if(!S.cap)S.cap={plate:'',state:'manuell'};S.cap.plate=el.value;$('#plMatch').innerHTML=matchHTML()},
   flt:el=>{S.flt=el.value;$('#flist').innerHTML=flist()},sq:el=>{S.q=el.value;$('#sres').innerHTML=sres()},tflt:el=>{S.tflt=el.value;$('#tlist').innerHTML=tlist()},
   runval:el=>{S.m.items[+el.dataset.i].v=el.value},runkm:el=>{S.m.km=el.value},
