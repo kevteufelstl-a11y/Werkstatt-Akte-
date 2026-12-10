@@ -271,6 +271,12 @@ w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');awa
  ok(/^#akte-/.test(w.location.hash)&&d.querySelector('#modal').hidden,'Akte öffnen aus Gemachte Arbeit');const vt=d.querySelector('#view').textContent;
  ok(/Gemachte Arbeiten/.test(vt)&&/Bearbeitet von: Kevin Klein/.test(vt)&&/Felgenreparatur – VL Bordstein/.test(vt),'Akte listet gemachte Arbeiten');ok(!!d.querySelector('.repc [data-act=photo]'),'Fotos in der Akte antippbar');
  click(`[data-act=repprint][data-o="${vv.id}"]`);await wait(60);const h=w.__lastPrint||'';ok(/Ihr Auftrag wurde bearbeitet von: <b>Kevin Klein<\/b>/.test(h)&&/Felgenreparatur – VL Bordstein/.test(h)&&/BOR-FV 5/.test(h)&&!/<img/.test(h),'Druckansicht schwarz-weiß mit Aufgaben');}
+// Schnellservice: Fehlerspeicher + Foto
+w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');await wait(30);
+{const f=d.querySelector('#rf');ok(!!f.querySelector('input[name=cat][value="Fehlerspeicher lesen"]')&&!!f.querySelector('input[name=cat][value="Fehlerspeicher löschen"]')&&!!f.querySelector('input[name=cat][value="Batterie wechseln"]'),'Fehlerspeicher lesen/löschen und Batterie wechseln wählbar');
+ f.elements.plate.value='BOR-FS 1';f.querySelector('input[name=cat][value="Fehlerspeicher lesen"]').checked=true;click('[data-act=ajph][data-l=Fehlerspeicher]:not([data-g])');await wait(120);ok(d.querySelectorAll('#jphFs img').length===1,'Foto Fehlerspeicher im Formular');
+ click('[data-act=rsave]');await wait(200);const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-FS 1');ok(v&&v.photos.length===1&&v.photos[0].label==='Fehlerspeicher','Fehlerspeicher-Foto gespeichert');
+ ok(!!d.querySelector('#rd [data-act=dwphoto][data-l=Fehlerspeicher]'),'Gemachte Arbeit: Foto Fehlerspeicher');click('[data-act=close]');await wait(20);}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
