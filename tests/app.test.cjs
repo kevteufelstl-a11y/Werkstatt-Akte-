@@ -230,5 +230,10 @@ ok(/Noch nicht eingetragen, was gemacht wurde/.test(d.body.textContent),'Warnung
 {const r=(await docs('visits')).find(x=>x.data.vehicleId==='BORLI7');ok(r&&r.data.status==='erledigt'&&r.data.order.mode==='rep'&&r.data.parts==='1× H7 Leuchtmittel'&&/Gemacht: Leuchtmittel getauscht/.test(r.data.work)&&r.data.order.kind==='Licht / Elektrik','Reparatur gespeichert und abgeschlossen');
  ok((await docs('vehicles')).find(x=>x.id==='BORLI7')?.data.km===88000,'Akte mit km angelegt')}
 w.location.hash='akte-BORLI7';await wait(40);click('[data-act=tab][data-t=historie]');await wait(30);ok(/Reparatur.*Licht \/ Elektrik/.test(d.querySelector('#view').textContent)&&/H7 Leuchtmittel/.test(d.querySelector('#view').textContent),'Reparatur in der Historie mit Teilen');
+// Niederländische Kennzeichen gelb
+w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=auftragnew]');await wait(30);d.querySelector('#af').elements.plate.value='12-ABC-3';click('[data-act=asave]');await wait(200);click('[data-act=close]');await wait(20);
+w.location.hash='akte-12ABC3';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='NL','NL-Kennzeichen gelb mit NL')}
+w.location.hash='akte-BORLI7';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&!pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='D','Deutsches Kennzeichen weiß mit D')}
+ocrNext='KENTEKEN\nGX-123-K\nVolkswagen';w.location.hash='aufnehmen';await wait(30);click('[data-act=capcam]');await wait(150);ok(/GX-123-K/.test(d.querySelector('#plIn')?.value||''),'NL-Kennzeichen per Foto erkannt: '+(d.querySelector('#plIn')?.value||''));
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

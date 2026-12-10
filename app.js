@@ -18,7 +18,7 @@ const CAR=`<svg class="carfig" viewBox="0 0 240 92" fill="none" stroke="currentC
 
 const MENU=[['aufnehmen','Fahrzeug aufnehmen','cam'],['fahrzeuge','Kunden & Fahrzeuge','users'],['historie','Fahrzeughistorie','hist'],['schwachstellen','Schwachstellen','warn'],['technik','Technische Datenbank','db'],['checklisten','Werkstatt-Checklisten','check'],['arbeit','Arbeiten dokumentieren','doc'],['wartung','Wartung & Erinnerungen','bell'],['statistik','Statistik','gauge'],['suche','Suche','search'],['einstellungen','Einstellungen','gear']];
 
-const VF=[['plate','Kennzeichen *','text','z. B. BOR-AB 123'],['make','Hersteller','text','z. B. BMW'],['model','Modell','text','z. B. 320d'],['series','Baureihe','text','z. B. F30'],['typ','Typ/Variante (D.2)','text'],['hsn','Schlüsselnr. HSN (2.1)','text','z. B. 0005'],['tsn','Schlüsselnr. TSN (2.2)','text','z. B. BLH'],['year','Baujahr','number','z. B. 2015'],['ez','Erstzulassung','date'],['engine','Motorisierung','text','z. B. 2.0 Diesel 184 PS'],['engineCode','Motorcode','text','z. B. N47D20C'],['fuel','Kraftstoffart','select',['','Benzin','Diesel','Hybrid (Benzin)','Hybrid (Diesel)','Plug-in-Hybrid','Elektro','Erdgas (CNG)','Autogas (LPG)']],['power','Leistung (kW)','number'],['displacement','Hubraum (cm³)','number'],['gearbox','Getriebe','text','z. B. 8-Gang Automatik'],['drive','Antrieb','select',['','Frontantrieb','Heckantrieb','Allrad']],['brakes','Bremsanlage','text','z. B. VA 330 mm belüftet'],['km','Kilometerstand','number'],['vin','Fahrgestellnummer (FIN)','text'],['tire','Reifengröße','text','z. B. 225/45 R17 91W'],['pressVA','Luftdruck vorne Soll (bar)','text','z. B. 2,3'],['pressHA','Luftdruck hinten Soll (bar)','text','z. B. 2,5']];
+const VF=[['plate','Kennzeichen *','text','z. B. BOR-AB 123 oder 12-ABC-3'],['land','Land des Kennzeichens','select',['automatisch','D','NL']],['make','Hersteller','text','z. B. BMW'],['model','Modell','text','z. B. 320d'],['series','Baureihe','text','z. B. F30'],['typ','Typ/Variante (D.2)','text'],['hsn','Schlüsselnr. HSN (2.1)','text','z. B. 0005'],['tsn','Schlüsselnr. TSN (2.2)','text','z. B. BLH'],['year','Baujahr','number','z. B. 2015'],['ez','Erstzulassung','date'],['engine','Motorisierung','text','z. B. 2.0 Diesel 184 PS'],['engineCode','Motorcode','text','z. B. N47D20C'],['fuel','Kraftstoffart','select',['','Benzin','Diesel','Hybrid (Benzin)','Hybrid (Diesel)','Plug-in-Hybrid','Elektro','Erdgas (CNG)','Autogas (LPG)']],['power','Leistung (kW)','number'],['displacement','Hubraum (cm³)','number'],['gearbox','Getriebe','text','z. B. 8-Gang Automatik'],['drive','Antrieb','select',['','Frontantrieb','Heckantrieb','Allrad']],['brakes','Bremsanlage','text','z. B. VA 330 mm belüftet'],['km','Kilometerstand','number'],['vin','Fahrgestellnummer (FIN)','text'],['tire','Reifengröße','text','z. B. 225/45 R17 91W'],['pressVA','Luftdruck vorne Soll (bar)','text','z. B. 2,3'],['pressHA','Luftdruck hinten Soll (bar)','text','z. B. 2,5']];
 const NUM=['year','power','displacement','km'];
 const L=Object.fromEntries(VF.map(f=>[f[0],f[1].replace(' *','')]));
 
@@ -40,7 +40,14 @@ const visitsOf=id=>D.visits.filter(x=>x.vehicleId===id).sort((a,b)=>String(b.dat
 const techOf=id=>D.tech.filter(t=>t.vehicleId===id);
 const remOf=id=>D.reminders.filter(r=>r.vehicleId===id);
 const vname=v=>v?([v.make,v.model,v.engine].filter(Boolean).join(' ')||'Fahrzeug ohne Angaben'):'';
-const plate=(p,sm)=>`<span class="plate${sm?' sm':''}"><span class="eu">D</span><b>${esc(p||'—')}</b></span>`;
+/* Niederländische Kennzeichen (Sidecodes) erkennen – gelbes Schild mit NL */
+const NLPAT=['LL9999','9999LL','99LL99','LL99LL','LLLL99','99LLLL','99LLL9','9LLL99','LL999L','L999LL','LLL99L','L99LLL','9LL999','999LL9'];
+function isNL(p){const s=String(p||'').toUpperCase().trim();const c=s.replace(/[^A-Z0-9]/g,'');if(c.length!==6)return false;const pat=c.replace(/[A-Z]/g,'L').replace(/[0-9]/g,'9');if(!NLPAT.includes(pat))return false;
+  if(/^[A-Z0-9]{1,3}-[A-Z0-9]{1,3}-[A-Z0-9]{1,3}$/.test(s))return true;return /^[0-9]/.test(c)&&!/\s/.test(s)}
+function plLand(p){const v=typeof veh==='function'?veh(pk(p)):null;return v&&(v.land==='NL'||v.land==='D')?v.land:(isNL(p)?'NL':'D')}
+function nlFmt(c){const pat=c.replace(/[A-Z]/g,'L').replace(/[0-9]/g,'9');const g=[];let cur=c[0];for(let i=1;i<c.length;i++){const same=(/[0-9]/.test(c[i])===/[0-9]/.test(c[i-1]));if(same)cur+=c[i];else{g.push(cur);cur=c[i]}}g.push(cur);
+  if(g.length===2){const big=g[0].length>=g[1].length?0:1;const t=g[big];const a=t.slice(0,2),b=t.slice(2);return big===0?`${a}-${b}-${g[1]}`:`${g[0]}-${a}-${b}`}return g.join('-')}
+const plate=(p,sm)=>{const L=plLand(p);return `<span class="plate${sm?' sm':''}${L==='NL'?' nl':''}"><span class="eu">${L}</span><b>${esc(p||'—')}</b></span>`};
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
 const vsorted=()=>[...D.vehicles].sort((a,b)=>String(a.plate).localeCompare(String(b.plate)));
 const setting=()=>({name:S.wname});
@@ -54,7 +61,7 @@ const MODS=[['werkstatt','Werkstatt','Arbeiten dokumentieren, Checklisten, Wartu
 const FULL=Object.fromEntries(MODS.map(m=>[m[0],true])),TIRE=Object.fromEntries(MODS.map(m=>[m[0],false]));
 const me=()=>LS.get('wa-user',null);const meName=()=>{const u=me();return u?[u.first,u.last].filter(Boolean).join(' '):''};
 const has=k=>{const u=me();return !u||!u.mods||u.mods[k]!==false};
-const BASIC=['plate','make','model','year','tire','pressVA','pressHA','km'];const VFX=()=>has('details')?VF:VF.filter(f=>BASIC.includes(f[0]));
+const BASIC=['plate','land','make','model','year','tire','pressVA','pressHA','km'];const VFX=()=>has('details')?VF:VF.filter(f=>BASIC.includes(f[0]));
 const MODOF={schwachstellen:'schwach',technik:'technik',checklisten:'werkstatt',arbeit:'werkstatt',wartung:'werkstatt'};
 const menu=()=>MENU.filter(m=>!MODOF[m[0]]||has(MODOF[m[0]]));
 
@@ -184,8 +191,9 @@ async function kiCall(messages,images){const key=kiKey();if(!key)throw {code:'no
 function makeSample(){const f=async(input,opts={})=>{const messages=typeof input==='string'?[{role:'user',content:input}]:input;const r=await kiCall(messages,opts.images);opts.onText?.({text:r.text,delta:r.text});return r};f.limits=async()=>({images:true});return f}
 function kiCheck(){S.kiReady=!!kiKey()&&has('ki');S.sample=S.kiReady?makeSample():null;S.imgOK=S.kiReady}
 function pickPlate(text){const t=String(text||'').toUpperCase().replace(/[|\[\]{}()]/g,' ');const cands=[];
-  const re=/([A-ZÄÖÜ]{1,3})[\s\-.:·•]+([A-Z]{1,2})[\s\-.:]*([0-9]{1,4})(\s?[EH])?(?![0-9])/g;let m;
+  const re=/(?<![A-ZÄÖÜ])([A-ZÄÖÜ]{1,3})[\s\-.:·•]+([A-Z]{1,2})[\s\-.:]*([0-9]{1,4})(\s?[EH])?(?![0-9])/g;let m;
   while((m=re.exec(t))){const len=m[1].length+m[2].length+m[3].length;if(len<=8)cands.push({p:`${m[1]}-${m[2]} ${m[3]}${(m[4]||'').trim()}`,s:len})}
+  {const r2=/(?<![A-Z0-9])([A-Z0-9]{1,3})[\s\-.]([A-Z0-9]{1,3})[\s\-.]([A-Z0-9]{1,3})(?![A-Z0-9])/g;while((m=r2.exec(t))){const c=m[1]+m[2]+m[3];if(isNL(m[1]+'-'+m[2]+'-'+m[3]))cands.push({p:m[1]+'-'+m[2]+'-'+m[3],s:/-.*-/.test(m[0])?9:4})}}
   cands.sort((a,b)=>b.s-a.s);return cands[0]?.p||null}
 /* Fahrzeugschein (Zulassungsbescheinigung Teil I) */
 const FUEL=s=>{s=n(s);if(!s)return '';if(s.includes('plug'))return 'Plug-in-Hybrid';if(s.includes('hybr'))return s.includes('diesel')?'Hybrid (Diesel)':'Hybrid (Benzin)';if(s.includes('diesel'))return 'Diesel';if(s.includes('elektr'))return 'Elektro';if(s.includes('lpg')||s.includes('flüssig'))return 'Autogas (LPG)';if(s.includes('cng')||s.includes('erdgas'))return 'Erdgas (CNG)';if(s.includes('benzin')||s.includes('super')||s.includes('otto'))return 'Benzin';return ''};
@@ -512,7 +520,7 @@ function measGrid(ms){if(!ms)return '';const cell=(k,w)=>{const val=ms[k]?.[w];i
 function overview(v){const d=remOf(v.id).map(r=>({r,v,d:due(r)})).filter(x=>x.d.st==='over'||x.d.st==='soon');const wk=weakFor(v).filter(w=>w.relevance==='hoch').slice(0,3);const cand=candidates(v).ok.length;
   const log=[...(v.kmLog||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6);
   const lm=lastMeasure(v);
-  return `<div class="stack-v">${tireCard(v)}${lm?`<div class="c2"><div class="row between"><b>Reifen (${fd(lm.date)})</b><button class="btn sm ghost" data-act="meas" data-id="${esc(v.id)}">Neu messen</button></div>${measGrid(lm.measures)}</div>`:''}<div class="kv">${VFX().slice(1).map(([k])=>`<div><span>${L[k]}</span><b>${k==='km'?fkm(v[k]):k==='ez'?fd(v[k]):k==='power'&&v.power?esc(v.power)+' kW / '+Math.round(v.power*1.35962)+' PS':esc(v[k]||'–')}</b></div>`).join('')}</div>
+  return `<div class="stack-v">${tireCard(v)}${lm?`<div class="c2"><div class="row between"><b>Reifen (${fd(lm.date)})</b><button class="btn sm ghost" data-act="meas" data-id="${esc(v.id)}">Neu messen</button></div>${measGrid(lm.measures)}</div>`:''}<div class="kv">${VFX().slice(1).filter(f=>f[0]!=='land').map(([k])=>`<div><span>${L[k]}</span><b>${k==='km'?fkm(v[k]):k==='ez'?fd(v[k]):k==='power'&&v.power?esc(v.power)+' kW / '+Math.round(v.power*1.35962)+' PS':esc(v[k]||'–')}</b></div>`).join('')}</div>
   ${cand&&has('technik')?`<div class="c2 row between"><span>${cand} geprüfte Werte von baugleichen Fahrzeugen verfügbar.</span><button class="btn sm" data-act="tab" data-t="technik">Ansehen</button></div>`:''}
   ${d.length&&has('werkstatt')?`<div><h3>Fällig</h3>${d.map(remRow).join('')}</div>`:''}
   ${wk.length&&has('schwach')?`<div><h3>Wichtige Schwachstellen</h3>${wk.map(w=>`<div class="li"><span class="badge ${w.status==='bestaetigt'?'b-ok':'b-warn'}">${w.status==='bestaetigt'?'bestätigt':'unbestätigt'}</span><b class="grow">${esc(w.title)}</b></div>`).join('')}</div>`:''}
