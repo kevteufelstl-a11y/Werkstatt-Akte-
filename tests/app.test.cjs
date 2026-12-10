@@ -217,5 +217,18 @@ w.__nano='{"uhrzeit":"7:30","kennzeichen":"BOH XY 77","name":"Tenhagen","telefon
 {const f=d.querySelector('#af');ok(f&&f.elements.time.value==='07:30'&&f.elements.plate.value==='BOH-XY 77'&&f.elements.name.value==='Tenhagen'&&f.elements.phone.value==='01712345678'&&f.elements.qty.value==='4'&&f.elements.alt.value==='mitnehmen','Zettel-Foto mit Handy-KI gelesen');ok(/mit der Handy-KI/.test(d.querySelector('#mb').textContent)&&/^file:/.test(w.__nanoImg||''),'Foto als Datei an die Handy-KI')}
 click('[data-act=close]');await wait(20);w.__nano='';
 w.location.hash='einstellungen';await wait(60);ok(/Handy-KI/.test(d.querySelector('#view').textContent)&&/bereit/.test(d.querySelector('#view').textContent),'Einstellungen: Handy-KI bereit');
+// Reparatur: Lichtanlage
+w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reparatur]');await wait(20);ok(!!d.querySelector('[data-act=repnew]'),'Reiter Reparatur: Neuer Reparaturauftrag');
+click('[data-act=repnew]');await wait(30);{const f=d.querySelector('#rf');f.elements.plate.value='BOR-LI 7';f.elements.name.value='Licht Kunde';f.elements.km.value='88000';
+ const c=f.querySelector('input[name=cat][value="Licht / Elektrik"]');c.checked=true;c.dispatchEvent(new w.Event('change',{bubbles:true}));f.elements.task.value='Abblendlicht links defekt';
+ click('[data-act=rsave]');await wait(200);}
+ok(!!d.querySelector('#rd')&&/Abblendlicht links defekt/.test(d.querySelector('#rd').textContent),'Nach dem Anlegen: Gemachte Arbeit (Reparatur)');
+d.querySelector('#dwTimer [data-act=tstart]').click();await wait(80);ok(/Probefahrt/.test(d.querySelector('#dwTimer').textContent),'Zeiterfassung mit Probefahrt');
+{const f=d.querySelector('#rd');f.elements.befund.value='H7 links durchgebrannt';f.elements.parts.value='1× H7 Leuchtmittel';f.querySelector('input[name=rchk][value=funktion]').checked=true;click('[data-act=rdfinish]');await wait(150);}
+ok(/Noch nicht eingetragen, was gemacht wurde/.test(d.body.textContent),'Warnung ohne „Was wurde gemacht“');
+{const f=d.querySelector('#rd');f.elements.done.value='Leuchtmittel getauscht, Scheinwerfer eingestellt';click('[data-act=rdfinish]');await wait(150);}
+{const r=(await docs('visits')).find(x=>x.data.vehicleId==='BORLI7');ok(r&&r.data.status==='erledigt'&&r.data.order.mode==='rep'&&r.data.parts==='1× H7 Leuchtmittel'&&/Gemacht: Leuchtmittel getauscht/.test(r.data.work)&&r.data.order.kind==='Licht / Elektrik','Reparatur gespeichert und abgeschlossen');
+ ok((await docs('vehicles')).find(x=>x.id==='BORLI7')?.data.km===88000,'Akte mit km angelegt')}
+w.location.hash='akte-BORLI7';await wait(40);click('[data-act=tab][data-t=historie]');await wait(30);ok(/Reparatur.*Licht \/ Elektrik/.test(d.querySelector('#view').textContent)&&/H7 Leuchtmittel/.test(d.querySelector('#view').textContent),'Reparatur in der Historie mit Teilen');
 ok(errs.length===0,'keine Skriptfehler '+errs.join('; '));
 console.log(fail?`${fail} Fehler`:'Alle Tests bestanden');process.exit(fail?1:0)})().catch(e=>{console.error('ABBRUCH',e);process.exit(1)});

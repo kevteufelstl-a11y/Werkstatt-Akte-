@@ -312,16 +312,16 @@ const hm=iso=>new Date(iso).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2
 function tick(x){const closed=(x.times||[]).filter(t=>t.e).reduce((a,t)=>a+Date.parse(t.e)-Date.parse(t.s),0);const o=openSeg(x);return `<b class="tick" data-base="${closed}" data-open="${o?o.s:''}">${fclock(closed+(o?Date.now()-Date.parse(o.s):0))}</b>`}
 setInterval(()=>document.querySelectorAll('.tick').forEach(e=>{if(e.dataset.open){let el=Date.now()-Date.parse(e.dataset.open);if(e.dataset.cap)el=Math.min(el,Number(e.dataset.cap));e.textContent=fclock(Number(e.dataset.base)+el)}}),1000);
 const closeSegs=x=>(x.times||[]).map(t=>t.e?t:{...t,e:now()});
-function dwTimerUpd(){const t=$('#dwTimer');if(t&&S.m?.type==='done'){const x=D.visits.find(y=>y.id===S.m.id);if(x)t.innerHTML=timerCtl(x,true)}}
+function dwTimerUpd(){const t=$('#dwTimer');if(t&&(S.m?.type==='done'||S.m?.type==='repdone')){const x=D.visits.find(y=>y.id===S.m.id);if(x)t.innerHTML=timerCtl(x,true)}}
 async function tStart(id){for(const r of running())if(r.id!==id)await upd('visits',r.id,{times:closeSegs(r)});const x=D.visits.find(y=>y.id===id);if(!x||openSeg(x))return;
   await upd('visits',id,{times:[...(x.times||[]),{k:'arbeit',s:now(),e:null}],status:'offen'})}
 async function tDrive(id){const x=D.visits.find(y=>y.id===id);const o=openSeg(x);const ts=closeSegs(x);ts.push({k:o?.k==='fahrt'?'arbeit':'fahrt',s:now(),e:null});await upd('visits',id,{times:ts})}
 async function tDone(id){const x=D.visits.find(y=>y.id===id);const ts=closeSegs(x);await upd('visits',id,{times:ts,status:'erledigt',doneAt:today()});toast('Auftrag erledigt'+(ts.length?' – Zeit '+fdur(segMs(ts)):''))}
 function timerCtl(x,inDone){const o=openSeg(x);const tl=(x.times||[]).length;if(x.status==='erledigt')return tl?`<span class="mute small">Zeit gesamt ${fdur(segMs(x.times))}</span>`:'';
-  if(o)return `${o.k==='fahrt'?'<span class="badge b-warn">Einstellfahrt</span>':'<span class="badge b-info">Werkstatt</span>'}${tick(x)}<button class="btn sm" data-act="tdrive" data-id="${esc(x.id)}">${o.k==='fahrt'?'Fahrt beenden':'Einstellfahrt'}</button><button class="btn sm ghost" data-act="tpause" data-id="${esc(x.id)}">Pause</button>${inDone?'':`<button class="btn sm pri" data-act="dwopen" data-id="${esc(x.id)}">Fertig</button>`}`;
+  if(o)return `${o.k==='fahrt'?'<span class="badge b-warn">'+(isRep(x.order)?'Probefahrt':'Einstellfahrt')+'</span>':'<span class="badge b-info">Werkstatt</span>'}${tick(x)}<button class="btn sm" data-act="tdrive" data-id="${esc(x.id)}">${o.k==='fahrt'?'Fahrt beenden':(isRep(x.order)?'Probefahrt':'Einstellfahrt')}</button><button class="btn sm ghost" data-act="tpause" data-id="${esc(x.id)}">Pause</button>${inDone?'':`<button class="btn sm pri" data-act="dwopen" data-id="${esc(x.id)}">Fertig</button>`}`;
   return `<button class="btn sm pri" data-act="tstart" data-id="${esc(x.id)}">▶ ${tl?'Weiter':'Auftrag starten'}</button>${tl?`<span class="mute small">bisher ${fdur(segMs(x.times))}</span>`:''}`}
 function timesHTML(x){if(!(x.times||[]).length)return '';const f=segMs(x.times,'fahrt');
-  return `<div class="small"><b>Zeit gesamt ${fdur(segMs(x.times))}</b>${f?` <span class="mute">(Werkstatt ${fdur(segMs(x.times,'arbeit'))}, Einstellfahrt ${fdur(f)})</span>`:''}<details><summary class="mute">Zeiten anzeigen</summary>${x.times.map(t=>`<div>${hm(t.s)}–${t.e?hm(t.e):'läuft'} · ${t.k==='fahrt'?'Einstellfahrt':'Werkstatt'} · ${fdur(segMs([t]))}</div>`).join('')}</details></div>`}
+  return `<div class="small"><b>Zeit gesamt ${fdur(segMs(x.times))}</b>${f?` <span class="mute">(Werkstatt ${fdur(segMs(x.times,'arbeit'))}, ${isRep(x.order)?'Probefahrt':'Einstellfahrt'} ${fdur(f)})</span>`:''}<details><summary class="mute">Zeiten anzeigen</summary>${x.times.map(t=>`<div>${hm(t.s)}–${t.e?hm(t.e):'läuft'} · ${t.k==='fahrt'?(isRep(x.order)?'Probefahrt':'Einstellfahrt'):'Werkstatt'} · ${fdur(segMs([t]))}</div>`).join('')}</details></div>`}
 function runBar(){const r=running();if(!r.length)return '';return r.map(x=>{const v=veh(x.vehicleId);return `<div class="card stack-v" style="${tint(x.createdBy)};padding:12px 14px;gap:8px"><a href="#akte-${esc(x.vehicleId)}" data-gotab="uebersicht" style="color:inherit;text-decoration:none"><b>${esc(v?.plate||'')}</b> <span class="mute small">${esc(x.order?.kind||String(x.work||'').split('\n')[1]||'')} · ${esc(whoTxt(x))}</span></a><div class="row" style="gap:6px">${timerCtl(x)}</div></div>`}).join('')}
 /* ---------- Stempeluhr (eigene Arbeitszeit, nur auf diesem Gerät + in der Sicherung, nicht im Abgleich) ---------- */
 const clockDoc=d=>D.stempel.find(x=>x.id===(d||today()));
@@ -434,7 +434,7 @@ async function xSave(){const f=new FormData($('#xf'));const g=k=>String(f.get(k)
 
 /* ---------- Statistik ---------- */
 const KINDS=['Reifen neu (4)','Reifen neu (2)','Räderwechsel','Vorbereitung (montieren)','Nur umschrauben','Räder umstecken','Reifen umziehen','Reifenreparatur','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
-function deriveKind(o){o=normOrder(o);const J=o.jobs;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
+function deriveKind(o){if(isRep(o))return o.kind||(o.cats||[])[0]||'Reparatur';o=normOrder(o);const J=o.jobs;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
 const kindOf=x=>x.order?.kind||deriveKind(x.order);
 V.statistik=()=>{const me1=meName();const mine=D.visits.filter(x=>x.type==='auftrag'&&n(x.createdBy)===n(me1));const done=mine.filter(x=>x.status==='erledigt');const dayOf=x=>x.doneAt||x.date;
   const row=x=>{const v=veh(x.vehicleId);return `<div class="li" style="${tint(x.createdBy)}"><b class="grow">${esc(v?.plate||'')} <span class="mute small">${esc(kindOf(x))}${(x.helpers||[]).length?' · mit '+esc(x.helpers.join(', ')):''}</span></b><span class="small">${x.times?.length?fdur(segMs(x.times)):'–'}</span></div>`};
@@ -455,9 +455,9 @@ V.start=()=>{const rec=[...D.vehicles].sort((a,b)=>String(b.updatedAt||'').local
 </section>
   <div class="tabs big" role="tablist">${[['reifen','Reifen'],['reparatur','Reparatur'],['stempel','Stempeluhr'],['wissen','Gelernt']].map(([k,l])=>`<button class="${(S.home||'reifen')===k?'on':''}" data-act="hometab" data-t="${k}" role="tab">${l}</button>`).join('')}</div>
   ${(S.home||'reifen')==='wissen'?wissenView():(S.home||'reifen')==='stempel'?clockView():(S.home||'reifen')==='reifen'?`<div class="stack-v" style="gap:10px"><button class="bigcam" data-act="auftragnew">${ic('plus')}<span>Neuer Reifenauftrag</span></button><button class="bigcam alt" data-act="voiceopen">${ic('mic')}<span>Auftrag ansagen</span></button><button class="bigcam alt" data-act="auftragcam">${ic('doc')}<span>Arbeitsauftrag fotografieren</span></button><div class="row"><button class="btn ghost sm" data-act="auftraggal">Auftrag aus der Galerie</button><a class="btn ghost sm" href="#aufnehmen">Fahrzeug aufnehmen</a></div></div>`
-   :`<div class="card stack-v"><h2>Reparatur</h2><p class="mute">Der Reparatur-Bereich wird als Nächstes gebaut: erst Auftrag (was soll gemacht werden), dann gemachte Arbeit mit Teilen, Mängeln, Fotos und Zeit.</p>${has('werkstatt')?'<p class="small">Bis dahin: In der Fahrzeugakte über <b>Arbeit</b> dokumentieren.</p>':''}<a class="btn" href="#aufnehmen">${ic('cam')}Fahrzeug aufnehmen</a></div>`}
+   :`<div class="stack-v" style="gap:10px"><button class="bigcam" data-act="repnew">${ic('plus')}<span>Neuer Reparaturauftrag</span></button><div class="row"><a class="btn ghost sm" href="#aufnehmen">${ic('cam')}Fahrzeug aufnehmen</a></div></div>`}
   ${['stempel','wissen'].includes(S.home)||!others().length?'':(()=>{const dh=dayHelpers();return `<div class="card stack-v"${dh?'':' style="border-color:var(--m1)"'}><h2>${dh?'Heute hilft dir':'Wer hilft dir heute?'}</h2>${helperChips()}<p class="mute small">${dh?'Bleibt für heute bei jedem neuen Auftrag drin, bis du jemand anderen antippst.':'Einmal antippen – gilt dann für jeden neuen Auftrag heute.'}</p></div>`})()}
-  ${['stempel','wissen'].includes(S.home)?'':(()=>{const oo=openOrders();const nq=oo.reduce((a,x)=>a+openQs(x.order).length,0);return oo.length?`<div class="card"><div class="row between"><h2>Offene Aufträge (${oo.length})</h2>${nq?`<button class="btn sm" data-act="oqall" style="border-color:var(--amber);color:var(--amber)">Nachfragen (${nq})</button>`:''}</div>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
+  ${['stempel','wissen'].includes(S.home)?'':(()=>{const oo=openOrders().filter(x=>(S.home||'reifen')==='reparatur'?isRep(x.order):!isRep(x.order));const nq=oo.reduce((a,x)=>a+openQs(x.order).length,0);return oo.length?`<div class="card"><div class="row between"><h2>Offene Aufträge (${oo.length})</h2>${nq?`<button class="btn sm" data-act="oqall" style="border-color:var(--amber);color:var(--amber)">Nachfragen (${nq})</button>`:''}</div>${oo.map(x=>orderRow(x)).join('')}</div>`:''})()}
   <div class="tiles">${menu().slice(1).filter(m=>!['suche','checklisten','technik'].includes(m[0])).map(m=>`<a class="tile" href="#${m[0]}">${ic(m[2])}<span>${m[1]}</span></a>`).join('')}</div>
   ${(()=>{const isT=t=>!!t&&new Date(t).toDateString()===new Date().toDateString();const td=D.vehicles.filter(v=>isT(v.updatedAt||v.createdAt)||D.visits.some(x=>x.vehicleId===v.id&&(x.date===today()||isT(x.ts)))).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
     const xt=xOf(today());return `<div class="card"><div class="row between"><h2>Heute gemacht${td.length+xt.length?' ('+(td.length+xt.length)+')':''}</h2><button class="btn sm" data-act="xnew">${ic('plus')}Andere Arbeit</button></div>${td.map(v=>vRow(v)).join('')}${xt.length?`${td.length?'<h3 style="margin-top:14px">Andere Arbeiten</h3>':''}${xt.map(xRow).join('')}`:''}${td.length+xt.length?'':empty('Heute noch nichts eingetragen. Fahrzeuge erscheinen hier von selbst – Schulung, Montage & Co. trägst du über „Andere Arbeit“ ein.')}</div>`})()}</div>`};
@@ -833,7 +833,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div class="row"><button type="button" class="btn pri" data-act="asave">${xid?'Speichern':'Auftrag anlegen'}</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
 function ajobUpd(){const f=$('#af');if(!f)return;const J=Object.fromEntries([...f.querySelectorAll('input[name=job]')].map(i=>[i.value,i.checked]));const q=f.elements.quelle.value;
   $('#jbReifen').hidden=!(J.neu||J.vorb);$('#jbNeuSt').hidden=!J.neu;$('#jbWechsel').hidden=!J.wechsel;$('#jbRep').hidden=!J.rep;$('#jbLager').hidden=q!=='eingelagert';$('#jbAlt').hidden=!(J.neu||J.wechsel);$('#jbAltP').hidden=f.elements.alt.value!=='einlagern';$('#felgeHint').hidden=!(J.wechsel&&(q==='im Auto'||q==='lose'))}
-function auftragText(o){o=normOrder(o);const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];for(const t of jobTxt(o))r.push('- '+t);if(felgeHint(o))r.push('- ACHTUNG: Kompletträder vom Kunden – erst wuchten!');
+function auftragText(o){if(isRep(o))return repText(o);o=normOrder(o);const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];for(const t of jobTxt(o))r.push('- '+t);if(felgeHint(o))r.push('- ACHTUNG: Kompletträder vom Kunden – erst wuchten!');
   const a=ARB.filter(([k])=>o.arb?.[k]).map(x=>x[1]);if(a.length)r.push('- Erledigt: '+a.join(', ')+(o.arb?.rdks&&o.kalib?` (${o.kalib} min Kalibrierungsfahrt)`:''));
   if((o.druckVA??'')!==''||(o.druckHA??'')!=='')r.push(`- Reifendruck VA ${(o.druckVA??'')===''?'–':String(o.druckVA).replace('.',',')} / HA ${(o.druckHA??'')===''?'–':String(o.druckHA).replace('.',',')} bar`);
   if(o.monteur)r.push('- Monteur: '+o.monteur);return r.join('\n')}
@@ -857,8 +857,65 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km:km===''||km==null?'':Number(km),helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:auftragText(order),parts:jobs.neu&&order.spec?`${order.qty?order.qty+'× ':''}${order.spec} (neu)`:'',custNote:order.note,order,photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
   await put('visits',id,doc);if(doc.km!=='')await vehAfterVisit(veh(key),date,doc.km);
   S.cur=key;toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, Auftrag hinterlegt':'Auftrag in der bestehenden Akte hinterlegt');schedule();doneForm(id)}
+/* ---------- Reparaturauftrag: 1. Auftrag anlegen, 2. Gemachte Arbeit ---------- */
+const REPK=['Licht / Elektrik','Bremsen','Motor','Getriebe / Kupplung','Fahrwerk / Lenkung','Abgasanlage','Klima / Heizung','Inspektion / Service','Diagnose / Fehlerspeicher','Karosserie / Glas','Sonstiges'];
+const REPCHK=[['probe','Probefahrt gemacht'],['funktion','Funktion geprüft – alles i. O.'],['fs','Fehlerspeicher ausgelesen / gelöscht'],['info','Kunde informiert']];
+const isRep=o=>o?.mode==='rep';
+const repSum=o=>[(o.cats||[]).join(', '),o.task].filter(Boolean).join(' – ');
+function repText(o){const r=[`Reparatur${o.time?' '+o.time+' Uhr':''}${(o.cats||[]).length?': '+o.cats.join(', '):''}`];if(o.task)r.push('- Auftrag: '+o.task);if(o.befund)r.push('- Befund: '+o.befund);if(o.done)r.push('- Gemacht: '+o.done);
+  const c=REPCHK.filter(([k])=>o.rchk?.[k]).map(x=>x[1]);if(c.length)r.push('- '+c.join(', '));return r.join('\n')}
+function repForm(o={},xid=null){const x=xid?D.visits.find(y=>y.id===xid):null;if(x)o={...(x.order||{}),date:x.date,km:x.km,plate:veh(x.vehicleId)?.plate||x.order?.plate||''};o.date=o.date||today();
+  S.m={type:'rep',xid};const inp=(k,l,t='text',ex='')=>`<label class="f">${l}<input name="${k}" type="${t}" value="${esc(o[k]??'')}"${ex}></label>`;
+  modal(xid?'Reparatur bearbeiten – '+o.plate:'Reparaturauftrag anlegen',`<form id="rf" class="stack-v" onsubmit="return false">
+  <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
+  <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
+  <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}</div>
+  <h3>Bereich</h3><div class="row" style="gap:8px">${REPK.map(k=>`<label class="chip${(o.cats||[]).includes(k)?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="cat" value="${esc(k)}" data-chg="rcat" style="display:none"${(o.cats||[]).includes(k)?' checked':''}>${esc(k)}</label>`).join('')}</div>
+  <label class="f">Was soll gemacht werden? / Was sagt der Kunde?<textarea name="task" placeholder="z. B. Abblendlicht links geht nicht, Rücklicht flackert">${esc(o.task||'')}</textarea></label>
+  <label class="f">Bemerkung<textarea name="note" placeholder="z. B. Kunde wartet, Ersatzwagen">${esc(o.note||'')}</textarea></label>
+  <div class="row"><button type="button" class="btn pri" data-act="rsave">${xid?'Speichern':'Auftrag anlegen'}</button><button type="button" class="btn" data-act="close">Abbrechen</button>${xid?`<button type="button" class="btn danger" data-act="visitdel" data-id="${esc(xid)}">Löschen</button>`:''}</div></form>`)}
+async function repSave(){const fd=new FormData($('#rf'));const g=k=>String(fd.get(k)||'').trim();const m=S.m;const old=m.xid?D.visits.find(y=>y.id===m.xid):null;
+  const plateV=old?(veh(old.vehicleId)?.plate||''):g('plate').toUpperCase().replace(/\s+/g,' ');const key=old?old.vehicleId:pk(plateV);if(!key)throw new Error('Bitte das Kennzeichen eintragen.');
+  const cats=fd.getAll('cat');if(!cats.length&&!g('task'))throw new Error('Bitte einen Bereich antippen oder eintragen, was gemacht werden soll.');
+  const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
+  const prev=old?.order||{};const order={...prev,mode:'rep',time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),cats,task:g('task'),note:g('note')};order.kind=prev.kindSet?prev.kind:(cats[0]||'Reparatur');
+  const date=g('date')||today();let v=veh(key);const isNew=!v;const cid=await custUpsert(v?.customerId||'',order.name,order.phone);
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,customerId:cid,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else if(cid&&!v.customerId)await upd('vehicles',key,{customerId:cid});
+  const id=m.xid||newId('visits');
+  const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km,helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:repText(order),custNote:order.note,order,photos:old?.photos||[],createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
+  await put('visits',id,doc);if(km!=='')await vehAfterVisit(veh(key),date,km);S.cur=key;
+  toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, Reparatur hinterlegt':'Reparatur in der bestehenden Akte hinterlegt');schedule();repDone(id)}
+function repDone(id){const x=D.visits.find(y=>y.id===id);if(!x)return;const v=veh(x.vehicleId);const o=x.order||{};S.m={type:'repdone',id};
+  const hl=[...new Set([...others(),...(x.helpers||[])])].filter(h=>n(h)!==n(x.createdBy||meName()));const ph=(x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag');
+  modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="rd" class="stack-v" onsubmit="return false">
+  <div class="c2 small" style="${tint(x.createdBy)}"><b>Reparatur${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}${(o.cats||[]).length?`<div><b>${esc(o.cats.join(', '))}</b></div>`:''}${o.task?`<div style="white-space:pre-wrap">${esc(o.task)}</div>`:''}${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
+    <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><a class="btn sm ghost" href="#akte-${esc(x.vehicleId)}" data-act="close">Akte öffnen</a></div></div>
+  <div class="row" id="dwTimer" style="gap:6px">${timerCtl(x,true)}</div>
+  <label class="f">Befund / Ursache<textarea name="befund" placeholder="z. B. Leuchtmittel H7 links defekt, Masse am Rücklicht korrodiert">${esc(o.befund||'')}</textarea></label>
+  <label class="f">Was wurde gemacht?<textarea name="done" placeholder="z. B. Leuchtmittel getauscht, Massepunkt gereinigt, Scheinwerfer eingestellt">${esc(o.done||'')}</textarea></label>
+  <label class="f">Teile (eine Zeile pro Teil)<textarea name="parts" placeholder="z. B. 1× H7 Leuchtmittel&#10;1× Stecker Rücklicht">${esc(x.parts||'')}</textarea></label>
+  <label class="f">Mängel / Empfehlung für den Kunden<textarea name="defects" placeholder="z. B. Bremsbeläge hinten bald fällig">${esc(x.defects||'')}</textarea></label>
+  <div class="chks">${REPCHK.map(([k,l])=>`<label class="row"><input type="checkbox" name="rchk" value="${k}"${o.rchk?.[k]?' checked':''}> ${l}</label>`).join('')}</div>
+  <div class="fgrid"><label class="f">Kilometerstand<input name="km" type="number" inputmode="numeric" value="${esc(x.km??'')}"></label>
+    <label class="f">Art der Arbeit (für die Statistik)<input name="kind" list="repKinds" value="${esc(o.kind||(o.cats||[])[0]||'Reparatur')}"></label><datalist id="repKinds">${REPK.map(k=>`<option value="${esc(k)}">`).join('')}</datalist></div>
+  <h3>Wer hat mitgearbeitet?</h3><div class="small">${dot(x.createdBy||meName())} <b>${esc(x.createdBy||meName())}</b></div>
+  ${hl.length?`<div class="chks">${hl.map(h=>`<label class="row"><input type="checkbox" name="helper" value="${esc(h)}"${(x.helpers||[]).includes(h)?' checked':''}> ${dot(h)} ${esc(h)}</label>`).join('')}</div>`:''}
+  <h3>Fotos</h3><div class="row" id="dwPh" style="gap:6px">${ph.map(p=>`<img data-ph="${esc(p.id)}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:4px">`).join('')||'<span class="mute small">Noch keine Fotos.</span>'}</div>
+  <div class="row" id="dwPhB"><button type="button" class="btn sm" data-act="dwphoto" data-id="${esc(id)}">${ic('cam')}Foto machen</button>${ph.length?`<button type="button" class="btn sm" data-act="dwshare" data-id="${esc(id)}">An Firmen-App senden (${ph.length})</button>`:''}</div>
+  <label class="f">Bemerkung zur Arbeit<textarea name="notes">${esc(x.notes||'')}</textarea></label>
+  <div class="row"><button type="button" class="btn pri" data-act="rdfinish">${x.status==='erledigt'?'Speichern':'Fertig – Auftrag abschließen'}</button>${x.status==='erledigt'?'':'<button type="button" class="btn" data-act="rdsave">Zwischenspeichern</button>'}<button type="button" class="btn ghost" data-act="close">Schließen</button></div></form>`);hydrate()}
+async function repDoneSave(finish){const fd=new FormData($('#rd'));const g=k=>String(fd.get(k)||'').trim();const x=D.visits.find(y=>y.id===S.m.id);
+  const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
+  if(finish&&!g('done')&&!S.m.warned){S.m.warned=true;throw new Error('Noch nicht eingetragen, was gemacht wurde. Nochmal tippen zum Abschließen.')}
+  const sel=fd.getAll('rchk');const kind=g('kind')||(x.order?.cats||[])[0]||'Reparatur';
+  const order={...x.order,befund:g('befund'),done:g('done'),rchk:Object.fromEntries(REPCHK.map(([k])=>[k,sel.includes(k)])),kind,kindSet:kind!==((x.order?.cats||[])[0]||'Reparatur')};
+  const ch={order,km,parts:g('parts'),defects:g('defects'),notes:g('notes'),helpers:$('#rd input[name=helper]')?fd.getAll('helper'):(x.helpers||[]),work:repText(order)};
+  if(finish&&x.status!=='erledigt'){ch.times=closeSegs(x);ch.status='erledigt';ch.doneAt=today()}
+  await upd('visits',x.id,ch);if(km!=='')await vehAfterVisit(veh(x.vehicleId),x.date,km);
+  if(finish){closeM();toast('Reparatur abgeschlossen'+((ch.times||[]).length?' – Zeit '+fdur(segMs(ch.times)):''))}else toast('Gespeichert');schedule()}
 /* ---------- Reifenauftrag: 2. Gemachte Arbeit ---------- */
-function doneForm(id){const x=D.visits.find(y=>y.id===id);if(!x)return;const v=veh(x.vehicleId);const o=normOrder(x.order);const A=o.arb||{};S.m={type:'done',id};
+function doneForm(id){const x=D.visits.find(y=>y.id===id);if(!x)return;if(isRep(x.order))return repDone(id);const v=veh(x.vehicleId);const o=normOrder(x.order);const A=o.arb||{};S.m={type:'done',id};
   const f=val=>val==null?'':String(val).replace('.',',');const hl=[...new Set([...others(),...(x.helpers||[])])].filter(h=>n(h)!==n(x.createdBy||meName()));
   const ph=(x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag');
   modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="dw" class="stack-v" onsubmit="return false">
@@ -900,11 +957,11 @@ async function shareFiles(ids,title){const FS=plug('Filesystem'),SH=plug('Share'
   for(const [i,id] of ids.entries()){const bl=await idbGet('files',id);if(!bl)continue;const p=`teilen-${i+1}-${id}`;await FS.writeFile({path:p,data:await blobB64(bl),directory:'CACHE'});files.push((await FS.getUri({path:p,directory:'CACHE'})).uri)}
   if(!files.length)throw new Error('Keine Fotos gefunden.');try{await SH.share({title,files,dialogTitle:'An Firmen-App senden'})}catch(e){if(!isCancel(e))throw e}}
 const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
-function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=normOrder(x.order);const c=v?custOf(v):null;const what=[felgeHint(o)?'⚠ erst wuchten –':'',jobTxt(o).join(' · ')].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
+function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=normOrder(x.order);const c=v?custOf(v):null;const what=isRep(x.order)?'🔧 '+repSum(x.order):[felgeHint(o)?'⚠ erst wuchten –':'',jobTxt(o).join(' · ')].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
   return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><button class="btn sm" data-act="dwopen" data-id="${esc(x.id)}">Gemachte Arbeit</button>${oqLine(x)}<div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
 
 /* ---------- Offene Fragen zum Auftrag (beim Büro nachfragen, mit einem Tipp beantworten) ---------- */
-function openQs(o){o=normOrder(o);const J=o.jobs||{},q=[];
+function openQs(o){if(isRep(o))return [];o=normOrder(o);const J=o.jobs||{},q=[];
   if(!JOBS.some(([k])=>J[k]))q.push({k:'job',t:'Was wird gemacht?',a:JOBS.filter(j=>j[0]!=='vorb').map(([k,l])=>[k,l])});
   if(J.neu&&!o.qty)q.push({k:'qty',t:'Wie viele neue Reifen?',a:[['4','4'],['2','2'],['1','1']]});
   if(J.neu&&!o.neuWo)q.push({k:'neuWo',t:'Wo liegen die neuen Reifen?',a:[['Vorbereitung','Vorbereitung (unten)'],['Lager oben','Lager (oben)'],['bestellt','noch bestellt']]});
@@ -1265,7 +1322,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     LS.set('wa-user',{...u,first:f,last:$('#pLast').value.trim(),mods,done:true,dev:u.dev||newId()});S.greet=null;kiCheck();render();toast('Profil gespeichert')},
   syncsend:b=>busy(b,'Erstelle Datei',syncSend),
   auftragnew:b=>auftragForm({plate:b.dataset.id?veh(b.dataset.id)?.plate||'':''}),
-  dwopen:b=>doneForm(b.dataset.id),dwedit:b=>auftragForm({},b.dataset.id),dwsave:b=>busy(b,'Speichere',()=>doneSave(false)),dwfinish:b=>busy(b,'Speichere',()=>doneSave(true)),
+  dwopen:b=>doneForm(b.dataset.id),dwedit:b=>{const x=D.visits.find(y=>y.id===b.dataset.id);isRep(x?.order)?repForm({},b.dataset.id):auftragForm({},b.dataset.id)},dwsave:b=>busy(b,'Speichere',()=>doneSave(false)),dwfinish:b=>busy(b,'Speichere',()=>doneSave(true)),
   dwscan:b=>busy(b,'Lese',async()=>{const shot=await takePhoto();if(!shot)return;const r=await readAuftrag(shot);const o=r.o||{};const f=$('#dw');if(!f)return;let c=0;
     for(const [k] of ARB)if(o.arb?.[k]){const i=f.querySelector(`input[name=arb][value=${k}]`);if(i&&!i.checked){i.checked=true;i.closest('label').classList.add('ai');c++}}
     for(const [k,val] of [['druckVA',o.druckVA],['druckHA',o.druckHA],['km',o.km],['monteur',o.monteur]])if(val!=null&&val!==''&&!f.elements[k].value){f.elements[k].value=String(val).replace(k.startsWith('druck')?'.':'§',',');f.elements[k].classList.add('ai');c++}
@@ -1276,6 +1333,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const bb=$('#dwPhB');if(bb)bb.innerHTML=`<button type="button" class="btn sm" data-act="dwphoto" data-id="${esc(x.id)}">${ic('cam')}Foto machen</button><button type="button" class="btn sm" data-act="dwshare" data-id="${esc(x.id)}">An Firmen-App senden (${ph.length})</button>`;toast('Foto gespeichert')}),
   dwshare:b=>busy(b,'Teile',async()=>{const x=D.visits.find(y=>y.id===b.dataset.id);const v=veh(x.vehicleId);await shareFiles((x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag').map(p=>p.id),`${v?.plate||''} ${fd(x.date)}`)}),
   hometab:b=>{S.home=b.dataset.t;render()},
+  repnew:b=>repForm({plate:b.dataset.id?veh(b.dataset.id)?.plate||'':''}),rsave:b=>busy(b,'Speichere',repSave),rdsave:b=>busy(b,'Speichere',()=>repDoneSave(false)),rdfinish:b=>busy(b,'Speichere',()=>repDoneSave(true)),
   voiceopen:()=>voiceOpen(),vmic:b=>voiceToggle().catch(e=>{toast(e.message,true);vBtn()}),
   dvmic:b=>{const ta=$('#dvText');if(ta)ta.hidden=false;voiceToggle('#dvText',dvApply,dvBtn,dvApply).catch(e=>{toast(e.message,true);dvBtn()})},vtake:b=>busy(b,'…',voiceTake),
   nanotest:b=>busy(b,'Prüfe',async()=>{const st=await nanoCheck(true);if(st==='ok'){const r=await nanoJSON('Antworte nur mit JSON: {"ok": true}');toast(r?.ok?'Handy-KI funktioniert.':'Handy-KI antwortet nicht richtig'+(S.nanoErr?': '+S.nanoErr:'.'),!r?.ok)}else toast(st==='loading'?'Die Handy-KI wird gerade vom Handy geladen – später nochmal prüfen.':'Die Handy-KI ist auf diesem Gerät nicht verfügbar.',st!=='loading');render()}),
@@ -1317,6 +1375,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
 const CHG={
+  rcat:el=>{el.closest('label').classList.toggle('on',el.checked)},
   nanotog:el=>{LS.set('wa-nano',el.checked);S.nanoSt=null;nanoCheck(true).then(render)},
   ajob:()=>ajobUpd(),
   afelge:()=>{const f=$('#af');if(!f)return;const br=BROUGHT.includes(f.elements.art.value);$('#felgeBox').style.display=br?'':'none';const on=br&&f.elements.felge.checked;$('#felgeHint').style.display=on?'':'none';
