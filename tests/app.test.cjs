@@ -234,8 +234,8 @@ ok(/Noch nicht eingetragen, was gemacht wurde/.test(d.body.textContent),'Warnung
 w.location.hash='akte-BORLI7';await wait(40);click('[data-act=tab][data-t=historie]');await wait(30);ok(/Reparatur.*Licht \/ Elektrik/.test(d.querySelector('#view').textContent)&&/H7 Leuchtmittel/.test(d.querySelector('#view').textContent),'Reparatur in der Historie mit Teilen');
 // Niederländische Kennzeichen gelb
 w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=auftragnew]');await wait(30);d.querySelector('#af').elements.plate.value='12-ABC-3';click('[data-act=asave]');await wait(200);click('[data-act=close]');await wait(20);
-w.location.hash='akte-12ABC3';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='NL','NL-Kennzeichen gelb mit NL')}
-w.location.hash='akte-BORLI7';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&!pl.classList.contains('nl')&&pl.querySelector('.eu').textContent==='D','Deutsches Kennzeichen weiß mit D')}
+w.location.hash='akte-12ABC3';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&pl.classList.contains('nl')&&pl.querySelector('.eu').textContent.replace('★','')==='NL','NL-Kennzeichen gelb mit NL')}
+w.location.hash='akte-BORLI7';await wait(40);{const pl=d.querySelector('#view .plate');ok(pl&&!pl.classList.contains('nl')&&pl.querySelector('.eu').textContent.replace('★','')==='D','Deutsches Kennzeichen weiß mit D')}
 ocrNext='KENTEKEN\nGX-123-K\nVolkswagen';w.location.hash='aufnehmen';await wait(30);click('[data-act=capcam]');await wait(150);ok(/GX-123-K/.test(d.querySelector('#plIn')?.value||''),'NL-Kennzeichen per Foto erkannt: '+(d.querySelector('#plIn')?.value||''));
 // Zurück-Knopf
 // Schnellservice
@@ -277,6 +277,11 @@ w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wa
  f.elements.plate.value='BOR-FS 1';f.querySelector('input[name=cat][value="Fehlerspeicher lesen"]').checked=true;click('[data-act=ajph][data-l=Fehlerspeicher]:not([data-g])');await wait(120);ok(d.querySelectorAll('#jphFs img').length===1,'Foto Fehlerspeicher im Formular');
  click('[data-act=rsave]');await wait(200);const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-FS 1');ok(v&&v.photos.length===1&&v.photos[0].label==='Fehlerspeicher','Fehlerspeicher-Foto gespeichert');
  ok(!!d.querySelector('#rd [data-act=dwphoto][data-l=Fehlerspeicher]'),'Gemachte Arbeit: Foto Fehlerspeicher');click('[data-act=close]');await wait(20);}
+// Polnisches Kennzeichen
+w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');await wait(30);
+{const f=d.querySelector('#rf');f.elements.plate.value='SK- 767-WY';f.querySelector('input[name=cat][value="Scheibenwischer"]').checked=true;click('[data-act=rsavedone]');await wait(200);w.location.hash='start';await wait(40);
+ const pl=[...d.querySelectorAll('.plate')].find(e=>/767/.test(e.textContent));ok(pl&&pl.classList.contains('pl')&&/PL/.test(pl.querySelector('.eu').textContent)&&pl.querySelector('b').textContent==='SK 767WY','Polnisches Kennzeichen erkannt: '+(pl&&pl.textContent));
+ const de=[...d.querySelectorAll('.plate')].find(e=>/BOR/.test(e.textContent));ok(!de||/D/.test(de.querySelector('.eu').textContent),'Deutsches bleibt D');}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
