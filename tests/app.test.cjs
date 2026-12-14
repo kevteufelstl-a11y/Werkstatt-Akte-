@@ -283,6 +283,14 @@ w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wa
 {const f=d.querySelector('#rf');f.elements.plate.value='SK- 767-WY';f.querySelector('input[name=cat][value="Scheibenwischer"]').checked=true;click('[data-act=rsavedone]');await wait(200);w.location.hash='start';await wait(40);
  const pl=[...d.querySelectorAll('.plate')].find(e=>/767/.test(e.textContent));ok(pl&&pl.classList.contains('pl')&&/PL/.test(pl.querySelector('.eu').textContent)&&pl.querySelector('b').textContent==='SK 767WY','Polnisches Kennzeichen erkannt: '+(pl&&pl.textContent));
  const de=[...d.querySelectorAll('.plate')].find(e=>/BOR/.test(e.textContent));ok(!de||/D/.test(de.querySelector('.eu').textContent),'Deutsches bleibt D');}
+// Kennzeichen nachträglich ändern
+{const vv=(await docs('vehicles')).map(x=>({id:x.id,...x.data})).find(x=>x.plate==='BOR-FV 5');const vis=(await docs('visits')).map(x=>({id:x.id,...x.data})).filter(x=>x.vehicleId===vv.id).length;
+ w.location.hash='akte-'+vv.id;await wait(40);click(`[data-act=vehedit][data-id="${vv.id}"]`);await wait(30);const f=d.querySelector('#vf');f.elements.plate.value='BOR-FV 55';click('[data-act=vehsave]');await wait(250);
+ const V=(await docs('vehicles')).map(x=>({id:x.id,...x.data}));ok(!V.find(x=>x.id===vv.id)&&V.find(x=>x.id==='BORFV55')?.plate==='BOR-FV 55'&&w.location.hash==='#akte-BORFV55','Kennzeichen geändert, Akte umgezogen');
+ const vs=(await docs('visits')).map(x=>x.data).filter(x=>x.vehicleId==='BORFV55');ok(vs.length===vis&&vs.every(x=>!x.order||x.order.plate==='BOR-FV 55'),'Aufträge hängen an der neuen Akte');
+ // in vorhandene Akte zusammenführen
+ click('[data-act=vehedit][data-id="BORFV55"]');await wait(30);d.querySelector('#vf').elements.plate.value='BOR-AH 44';click('[data-act=vehsave]');await wait(250);const V2=(await docs('vehicles')).map(x=>({id:x.id,...x.data}));
+ ok(!V2.find(x=>x.id==='BORFV55')&&(await docs('visits')).filter(x=>x.data.vehicleId==='BORAH44').length>=vis+1,'Doppelte Akte zusammengeführt');}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');

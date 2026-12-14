@@ -694,6 +694,11 @@ function vehForm(id,pre={},marks=[],note=''){const v=id?veh(id):pre;const c=id?c
   <datalist id="custList">${D.customers.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
   <label class="f">Hinweise für den nächsten Besuch<textarea name="nextHint">${esc(v?.nextHint||'')}</textarea></label>
   <div class="row"><button type="button" class="btn pri" data-act="vehsave">Speichern</button><button type="button" class="btn" data-act="close">Abbrechen</button>${id?`<button type="button" class="btn danger" data-act="vehdel" data-id="${esc(id)}">Akte löschen</button>`:''}</div></form>`)}
+async function rekeyVeh(oldK,newK,v){const tgt=veh(newK);let merged=false;let nv={...v};
+  if(tgt){merged=true;const t=clean(tgt);delete t.id;nv={...t};for(const [k,val] of Object.entries(v)){if(k==='photos'||k==='kmLog')continue;if((nv[k]==null||nv[k]==='')&&val!=null&&val!=='')nv[k]=val}nv.plate=v.plate;nv.photos=[...(t.photos||[]),...(v.photos||[])];nv.kmLog=[...(t.kmLog||[]),...(v.kmLog||[])];nv.updatedAt=now()}
+  await put('vehicles',newK,nv);
+  for(const c of COLS){if(c==='vehicles'||c==='customers')continue;for(const d of [...(D[c]||[])].filter(x=>x.vehicleId===oldK)){const ch={vehicleId:newK};if(d.order&&d.order.plate!=null)ch.order={...d.order,plate:v.plate};await upd(c,d.id,ch)}}
+  await del('vehicles',oldK);return merged}
 async function vehSave(){const fd=Object.fromEntries(new FormData($('#vf')));const plateV=String(fd.plate||'').trim().toUpperCase().replace(/\s+/g,' ');const isNew=!S.m.id;const key=isNew?pk(plateV):S.m.id;
   if(!key)throw new Error('Bitte ein Kennzeichen eingeben.');if(isNew&&veh(key))throw new Error('Für dieses Kennzeichen gibt es bereits eine Akte.');
   if(fd.year&&(fd.year<1900||fd.year>2100))throw new Error('Bitte ein gültiges Baujahr eingeben.');
@@ -707,6 +712,7 @@ async function vehSave(){const fd=Object.fromEntries(new FormData($('#vf')));con
   if(!v.year&&v.ez)v.year=Number(v.ez.slice(0,4));v.photos=old.photos||[];v.createdAt=old.createdAt||now();v.updatedAt=now();
   if(isNew&&S.cap?.keep&&S.cap.blob){try{v.photos=[...v.photos,{id:await upload(S.cap.blob),kind:'foto',label:S.cap.kind==='schein'?'Fahrzeugschein':'Fahrzeugaufnahme',date:today()}]}catch(e){toast(e.message,true)}}
   if(S.m?.keepScan&&S.m.scanBlob){try{v.photos=[...v.photos,{id:await upload(S.m.scanBlob),kind:'foto',label:'Fahrzeugschein',date:today()}]}catch(e){toast(e.message,true)}}
+  const nk2=pk(plateV);if(!isNew&&nk2&&nk2!==key){const r=await rekeyVeh(key,nk2,v);closeM();S.cur=nk2;S.tab='uebersicht';location.hash='akte-'+nk2;toast(r?'Kennzeichen geändert – mit der vorhandenen Akte '+plateV+' zusammengeführt':'Kennzeichen geändert');schedule();return}
   await put('vehicles',key,v);
   if(isNew){S.cap=null;const cand=!has('technik')?[]:candidates({...v,id:key}).ok;if(cand.length){const k=await takeOver({...v,id:key},cand);toast(`${k} technische Werte von baugleichen Fahrzeugen übernommen – bitte prüfen.`)}}
   closeM();S.cur=key;S.tab='uebersicht';location.hash='akte-'+key;toast('Fahrzeugakte gespeichert');schedule()}
@@ -894,7 +900,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   const inp=(k,l,t='text',ex='')=>`<label class="f">${l}<input name="${k}" type="${t}" value="${esc(o[k]??'')}"${mk(k)}${ex}></label>`;
   const opt=(k,l,opts)=>`<label class="f">${l}<select name="${k}" data-chg="ajob"${mk(k)}><option value=""></option>${opts.map(([v,t])=>`<option value="${esc(v)}"${String(o[k]||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
   modal(xid?'Auftrag bearbeiten – '+o.plate:'Reifenauftrag anlegen',`<form id="af" class="stack-v" onsubmit="return false">${info?`<div class="banner">${info}</div>`:''}
-  <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
+  <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="plate" value="${esc(o.plate)}" readonly style="flex:1"><button type="button" class="btn sm" data-act="vehedit" data-id="${esc(x.vehicleId)}">Ändern</button></span></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
   ${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}</div>
@@ -952,7 +958,7 @@ function repText(o){const r=[`${o.quick?'Schnellservice':'Reparatur'}${o.time?' 
 function repForm(o={},xid=null){const x=xid?D.visits.find(y=>y.id===xid):null;if(x)o={...(x.order||{}),date:x.date,km:x.km,plate:veh(x.vehicleId)?.plate||x.order?.plate||''};o.date=o.date||today();
   const q=!!o.quick;const K=q?QK:REPK;S.m={type:'rep',xid,quick:q};const inp=(k,l,t='text',ex='')=>`<label class="f">${l}<input name="${k}" type="${t}" value="${esc(o[k]??'')}"${ex}></label>`;
   modal(xid?(q?'Schnellservice':'Reparatur')+' bearbeiten – '+o.plate:q?'Schnellservice':'Reparaturauftrag anlegen',`<form id="rf" class="stack-v" onsubmit="return false">
-  ${q?`<div class="fgrid">${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`:`<div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<input name="plate" value="${esc(o.plate)}" readonly></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`}
+  ${q?`<div class="fgrid">${xid?`<label class="f">Kennzeichen<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="plate" value="${esc(o.plate)}" readonly style="flex:1"><button type="button" class="btn sm" data-act="vehedit" data-id="${esc(x.vehicleId)}">Ändern</button></span></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`:`<div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="plate" value="${esc(o.plate)}" readonly style="flex:1"><button type="button" class="btn sm" data-act="vehedit" data-id="${esc(x.vehicleId)}">Ändern</button></span></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`}
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
   ${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   ${q?'':`<div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}</div>`}
