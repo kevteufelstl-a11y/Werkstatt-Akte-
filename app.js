@@ -893,7 +893,8 @@ function normOrder(o){o={...(o||{})};if(!o.neuWo&&o.neuSt==='bestellt/reserviert
   if(a==='Lager'||r==='eingelagert'){j.wechsel=true;o.quelle='eingelagert'}
   if(a==='im Auto'||a==='vom Kunden mitgebracht'||r==='im Auto'){j.wechsel=true;o.quelle='im Auto'}
   if(r==='lose'){j.wechsel=true;o.quelle='lose'}if(r==='nur umschrauben')j.umschr=true;if(r==='Reifenreparatur')j.rep=true;o.jobs=j;return o}
-const jobTxt=o=>{o=normOrder(o);const t=[];const J=o.jobs;const rf=`${o.qty?o.qty+'× ':''}${o.spec||''}`.trim();
+const fmtSize=s=>{s=String(s||'').trim();const m=s.match(/(\d{3})\s*[\/ ,.-]?\s*(\d{2})\s*[ ,.\/-]?\s*(?:Z?R|-)?\s*(\d{2})(?!\d)/i);return m?s.replace(m[0],`${m[1]}/${m[2]} R${m[3]}`):s};
+const jobTxt=o=>{o=normOrder(o);const t=[];const J=o.jobs;const rf=o.mix?o.spec:`${o.qty?o.qty+'× ':''}${o.spec||''}`.trim();
   if(J.neu)t.push(`Neue Reifen${rf?': '+rf:''}${o.neuWo?' ('+(NEUWO.find(w=>w[0]===o.neuWo)?.[1]||o.neuWo)+')':o.neuSt?' ('+o.neuSt+')':''}`);if(J.vorb)t.push(`Vorbereitung: Reifen vorab montieren${!J.neu&&rf?': '+rf:''}`);
   if(J.wechsel)t.push(`Räderwechsel${o.quelle?' – '+(QUELLEN.find(q=>q[0]===o.quelle)?.[1]||o.quelle):''}${o.lagerort?' (Lagerort '+o.lagerort+')':''}`);
   if(J.umschr)t.push('Nur umschrauben');if(J.rep)t.push('Reifenreparatur'+(o.repWo?' – '+o.repWo:''));if(J.felgeneu)t.push('Neue Felge(n)'+(o.felgeNeuWo?' – '+o.felgeNeuWo:''));if(J.felge)t.push('Felgenreparatur'+(o.felgeWo?' – '+o.felgeWo:''));for(const z of (o.zus||[]))t.push(z);if(o.zusTxt)t.push(o.zusTxt);if(J.ventil)t.push('Ventilreparatur'+(o.ventilWo?' – '+o.ventilWo:''));
@@ -912,7 +913,10 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}</div>
   <h3>Was wird gemacht?</h3><div class="chks">${JOBS.map(([k,l])=>`<label class="row${!xid&&J[k]?' ai':''}"><input type="checkbox" name="job" value="${k}" data-chg="ajob"${J[k]?' checked':''}> ${l}</label>`).join('')}</div>
   <div id="jbReifen" class="c2 stack-v"${J.neu||J.vorb?'':' hidden'}><b>Reifen</b><div class="fgrid">${inp('qty','Wie viele?','number',' inputmode="numeric" min="1" max="20" placeholder="4"')}<span id="jbNeuSt">${opt('neuWo','Wo liegen die neuen Reifen?',NEUWO)}</span>
-    <label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.spec||'')}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label></div></div>
+    <label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.mix?(o.specExtra||''):(o.spec||''))}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label></div>
+    <label class="row" style="gap:8px"><input type="checkbox" name="mix" value="1" data-chg="mixtog"${o.mix?' checked':''}> <b>Mischbereifung</b> <span class="mute small">– vorne und hinten unterschiedliche Größe</span></label>
+    <div id="jbMix" class="stack-v"${o.mix?'':' hidden'}><div class="fgrid"><label class="f">Vorne (VA) – Anzahl<input name="qtyVA" type="number" inputmode="numeric" value="${esc(o.qtyVA??2)}"></label><label class="f">Vorne (VA) – Größe<input name="specVA" value="${esc(o.specVA||'')}" placeholder="z. B. 175/55 R20"></label>
+    <label class="f">Hinten (HA) – Anzahl<input name="qtyHA" type="number" inputmode="numeric" value="${esc(o.qtyHA??2)}"></label><label class="f">Hinten (HA) – Größe<input name="specHA" value="${esc(o.specHA||'')}" placeholder="z. B. 195/50 R20"></label></div><p class="mute small">Modell/Marke kannst du oben bei „Welche?“ dazuschreiben.</p></div></div>
   <div id="jbWechsel" class="c2 stack-v"${J.wechsel?'':' hidden'}><b>Räderwechsel</b><div class="fgrid">${opt('quelle','Die Räder sind',QUELLEN)}<span id="jbLager"${o.quelle==='eingelagert'?'':' hidden'}>${inp('lagerort','Lagerort','text',' placeholder="z. B. Regal 4 / B12"')}</span></div>
     <div id="felgeHint" class="banner err"${felgeHint(o)?'':' hidden'}><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b></div></div>
   <div id="jbAlt" class="c2 stack-v"${J.neu||J.wechsel?'':' hidden'}><b>Alte Reifen / abmontierte Räder</b><div class="fgrid">${opt('alt','Was passiert damit?',ALT)}<span id="jbAltP"${o.alt==='einlagern'?'':' hidden'}>${inp('altPlatz','Neuer Lagerplatz','text',' placeholder="z. B. Regal 4 / B12"')}</span></div><p class="mute small" style="margin:0">Noch unklar? Einfach leer lassen – die Frage erscheint dann beim Auftrag zum Antippen.</p></div>
@@ -947,7 +951,9 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   delete order._raw;delete order.art;delete order.raeder;delete order.felge;order.arb=order.arb||{};if(felgeHint(order))order.arb.wuchten=order.arb.wuchten||false;
   for(const k of ['druckVA','druckHA'])if(order[k]==null)order[k]='';order.kind=(old&&old.order?.kindSet)?old.order.kind:deriveKind(order);
   const date=g('date')||today();let v=veh(key);const isNew=!v;const km=old?old.km:(prev.km??'');
-  const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=(order.spec.match(SIZE_RE)||[''])[0];
+  if(fd.get('mix')&&(jobs.neu||jobs.vorb)){const sv=fmtSize(g('specVA')),sh=fmtSize(g('specHA'));if(!sv||!sh)throw new Error('Bei Mischbereifung bitte vorne und hinten die Größe eintragen.');const qv=Number(g('qtyVA'))||2,qh=Number(g('qtyHA'))||2;const extra=String(order.spec||'').replace(SIZE_RE,'').trim();
+    Object.assign(order,{mix:true,specExtra:extra,specVA:sv,specHA:sh,qtyVA:qv,qtyHA:qh,qty:qv+qh,spec:`VA ${qv}× ${sv} · HA ${qh}× ${sh}${extra?' · '+extra:''}`})}else{order.mix=false;order.spec=fmtSize(order.spec)||order.spec}
+  const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=order.mix?`VA ${order.specVA} / HA ${order.specHA}`:(order.spec.match(SIZE_RE)||[''])[0];
   if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,fzart:order.fzart,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
   else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(size&&!v.tire)ch.tire=size;if(order.label&&(order.label.size||order.label.brand)){ch.tires={...order.label,qty,date};ch.tire=tireLine(order.label)||v.tire||''}if(Object.keys(ch).length)await upd('vehicles',key,ch)}
   const photos=[...(old?.photos||[])];if(m.keep&&m.blob)photos.push({id:await upload(m.blob),kind:'foto',label:'Arbeitsauftrag',date});for(const j of (m.jph||[]))photos.push({id:await upload(j.blob),kind:'foto',label:j.label,date});m.jph=[];
@@ -1080,7 +1086,7 @@ function oqLine(x){const q=openQs(x.order);if(!q.length)return '';return `<div c
 async function oqAnswer(id,k,v){const x=D.visits.find(y=>y.id===id);if(!x)return;const o=normOrder(x.order);v=String(v??'').trim();if(!v)throw new Error('Bitte etwas eintragen.');
   if(k==='job')o.jobs={...o.jobs,[v]:true};else if(k==='qty')o.qty=Number(v);else o[k]=v;
   if(k==='neuWo')o.neuSt=v==='bestellt'?'bestellt/reserviert':'vorrätig';if(!o.kindSet)o.kind=deriveKind(o);
-  await upd('visits',id,{order:o,work:auftragText(o),parts:o.jobs?.neu&&o.spec?`${o.qty?o.qty+'× ':''}${o.spec} (neu)`:(x.parts||'')});
+  await upd('visits',id,{order:o,work:auftragText(o),parts:o.jobs?.neu&&o.spec?`${o.mix?'':o.qty?o.qty+'× ':''}${o.spec} (neu)`:(x.parts||'')});
   const t=S.m?.type;if(t==='done'&&S.m.id===id)doneForm(id);else if(t==='oq')oqModal();schedule()}
 function oqModal(){S.m={type:'oq'};const l=openOrders().map(x=>({x,q:openQs(x.order)})).filter(y=>y.q.length);
   modal('Beim Büro nachfragen',`<div class="stack-v">${l.length?l.map(({x,q})=>{const v=veh(x.vehicleId);const o=normOrder(x.order);return `<div class="c2 stack-v" style="gap:8px;${tint(x.createdBy)}"><b>${esc(o.time||'––:––')} · ${esc(v?.plate||o.plate||'')} ${esc(custOf(v)?.name||o.name||'')}</b><div class="mute small">${esc(jobTxt(o).join(' · ')||'noch nichts eingetragen')}</div>${q.map(y=>oqHTML(x.id,y)).join('')}</div>`}).join(''):'<p>Alles geklärt – keine offenen Fragen mehr. 👍</p>'}
@@ -1490,7 +1496,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const name=`kleinwerk-sicherung-${today()}.zip`;
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
-const CHG={zuspick:el=>{el.closest('label').classList.toggle('on',el.checked)},fzpick:el=>{el.closest('#fzRow').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(el)))},hdset:el=>{S.hd=el.value;render()},
+const CHG={mixtog:el=>{$('#jbMix').hidden=!el.checked},zuspick:el=>{el.closest('label').classList.toggle('on',el.checked)},fzpick:el=>{el.closest('#fzRow').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(el)))},hdset:el=>{S.hd=el.value;render()},
   rcat:el=>{el.closest('label').classList.toggle('on',el.checked)},
   nanotog:el=>{LS.set('wa-nano',el.checked);S.nanoSt=null;nanoCheck(true).then(render)},
   ajob:()=>ajobUpd(),

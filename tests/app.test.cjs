@@ -299,6 +299,15 @@ w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);c
  dw.querySelector('input[name=zus][value="Achsvermessung – Eingangsvermessung"]').checked=true;dw.elements.zusTxt.value='Spurstangenkopf links';click('[data-act=dwsave]');await wait(200);
  const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='AH-CM 66');ok(v&&v.order.zus.includes('Achsvermessung – Eingangsvermessung')&&v.order.zusTxt==='Spurstangenkopf links'&&v.order.jobs.felgeneu,'Zusatzarbeit gespeichert');
 }
+// Mischbereifung
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(40);
+{const f=d.querySelector('#af');f.elements.plate.value='BOR-MX 1';const i=f.querySelector('input[name=job][value=neu]');i.checked=true;i.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);
+ ok(d.querySelector('#jbMix').hidden,'Mischbereifung erst zu');const mx=f.querySelector('input[name=mix]');mx.checked=true;mx.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(!d.querySelector('#jbMix').hidden,'Mischbereifung aufklappbar');
+ f.elements.specVA.value='175, 55, 20';f.elements.specHA.value='195 50 20';f.elements.spec.value='Michelin';click('[data-act=asave]');await wait(200);
+ const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-MX 1');ok(v&&v.order.mix&&v.order.specVA==='175/55 R20'&&v.order.specHA==='195/50 R20'&&v.order.qty===4,'Mischbereifung gespeichert');
+ ok(/VA 2× 175\/55 R20 · HA 2× 195\/50 R20 · Michelin/.test(v.work),'Auftragstext mit VA/HA: '+v.work);
+ click('#dw [data-act=dwedit]');await wait(40);const f2=d.querySelector('#af');ok(f2&&f2.elements.spec.value==='Michelin'&&f2.querySelector('input[name=mix]').checked&&f2.elements.specVA.value==='175/55 R20','Bearbeiten zeigt Mischbereifung');click('[data-act=asave]');await wait(200);
+ const v3=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-MX 1');ok(v3.order.spec==='VA 2× 175/55 R20 · HA 2× 195/50 R20 · Michelin','Nach erneutem Speichern unverändert');click('[data-act=close]');await wait(20);}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
