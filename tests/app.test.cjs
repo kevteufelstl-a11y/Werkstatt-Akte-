@@ -285,7 +285,7 @@ w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wa
  const de=[...d.querySelectorAll('.plate')].find(e=>/BOR/.test(e.textContent));ok(!de||/D/.test(de.querySelector('.eu').textContent),'Deutsches bleibt D');}
 // Kennzeichen nachträglich ändern
 {const vv=(await docs('vehicles')).map(x=>({id:x.id,...x.data})).find(x=>x.plate==='BOR-FV 5');const vis=(await docs('visits')).map(x=>({id:x.id,...x.data})).filter(x=>x.vehicleId===vv.id).length;
- w.location.hash='akte-'+vv.id;await wait(40);click(`[data-act=vehedit][data-id="${vv.id}"]`);await wait(30);const f=d.querySelector('#vf');f.elements.plate.value='BOR-FV 55';click('[data-act=vehsave]');await wait(250);
+ w.location.hash='akte-'+vv.id;await wait(40);click(`[data-act=vehedit][data-id="${vv.id}"]`);await wait(30);const f=d.querySelector('#vf');ok(!f.elements.plate.readOnly,'Kennzeichen-Feld ist beschreibbar');f.elements.plate.value='BOR-FV 55';click('[data-act=vehsave]');await wait(250);
  const V=(await docs('vehicles')).map(x=>({id:x.id,...x.data}));ok(!V.find(x=>x.id===vv.id)&&V.find(x=>x.id==='BORFV55')?.plate==='BOR-FV 55'&&w.location.hash==='#akte-BORFV55','Kennzeichen geändert, Akte umgezogen');
  const vs=(await docs('visits')).map(x=>x.data).filter(x=>x.vehicleId==='BORFV55');ok(vs.length===vis&&vs.every(x=>!x.order||x.order.plate==='BOR-FV 55'),'Aufträge hängen an der neuen Akte');
  // in vorhandene Akte zusammenführen

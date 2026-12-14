@@ -684,11 +684,11 @@ V.einstellungen=()=>{const key=kiKey();
 /* ---------- Formulare ---------- */
 function vehForm(id,pre={},marks=[],note=''){const v=id?veh(id):pre;const c=id?custOf(v)||{}:{};S.m={type:'veh',id};
   const fld=([k,l,t,o])=>{const val=v?.[k]??'';if(t==='select')return `<label class="f">${l}<select name="${k}">${o.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
-    return `<label class="f">${l}<input name="${k}" type="${t}" value="${esc(val)}" ${o?`placeholder="${esc(o)}"`:''}${k==='plate'&&id?' readonly':''}${k==='plate'?' autocapitalize="characters"':''}${t==='number'?' inputmode="numeric"':''}${marks.includes(k)?' class="ai"':''}></label>`};
+    return `<label class="f">${l}<input name="${k}" type="${t}" value="${esc(val)}" ${o?`placeholder="${esc(o)}"`:''}${k==='plate'?' autocapitalize="characters"':''}${t==='number'?' inputmode="numeric"':''}${marks.includes(k)?' class="ai"':''}></label>`};
   modal(id?'Fahrzeug bearbeiten':'Neue Fahrzeugakte',`<form id="vf" class="stack-v" onsubmit="return false">
-  <div class="c2 row between"><span class="small grow">Fahrzeugschein fotografieren – Hersteller, Modell, Typ, Schlüsselnummern, FIN, Erstzulassung, Leistung, Hubraum, Kraftstoff und Reifen werden eingetragen.</span><button type="button" class="btn sm pri" data-act="scan">${ic('cam')}Fahrzeugschein scannen</button></div><div id="scanMsg">${note?`<div class="banner">${esc(note)}</div>`:''}</div>
+  <div class="c2 stack-v" style="gap:10px"><span class="small">Fahrzeugschein fotografieren – Hersteller, Modell, Typ, Schlüsselnummern, FIN, Erstzulassung, Leistung, Hubraum, Kraftstoff und Reifen werden eingetragen.</span><button type="button" class="btn sm pri" data-act="scan">${ic('cam')}Fahrzeugschein scannen</button></div><div id="scanMsg">${note?`<div class="banner">${esc(note)}</div>`:''}</div>
   <h3>Fahrzeug</h3><div class="fgrid">${VFX().map(fld).join('')}</div>
-  ${id?'<p class="mute small">Das Kennzeichen ist die Fahrzeug-ID und kann nicht geändert werden.</p>':''}
+  ${id?'<p class="mute small">Kennzeichen falsch? Einfach korrigieren – alle Aufträge ziehen mit um.</p>':''}
   <h3>Kunde</h3><div class="fgrid"><label class="f">Kundenname<input name="cname" value="${esc(c.name||'')}" list="custList" autocomplete="off"></label><label class="f">Telefon<input name="cphone" type="tel" value="${esc(c.phone||'')}"></label><label class="f">E-Mail<input name="cemail" type="email" value="${esc(c.email||'')}"></label></div>
   <datalist id="custList">${D.customers.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
   <label class="f">Hinweise für den nächsten Besuch<textarea name="nextHint">${esc(v?.nextHint||'')}</textarea></label>
