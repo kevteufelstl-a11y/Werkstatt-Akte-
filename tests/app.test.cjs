@@ -291,6 +291,14 @@ w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wa
  // in vorhandene Akte zusammenführen
  click('[data-act=vehedit][data-id="BORFV55"]');await wait(30);d.querySelector('#vf').elements.plate.value='BOR-AH 44';click('[data-act=vehsave]');await wait(250);const V2=(await docs('vehicles')).map(x=>({id:x.id,...x.data}));
  ok(!V2.find(x=>x.id==='BORFV55')&&(await docs('visits')).filter(x=>x.data.vehicleId==='BORAH44').length>=vis+1,'Doppelte Akte zusammengeführt');}
+// Zusätzliche Arbeiten (Achsvermessung) im Reifenauftrag
+w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(40);
+{const f=d.querySelector('#af');f.elements.plate.value='AH-CM 66';for(const k of ['neu','felgeneu']){const i=f.querySelector(`input[name=job][value=${k}]`);i.checked=true;i.dispatchEvent(new w.Event('change',{bubbles:true}))}await wait(10);
+ ok(!d.querySelector('#jbFelgeneu').hidden,'Neue Felge wählbar');f.elements.felgeNeuWo.value='1× VL';click('[data-act=asave]');await wait(200);
+ const dw=d.querySelector('#dw');ok(!!dw&&!!dw.querySelector('details.zus input[name=zus][value="Achsvermessung – Eingangsvermessung"]')&&!!dw.querySelector('input[name=zus][value="Bremsen"]')&&!!dw.querySelector('input[name=zus][value="Fehlerspeicher lesen"]'),'Gemachte Arbeit: Zusätzliche Arbeiten aus Reparatur/Schnellservice');
+ dw.querySelector('input[name=zus][value="Achsvermessung – Eingangsvermessung"]').checked=true;dw.elements.zusTxt.value='Spurstangenkopf links';click('[data-act=dwsave]');await wait(200);
+ const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='AH-CM 66');ok(v&&v.order.zus.includes('Achsvermessung – Eingangsvermessung')&&v.order.zusTxt==='Spurstangenkopf links'&&v.order.jobs.felgeneu,'Zusatzarbeit gespeichert');
+}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');
