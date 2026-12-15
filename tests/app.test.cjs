@@ -308,6 +308,13 @@ w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);c
  ok(/VA 2× 175\/55 R20 · HA 2× 195\/50 R20 · Michelin/.test(v.work),'Auftragstext mit VA/HA: '+v.work);
  click('#dw [data-act=dwedit]');await wait(40);const f2=d.querySelector('#af');ok(f2&&f2.elements.spec.value==='Michelin'&&f2.querySelector('input[name=mix]').checked&&f2.elements.specVA.value==='175/55 R20','Bearbeiten zeigt Mischbereifung');click('[data-act=asave]');await wait(200);
  const v3=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-MX 1');ok(v3.order.spec==='VA 2× 175/55 R20 · HA 2× 195/50 R20 · Michelin','Nach erneutem Speichern unverändert');click('[data-act=close]');await wait(20);}
+// NL ohne Bindestriche + Land-Auswahl im Auftrag
+w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');await wait(30);
+{const f=d.querySelector('#rf');ok(!!f.querySelector('#landRow input[value=NL]'),'Land im Auftrag wählbar');f.elements.plate.value='GBN 12 X';f.querySelector('input[name=cat][value=Scheibenwischer]').checked=true;click('[data-act=rsavedone]');await wait(200);
+ w.location.hash='start';await wait(40);const pl=[...d.querySelectorAll('.plate')].find(e=>/GBN/.test(e.textContent));ok(pl&&pl.classList.contains('nl'),'GBN 12 X als NL erkannt');}
+w.location.hash='schnellservice';await wait(30);click('[data-act=quicknew]');await wait(30);
+{const f=d.querySelector('#rf');f.elements.plate.value='BOR-LL 7';const r=f.querySelector('#landRow input[value=NL]');r.checked=true;r.dispatchEvent(new w.Event('change',{bubbles:true}));f.querySelector('input[name=cat][value=Scheibenwischer]').checked=true;click('[data-act=rsavedone]');await wait(200);
+ const v=(await docs('vehicles')).map(x=>x.data).find(x=>x.plate==='BOR-LL 7');ok(v&&v.land==='NL','Land von Hand auf NL gesetzt');}
 w.location.hash='start';await wait(30);ok(!d.querySelector('[data-act=goback]'),'Startseite ohne Zurück');w.location.hash='fahrzeuge';await wait(30);w.location.hash='akte-BORLI7';await wait(30);
 ok(!!d.querySelector('[data-act=goback]'),'Zurück-Knopf auf Unterseite');click('[data-act=goback]');await wait(40);ok(w.location.hash==='#fahrzeuge','Zurück zur vorherigen Seite');
 click('[data-act=goback]');await wait(40);ok(w.location.hash==='#start','Nochmal zurück zur Startseite');

@@ -44,7 +44,8 @@ const vname=v=>v?([v.make,v.model,v.engine].filter(Boolean).join(' ')||'Fahrzeug
 /* Niederländische Kennzeichen (Sidecodes) erkennen – gelbes Schild mit NL */
 const NLPAT=['LL9999','9999LL','99LL99','LL99LL','LLLL99','99LLLL','99LLL9','9LLL99','LL999L','L999LL','LLL99L','L99LLL','9LL999','999LL9'];
 function isNL(p){const s=String(p||'').toUpperCase().trim();const c=s.replace(/[^A-Z0-9]/g,'');if(c.length!==6)return false;const pat=c.replace(/[A-Z]/g,'L').replace(/[0-9]/g,'9');if(!NLPAT.includes(pat))return false;
-  if(/^[A-Z0-9]{1,3}-[A-Z0-9]{1,3}-[A-Z0-9]{1,3}$/.test(s))return true;return /^[0-9]/.test(c)&&!/\s/.test(s)}
+  if(/^[A-Z0-9]{1,3}-[A-Z0-9]{1,3}-[A-Z0-9]{1,3}$/.test(s))return true;if(/^[0-9]/.test(c))return true;
+  /* endet mit Buchstaben (z. B. GBN-12-X, GB-123-N) → kann kein deutsches Kennzeichen sein */return !/^[A-Z]{2,5}[0-9]{1,4}[EH]?$/.test(c)}
 function isPL(p){const c=String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(isNL(p))return false;return /^[A-Z]{2,3}[0-9][A-Z0-9]{3,4}$/.test(c)&&c.length>=7&&!/^[A-Z]{1,5}[0-9]{1,4}[EH]?$/.test(c)}
 function plFmt(p){const c=String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const m=c.match(/^([A-Z]{2,3})([0-9].*)$/);return m?m[1]+' '+m[2]:p}
 function plLand(p){const v=typeof veh==='function'?veh(pk(p)):null;return v&&['NL','D','PL'].includes(v.land)?v.land:(isNL(p)?'NL':isPL(p)?'PL':'D')}
@@ -52,6 +53,8 @@ function nlFmt(c){const pat=c.replace(/[A-Z]/g,'L').replace(/[0-9]/g,'9');const 
   if(g.length===2){const big=g[0].length>=g[1].length?0:1;const t=g[big];const a=t.slice(0,2),b=t.slice(2);return big===0?`${a}-${b}-${g[1]}`:`${g[0]}-${a}-${b}`}return g.join('-')}
 const FZA=['PKW','Anhänger','Transporter','Wohnmobil','Motorrad','LKW'];const FZI={'Anhänger':'🛞','Transporter':'🚐','Wohnmobil':'🚌','Motorrad':'🏍️','LKW':'🚛'};
 const fzTag=a=>a&&a!=='PKW'?`<span class="badge b-info" style="white-space:nowrap">${FZI[a]||''} ${esc(a)}</span>`:'';
+function landChips(p){const v=veh(pk(p||''));const sel=v&&['D','NL','PL'].includes(v.land)?v.land:'';const det=isNL(p)?'NL':isPL(p)?'PL':'D';
+  return `<div class="stack-v" style="gap:6px"><b class="small">Land des Kennzeichens</b><div class="row" id="landRow" style="gap:6px">${[['','Automatisch'],['D','🇩🇪 D'],['NL','🇳🇱 NL'],['PL','🇵🇱 PL']].map(([k,l])=>`<label class="chip${k===sel?' on':''}"><input type="radio" name="land" value="${k}" data-chg="landpick" style="display:none"${k===sel?' checked':''}>${k?l:`<span id="landAuto">${l} (${det})</span>`}</label>`).join('')}</div></div>`}
 function fzChips(sel){sel=sel||'PKW';return `<div class="stack-v" style="gap:6px"><b class="small">Fahrzeugart</b><div class="row" id="fzRow" style="gap:6px">${FZA.map(a=>`<label class="chip${a===sel?' on':''}" style="display:inline-flex;align-items:center;gap:4px"><input type="radio" name="fzart" value="${a}" data-chg="fzpick" style="display:none"${a===sel?' checked':''}>${FZI[a]||'🚗'} ${a}</label>`).join('')}</div></div>`}
 const plate=(p,sm)=>{const L=plLand(p);return `<span class="plate${sm?' sm':''}${L==='NL'?' nl':''}${L==='PL'?' pl':''}"><span class="eu"><i class="stars">★</i>${L}</span><b>${esc(L==='PL'?plFmt(p):(p||'—'))}</b></span>`};
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
@@ -909,7 +912,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   modal(xid?'Auftrag bearbeiten – '+o.plate:'Reifenauftrag anlegen',`<form id="af" class="stack-v" onsubmit="return false">${info?`<div class="banner">${info}</div>`:''}
   <div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="plate" value="${esc(o.plate)}" readonly style="flex:1"><button type="button" class="btn sm" data-act="vehedit" data-id="${esc(x.vehicleId)}">Ändern</button></span></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
-  ${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
+  ${landChips(o.plate)}${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}</div>
   <h3>Was wird gemacht?</h3><div class="chks">${JOBS.map(([k,l])=>`<label class="row${!xid&&J[k]?' ai':''}"><input type="checkbox" name="job" value="${k}" data-chg="ajob"${J[k]?' checked':''}> ${l}</label>`).join('')}</div>
   <div id="jbReifen" class="c2 stack-v"${J.neu||J.vorb?'':' hidden'}><b>Reifen</b><div class="fgrid">${inp('qty','Wie viele?','number',' inputmode="numeric" min="1" max="20" placeholder="4"')}<span id="jbNeuSt">${opt('neuWo','Wo liegen die neuen Reifen?',NEUWO)}</span>
@@ -954,8 +957,8 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   if(fd.get('mix')&&(jobs.neu||jobs.vorb)){const sv=fmtSize(g('specVA')),sh=fmtSize(g('specHA'));if(!sv||!sh)throw new Error('Bei Mischbereifung bitte vorne und hinten die Größe eintragen.');const qv=Number(g('qtyVA'))||2,qh=Number(g('qtyHA'))||2;const extra=String(order.spec||'').replace(SIZE_RE,'').trim();
     Object.assign(order,{mix:true,specExtra:extra,specVA:sv,specHA:sh,qtyVA:qv,qtyHA:qh,qty:qv+qh,spec:`VA ${qv}× ${sv} · HA ${qh}× ${sh}${extra?' · '+extra:''}`})}else{order.mix=false;order.spec=fmtSize(order.spec)||order.spec}
   const cid=await custUpsert(v?.customerId||'',order.name,order.phone);const size=order.mix?`VA ${order.specVA} / HA ${order.specHA}`:(order.spec.match(SIZE_RE)||[''])[0];
-  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,fzart:order.fzart,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
-  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(size&&!v.tire)ch.tire=size;if(order.label&&(order.label.size||order.label.brand)){ch.tires={...order.label,qty,date};ch.tire=tireLine(order.label)||v.tire||''}if(Object.keys(ch).length)await upd('vehicles',key,ch)}
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,land:g('land')||'automatisch',fzart:order.fzart,customerId:cid,tire:order.label?tireLine(order.label)||size:size,tires:order.label&&(order.label.size||order.label.brand)?{...order.label,qty,date}:null,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(g('land')&&v.land!==g('land'))ch.land=g('land');if(size&&!v.tire)ch.tire=size;if(order.label&&(order.label.size||order.label.brand)){ch.tires={...order.label,qty,date};ch.tire=tireLine(order.label)||v.tire||''}if(Object.keys(ch).length)await upd('vehicles',key,ch)}
   const photos=[...(old?.photos||[])];if(m.keep&&m.blob)photos.push({id:await upload(m.blob),kind:'foto',label:'Arbeitsauftrag',date});for(const j of (m.jph||[]))photos.push({id:await upload(j.blob),kind:'foto',label:j.label,date});m.jph=[];
   const id=m.xid||newId('visits');
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km:km===''||km==null?'':Number(km),helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:auftragText(order),parts:jobs.neu&&order.spec?`${order.qty?order.qty+'× ':''}${order.spec} (neu)`:'',custNote:order.note,order,photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
@@ -974,7 +977,7 @@ function repForm(o={},xid=null){const x=xid?D.visits.find(y=>y.id===xid):null;if
   modal(xid?(q?'Schnellservice':'Reparatur')+' bearbeiten – '+o.plate:q?'Schnellservice':'Reparaturauftrag anlegen',`<form id="rf" class="stack-v" onsubmit="return false">
   ${q?`<div class="fgrid">${xid?`<label class="f">Kennzeichen<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="plate" value="${esc(o.plate)}" readonly style="flex:1"><button type="button" class="btn sm" data-act="vehedit" data-id="${esc(x.vehicleId)}">Ändern</button></span></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`:`<div class="fgrid">${inp('date','Datum','date')}${inp('time','Termin (Uhrzeit)','time')}${xid?`<label class="f">Kennzeichen<span class="row" style="gap:6px;flex-wrap:nowrap"><input name="plate" value="${esc(o.plate)}" readonly style="flex:1"><button type="button" class="btn sm" data-act="vehedit" data-id="${esc(x.vehicleId)}">Ändern</button></span></label>`:inp('plate','Kennzeichen *','text',' data-inp="aplate" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"')}</div>`}
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
-  ${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
+  ${landChips(o.plate)}${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   ${q?'':`<div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}${inp('km','Kilometerstand','number',' inputmode="numeric"')}</div>`}
   <h3>${q?'Was wird gemacht? (antippen)':'Bereich'}</h3><div class="row" style="gap:8px">${K.map(k=>`<label class="chip${(o.cats||[]).includes(k)?' on':''}" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="cat" value="${esc(k)}" data-chg="rcat" style="display:none"${(o.cats||[]).includes(k)?' checked':''}>${esc(k)}</label>`).join('')}</div>
   <label class="f">${q?'Sonstiges / genauer':'Was soll gemacht werden? / Was sagt der Kunde?'}<textarea name="task" placeholder="${q?'z. B. Wischerblätter vorne, H7 links':'z. B. Abblendlicht links geht nicht, Rücklicht flackert'}">${esc(o.task||'')}</textarea></label>
@@ -988,8 +991,8 @@ async function repSave(qd=false){const fd=new FormData($('#rf'));const g=k=>Stri
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
   const q=!!m.quick;const prev=old?.order||{};const order={...prev,mode:'rep',quick:q,fzart:g('fzart')||'PKW',time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),cats,task:g('task'),note:g('note')};order.kind=prev.kindSet?prev.kind:(cats[0]||(q?'Schnellservice':'Reparatur'));if(qd){if(!order.time){const n=new Date();order.time=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}order.done=[...cats,g('task')].filter(Boolean).join(', ');order.rchk={funktion:true}}
   const date=g('date')||today();let v=veh(key);const isNew=!v;const cid=await custUpsert(v?.customerId||'',order.name,order.phone);
-  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,fzart:order.fzart,customerId:cid,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
-  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(Object.keys(ch).length)await upd('vehicles',key,ch)}
+  if(isNew){const nv={};for(const [k] of VF)nv[k]='';Object.assign(nv,{plate:plateV,land:g('land')||'automatisch',fzart:order.fzart,customerId:cid,nextHint:'',kmLog:[],photos:[],createdAt:now(),updatedAt:now()});await put('vehicles',key,nv)}
+  else{const ch={};if(cid&&!v.customerId)ch.customerId=cid;if(order.fzart&&(v.fzart||'PKW')!==order.fzart)ch.fzart=order.fzart;if(g('land')&&v.land!==g('land'))ch.land=g('land');if(Object.keys(ch).length)await upd('vehicles',key,ch)}
   const id=m.xid||newId('visits');
   const rph=[...(old?.photos||[])];for(const j of (m.jph||[]))rph.push({id:await upload(j.blob),kind:'foto',label:j.label,date});m.jph=[];
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:qd?'erledigt':old?.status||'offen',...(qd?{doneAt:date}:{}),date,km,helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:repText(order),custNote:order.note,order,photos:rph,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
@@ -1496,7 +1499,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const name=`kleinwerk-sicherung-${today()}.zip`;
     try{await saveFile(name,blob)}catch(e){if(!isCancel(e))throw new Error('Sicherung konnte nicht gespeichert werden: '+(e?.message||e))}LS.set('wa-lastbackup',Date.now());render();toast(`Sicherung erstellt (${D.vehicles.length} Fahrzeuge, ${keys.length} Fotos)`)}),
 };
-const CHG={mixtog:el=>{$('#jbMix').hidden=!el.checked},zuspick:el=>{el.closest('label').classList.toggle('on',el.checked)},fzpick:el=>{el.closest('#fzRow').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(el)))},hdset:el=>{S.hd=el.value;render()},
+const CHG={landpick:el=>{el.closest('#landRow').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(el)))},mixtog:el=>{$('#jbMix').hidden=!el.checked},zuspick:el=>{el.closest('label').classList.toggle('on',el.checked)},fzpick:el=>{el.closest('#fzRow').querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.contains(el)))},hdset:el=>{S.hd=el.value;render()},
   rcat:el=>{el.closest('label').classList.toggle('on',el.checked)},
   nanotog:el=>{LS.set('wa-nano',el.checked);S.nanoSt=null;nanoCheck(true).then(render)},
   ajob:()=>ajobUpd(),
@@ -1518,7 +1521,7 @@ const CHG={mixtog:el=>{$('#jbMix').hidden=!el.checked},zuspick:el=>{el.closest('
 const INP={
   vtext:()=>{vPrev();vBtn()},dvtext:()=>{dvApply();dvBtn()},
   wq:el=>{S.wq=el.value;const p=el.selectionStart;render();const e2=$('#wq');if(e2){e2.focus();try{e2.setSelectionRange(p,p)}catch(e){}}},
-  aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value);const v=veh(pk(el.value));const r=v&&$('#fzRow')?.querySelector(`input[value="${v.fzart||'PKW'}"]`);if(r&&!r.checked){r.checked=true;CHG.fzpick(r)}},
+  aplate:el=>{$('#aMatch').innerHTML=aMatch(el.value);const v=veh(pk(el.value));const r=v&&$('#fzRow')?.querySelector(`input[value="${v.fzart||'PKW'}"]`);if(r&&!r.checked){r.checked=true;CHG.fzpick(r)}const la=$('#landAuto');if(la)la.textContent='Automatisch ('+(isNL(el.value)?'NL':isPL(el.value)?'PL':'D')+')';if(v&&['D','NL','PL'].includes(v.land)){const lr=$('#landRow')?.querySelector(`input[value="${v.land}"]`);if(lr&&!lr.checked){lr.checked=true;CHG.landpick(lr)}}},
   plate:el=>{if(!S.cap)S.cap={plate:'',state:'manuell'};S.cap.plate=el.value;$('#plMatch').innerHTML=matchHTML()},
   flt:el=>{S.flt=el.value;$('#flist').innerHTML=flist()},sq:el=>{S.q=el.value;$('#sres').innerHTML=sres()},tflt:el=>{S.tflt=el.value;$('#tlist').innerHTML=tlist()},
   runval:el=>{S.m.items[+el.dataset.i].v=el.value},runkm:el=>{S.m.km=el.value},
