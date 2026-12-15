@@ -302,7 +302,7 @@ w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);c
 // Mischbereifung
 w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(40);
 {const f=d.querySelector('#af');f.elements.plate.value='BOR-MX 1';const i=f.querySelector('input[name=job][value=neu]');i.checked=true;i.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);
- ok(d.querySelector('#jbMix').hidden,'Mischbereifung erst zu');const mx=f.querySelector('input[name=mix]');mx.checked=true;mx.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(!d.querySelector('#jbMix').hidden,'Mischbereifung aufklappbar');
+ ok(d.querySelector('#jbMix').hidden,'Mischbereifung erst zu');ok(!!f.querySelector('select[name=neuWo] option[value=kunde]'),'Neue Reifen: bringt Kunde mit');ok(w.getComputedStyle(d.querySelector('#jbMix')).display==='none','Mischbereifung-Felder wirklich unsichtbar');const mx=f.querySelector('input[name=mix]');mx.checked=true;mx.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(10);ok(!d.querySelector('#jbMix').hidden,'Mischbereifung aufklappbar');
  f.elements.specVA.value='175, 55, 20';f.elements.specHA.value='195 50 20';f.elements.spec.value='Michelin';click('[data-act=asave]');await wait(200);
  const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-MX 1');ok(v&&v.order.mix&&v.order.specVA==='175/55 R20'&&v.order.specHA==='195/50 R20'&&v.order.qty===4,'Mischbereifung gespeichert');
  ok(/VA 2× 175\/55 R20 · HA 2× 195\/50 R20 · Michelin/.test(v.work),'Auftragstext mit VA/HA: '+v.work);
