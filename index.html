@@ -258,6 +258,9 @@ html[data-design=m]{--bg:#050608;--card:#0e1014;--card2:#171a20;--line:#30353e;-
 .garage.a-drift .qualm circle{animation:gQualm 1.3s ease-out calc(var(--t) + .55s + var(--i)*.15s) 1 both}
 .garage.a-foto .fahr{animation-name:gFoto}.garage.a-foto .kipp{transform-origin:180px 180px;animation:gFotoK 2.5s ease-in-out var(--t) both}
 .garage.a-foto .qualm circle{animation:gQualm 1.3s ease-out calc(var(--t) + .7s + var(--i)*.15s) 1 both}
+.garage.a-foto.rechts .fahr{animation-name:gFahr}.garage.a-foto.rechts .kipp{animation-name:gFotoR}
+.mfbox{width:100%;max-width:400px}.mfbtn{display:block;margin:6px 0 0;padding:10px 0;min-height:44px;background:none;border:0;color:#a9b4c4;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.mfprev{position:relative;background:#0a0b0d;border:1px solid #2a2f38;border-radius:6px;overflow:hidden}.mfprev img{display:block;width:100%}.mfprev i{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(#fff,#dff2ff99 35%,transparent 70%);pointer-events:none}
 .garage.a-burnout .fahr{animation:gStart 3.6s linear var(--t) both}.garage.a-burnout .rad{animation:gRad2 3.6s cubic-bezier(.2,.5,.3,1) var(--t) both}
 .garage.a-burnout .kipp{animation:gRuettel .12s linear var(--t) 11 both}
 .garage.a-burnout .qualm circle{animation:gQualm .75s ease-out calc(var(--t) + var(--i)*.12s) 2 both}
@@ -272,6 +275,7 @@ html[data-design=m]{--bg:#050608;--card:#0e1014;--card2:#171a20;--line:#30353e;-
 @keyframes gFahr{from{transform:translateX(-380px)}}
 @keyframes gFoto{from{transform:translateX(400px)}}
 @keyframes gFotoK{0%{transform:rotate(-5deg) scaleX(.86)}45%{transform:rotate(-3deg) scaleX(.84)}75%{transform:rotate(1.4deg) scaleX(1.02)}100%{transform:none}}
+@keyframes gFotoR{0%{transform:rotate(5deg) scaleX(.86)}45%{transform:rotate(3deg) scaleX(.84)}75%{transform:rotate(-1.4deg) scaleX(1.02)}100%{transform:none}}
 @keyframes gRad{from{transform:rotate(-1440deg)}}
 @keyframes gRad2{from{transform:rotate(-5760deg)}}
 @keyframes gBrems{0%,35%{transform:rotate(-.8deg)}62%{transform:rotate(1.4deg)}80%{transform:rotate(-.6deg)}100%{transform:none}}
