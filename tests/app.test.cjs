@@ -184,6 +184,11 @@ w.location.hash='start';await wait(30);{const vt=d.querySelector('#view').textCo
 ok(ts.join()==='reifen,reparatur,schnell,stempel,wissen,auftraege','Startseite: 6 Kacheln inkl. Schnellservice');ok(!d.querySelector('#hq')&&!d.querySelector('.tiles')&&!/Fällige Arbeiten/.test(vt)&&!d.querySelector('[data-act=auftragnew]'),'Startseite aufgeräumt');ok(/Kevin/.test(d.querySelector('.greet').textContent)&&/\d{4}/.test(d.querySelector('.hdate').textContent),'Begrüßung mit Name und Datum');ok(/Heute gemacht/.test(vt)&&/BOR-FE 1/.test(vt),'Startseite: Liste Heute gemacht')}
 click('[data-act=hometab][data-t=auftraege]');await wait(30);ok(w.location.hash==='#auftraege','Auftragshistorie eigene Seite');{const vt=d.querySelector('#view').textContent;ok(/Auftragshistorie/.test(vt)&&/Heute/.test(vt)&&/BOR-FE 1/.test(vt),'Auftragshistorie zeigt Tage und Aufträge');
  const dt=d.querySelector('#hd');dt.value='2020-01-01';dt.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(20);ok(/keine Aufträge/.test(d.querySelector('#view').textContent)&&!!d.querySelector('[data-act=hdall]'),'Datum suchen');click('[data-act=hdall]');await wait(20);ok(/BOR-FE 1/.test(d.querySelector('#view').textContent),'Alle anzeigen')}
+// Farben in der Historie: Reifen / Reparatur / beides
+{const t=o=>w.eval('workType')({type:'auftrag',order:o});
+ ok(t({jobs:{neu:true}})==='tire'&&t({jobs:{rep:true}})==='tire','Farbe: nur Reifen');ok(t({mode:'rep',cats:['Bremsen']})==='rep'&&t({mode:'rep',cats:[],task:'Licht'})==='rep','Farbe: nur Reparatur');
+ ok(t({jobs:{wechsel:true},zus:['Bremsen']})==='both'&&t({jobs:{wechsel:true},zusTxt:'Spurstangenkopf'})==='both','Farbe: beides');ok(t({jobs:{wechsel:true},zus:['Reifendruck prüfen']})==='tire','Reifendruck zählt zu Reifen');
+ ok(!!d.querySelector('.hrow.wt')&&d.querySelectorAll('.wtleg i').length===3,'Historie mit Farben und Erklärung')}
 // Gelernt
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=wissen]');await wait(20);ok(/Hier trägst du ein, was dir beigebracht wird/.test(d.querySelector('#view').textContent),'Reiter Gelernt');
 click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elements.title.value='RDKS anlernen VW';f.elements.cat.value='Reifen';
