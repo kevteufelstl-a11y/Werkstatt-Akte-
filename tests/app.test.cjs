@@ -189,6 +189,10 @@ click('[data-act=hometab][data-t=auftraege]');await wait(30);ok(w.location.hash=
  ok(t({jobs:{neu:true}})==='tire'&&t({jobs:{rep:true}})==='tire','Farbe: nur Reifen');ok(t({mode:'rep',cats:['Bremsen']})==='rep'&&t({mode:'rep',cats:[],task:'Licht'})==='rep','Farbe: nur Reparatur');
  ok(t({jobs:{wechsel:true},zus:['Bremsen']})==='both'&&t({jobs:{wechsel:true},zusTxt:'Spurstangenkopf'})==='both','Farbe: beides');ok(t({jobs:{wechsel:true},zus:['Reifendruck prüfen']})==='tire','Reifendruck zählt zu Reifen');
  ok(!!d.querySelector('.hrow.wt')&&d.querySelectorAll('.wtleg i').length===3,'Historie mit Farben und Erklärung')}
+// Design umschalten
+{w.location.hash='start';await wait(30);ok(d.documentElement.dataset.design==='m'&&!!d.querySelector('.hero2 .mcar')&&!!d.querySelector('.leds'),'Design M Motorsport ist Standard');
+ w.location.hash='einstellungen';await wait(30);click('[data-act=design][data-k=klassisch]');await wait(20);ok(d.documentElement.dataset.design==='klassisch'&&w.localStorage.getItem('wa-design')==='"klassisch"','Zurück auf Klassisch, gespeichert');
+ w.location.hash='start';await wait(30);ok(!d.querySelector('.mcar')&&!d.querySelector('.leds'),'Klassisch ohne M-Teile');w.location.hash='einstellungen';await wait(30);click('[data-act=design][data-k=m]');await wait(20);ok(d.documentElement.dataset.design==='m','Wieder M Motorsport')}
 // Gelernt
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=wissen]');await wait(20);ok(/Hier trägst du ein, was dir beigebracht wird/.test(d.querySelector('#view').textContent),'Reiter Gelernt');
 click('[data-act=wnew]');await wait(30);{const f=d.querySelector('#wf');f.elements.title.value='RDKS anlernen VW';f.elements.cat.value='Reifen';
