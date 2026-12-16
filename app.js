@@ -139,7 +139,7 @@ function render(){S.dirty=false;const {r,arg}=route();if(r==='akte'&&arg&&S.cur!
   $('#bottom').innerHTML=B.filter(b=>!isM()||b[0]!=='aufnehmen').map(b=>b[0]==='aufnehmen'?`<a class="cam" href="#aufnehmen" aria-label="Fahrzeug aufnehmen"><span class="c">${ic('cam')}</span></a>`:`<a class="${r===b[0]?'on':''}" href="#${b[0]}">${ic(b[2])}${b[1]}</a>`).join('');
   if(!me()?.done){$('#side').innerHTML='';$('#bottom').innerHTML='';$('#view').innerHTML=onboard();return}
   const f=(MODOF[r]&&!has(MODOF[r]))?V.start:(V[r]||V.start);
-  try{$('#view').innerHTML=(r!=='start'?`<button class="backbtn" data-act="goback">${ic('back')}Zurück</button>`:'')+status()+runBar()+f(arg)}catch(e){console.error(e);$('#view').innerHTML=`<div class="banner err">Anzeige-Fehler: ${esc(e.message)}</div>`}
+  try{$('#view').innerHTML=(r!=='start'?`<button class="backbtn" data-act="goback">${ic('back')}Zurück</button>`:'')+status()+runBar()+helpBar()+f(arg)}catch(e){console.error(e);$('#view').innerHTML=`<div class="banner err">Anzeige-Fehler: ${esc(e.message)}</div>`}
   hydrate();if(r==='einstellungen'){storageInfo();if(!S.nanoSt)nanoCheck()}
   if(r==='suche'){const q=$('#sq');if(q&&!q.dataset.f){q.dataset.f=1;q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
@@ -334,7 +334,7 @@ function tick(x){const closed=(x.times||[]).filter(t=>t.e).reduce((a,t)=>a+Date.
 setInterval(()=>document.querySelectorAll('.tick').forEach(e=>{if(e.dataset.open){let el=Date.now()-Date.parse(e.dataset.open);if(e.dataset.cap)el=Math.min(el,Number(e.dataset.cap));e.textContent=fclock(Number(e.dataset.base)+el)}}),1000);
 const closeSegs=x=>(x.times||[]).map(t=>t.e?t:{...t,e:now()});
 function dwTimerUpd(){const t=$('#dwTimer');if(t&&(S.m?.type==='done'||S.m?.type==='repdone')){const x=D.visits.find(y=>y.id===S.m.id);if(x)t.innerHTML=timerCtl(x,true)}}
-async function tStart(id){for(const r of running())if(r.id!==id)await upd('visits',r.id,{times:closeSegs(r)});const x=D.visits.find(y=>y.id===id);if(!x||openSeg(x))return;
+async function tStart(id){await helpStopAll();for(const r of running())if(r.id!==id)await upd('visits',r.id,{times:closeSegs(r)});const x=D.visits.find(y=>y.id===id);if(!x||openSeg(x))return;
   await upd('visits',id,{times:[...(x.times||[]),{k:'arbeit',s:now(),e:null}],status:'offen'})}
 async function tDrive(id){const x=D.visits.find(y=>y.id===id);const o=openSeg(x);const ts=closeSegs(x);ts.push({k:o?.k==='fahrt'?'arbeit':'fahrt',s:now(),e:null});await upd('visits',id,{times:ts})}
 async function tDone(id){const x=D.visits.find(y=>y.id===id);const ts=closeSegs(x);await upd('visits',id,{times:ts,status:'erledigt',doneAt:today()});toast('Auftrag erledigt'+(ts.length?' – Zeit '+fdur(segMs(ts)):''))}
@@ -454,12 +454,39 @@ async function wissenSave(){wStepsSync();const f=new FormData($('#wf'));const g=
 /* ---------- Andere Arbeiten (ohne Fahrzeug): Schulung, Montage, Aufräumen … ---------- */
 const XKINDS=['Schulung / Einweisung','Montage / Umbau','Werkstatt aufräumen / putzen','Lager / Ware','Fahrt / Botengang','Sonstiges'];
 const tmin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null};
-const xMin=x=>{const a=tmin(x.from),b=tmin(x.to);if(a!=null&&b!=null&&b>a)return b-a;return Number(x.mins)||0};
+const xMin=x=>{if(x.run)return Math.max(0,Math.round((Date.now()-Date.parse(x.run))/6e4));const a=tmin(x.from),b=tmin(x.to);if(a!=null&&b!=null&&b>a)return b-a;return Number(x.mins)||0};
 const xMine=()=>D.extra.filter(x=>!x.createdBy||n(x.createdBy)===n(meName()));
 const xOf=d=>xMine().filter(x=>x.date===d).sort((a,b)=>String(a.from||'99').localeCompare(String(b.from||'99'))||String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
-function xRow(x){const m=xMin(x);const ph=x.photos||[];const t=x.from?(x.from+(x.to?'–'+x.to:'')+' Uhr'):'';
-  return `<div class="li" style="${tint(x.createdBy)}">${ph[0]?`<img data-ph="${esc(ph[0])}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:6px;flex:none">`:`<span style="flex:none;width:56px;text-align:center;color:var(--m1)">${ic('doc')}</span>`}
-  <button class="grow" data-act="xedit" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0"><b>${esc(x.title)}</b><div class="mute small">${esc([x.kind,t,m?fdur(m*60000):'',(x.helpers||[]).length?'mit '+x.helpers.join(', '):'',ph.length>1?ph.length+' Fotos':''].filter(Boolean).join(' · '))}</div>${x.details?`<div class="small" style="white-space:pre-wrap;margin-top:2px">${esc(x.details)}</div>`:''}</button></div>`}
+/* ---------- Kollegen geholfen: ohne eigenen Auftrag, mit Uhr oder nachträglich ---------- */
+const HELP='Geholfen';const HWAS=['Räder / Reifen','Reparatur','Bremsen','Achsvermessung','Diagnose','Probefahrt','Festhalten / Heben'];
+const helpRuns=()=>xMine().filter(x=>x.run);
+const helpTitle=x=>((x.helpers||[]).join(' und ')||'Kollegen')+' geholfen';
+function helpEnd(x){const s=x.run,e=now();const a=hm(s),b=hm(e);const ok=tmin(b)>tmin(a);return {run:'',from:a,to:ok?b:'',mins:ok?'':Math.max(1,Math.round((Date.parse(e)-Date.parse(s))/6e4))}}
+async function helpStopAll(but){for(const x of helpRuns())if(x.id!==but)await upd('extra',x.id,helpEnd(x))}
+function helpForm(id){const x=id?D.extra.find(y=>y.id===id):null;const H=x?.helpers||[];const known=others();const fr=H.filter(h=>!known.some(k=>n(k)===n(h))).join(', ');S.m={type:'help',id};
+  modal(x?helpTitle(x):'Kollegen geholfen',`<form id="hf" class="stack-v" onsubmit="return false">
+  <div><h3>Wem hast du geholfen?</h3><div class="row" style="gap:8px;margin-top:8px">${known.map(k=>{const on=H.some(h=>n(h)===n(k));return `<label class="chip${on?' on':''}"><input type="checkbox" name="xh" value="${esc(k)}" data-chg="zuspick" style="display:none"${on?' checked':''}>${dot(k)} ${esc(k)}</label>`}).join('')}</div>
+  <label class="f" style="margin-top:8px">${known.length?'Jemand anderes':'Name'}<input name="who" value="${esc(fr)}" placeholder="Name eintragen"></label></div>
+  <div><h3>Wobei? <span class="mute small" style="font-weight:400">(optional)</span></h3><div class="row" style="gap:8px;margin-top:8px">${HWAS.map(k=>{const on=(x?.was||[]).includes(k);return `<label class="chip${on?' on':''}"><input type="checkbox" name="was" value="${esc(k)}" data-chg="zuspick" style="display:none"${on?' checked':''}>${esc(k)}</label>`}).join('')}</div></div>
+  <label class="f">Genauer<textarea name="details" style="min-height:60px" placeholder="z. B. Getriebe mit rausgehoben">${esc(x?.details||'')}</textarea></label>
+  <label class="f">Kennzeichen (falls bekannt)<input name="plate" value="${esc(x?.plate||'')}" autocapitalize="characters" autocomplete="off" placeholder="z. B. BOR-AB 123"></label>
+  ${x?.run?`<div class="c2"><span class="mute small">Läuft seit ${hm(x.run)}</span><div style="font-size:30px">${clockTick(0,x.run)}</div></div><button type="button" class="bigcam alt" data-act="helpfin">${ic('check')}<span>Fertig geholfen</span></button><div class="row"><button type="button" class="btn" data-act="helpsave">Nur speichern, läuft weiter</button>`
+  :`${x?'':`<button type="button" class="bigcam" data-act="helpgo">${ic('play')}<span>Jetzt starten</span></button><h3>Schon fertig? Zeit nachtragen</h3>`}
+  <div class="fgrid"><label class="f">Datum<input type="date" name="date" value="${esc(x?.date||today())}"></label><label class="f">Von<input type="time" name="from" value="${esc(x?.from||'')}"></label><label class="f">Bis<input type="time" name="to" value="${esc(x?.to||'')}"></label><label class="f">oder Dauer (Min.)<input type="number" inputmode="numeric" name="mins" min="0" value="${esc(x?.mins??'')}" placeholder="z. B. 20"></label></div>
+  <div class="row"><button type="button" class="btn${x?' pri':''}" data-act="helpsave">${x?'Speichern':'Nachtragen'}</button>`}
+  <button type="button" class="btn ghost" data-act="close">Abbrechen</button>${x?`<button type="button" class="btn danger" data-act="xdel" data-id="${esc(x.id)}">Löschen</button>`:''}</div></form>`)}
+async function helpSave(mode){const f=new FormData($('#hf'));const g=k=>String(f.get(k)||'').trim();const id=S.m.id;const old=id?D.extra.find(y=>y.id===id):null;
+  const who=[...new Set([...f.getAll('xh').map(String),...g('who').split(/,| und /).map(t=>t.trim()).filter(Boolean)])];if(!who.length)throw new Error('Bitte eintragen, wem du geholfen hast.');
+  const was=f.getAll('was').map(String);const base={...(old?clean(old):{}),kind:HELP,helpers:who,was,details:g('details'),plate:g('plate').toUpperCase().replace(/\s+/g,' '),photos:old?.photos||[],createdAt:old?.createdAt||now(),updatedAt:now()};base.title=helpTitle(base);
+  if(mode==='go'){for(const r of running())if(n(r.createdBy)===n(meName()))await upd('visits',r.id,{times:closeSegs(r)});await helpStopAll();await put('extra',newId(),{...base,date:today(),from:'',to:'',mins:'',run:now()});closeM();toast('Uhr läuft – '+base.title);return schedule()}
+  if(old?.run){Object.assign(base,mode==='fin'?helpEnd(old):{})}
+  else{if(!g('date'))throw new Error('Bitte ein Datum angeben.');if(g('from')&&g('to')&&tmin(g('to'))<=tmin(g('from')))throw new Error('„Bis“ muss später sein als „Von“.');if(!(g('from')&&g('to'))&&!(Number(g('mins'))>0))throw new Error('Bitte „Von“ und „Bis“ oder die Dauer eintragen.');
+    Object.assign(base,{date:g('date'),from:g('from'),to:g('to'),mins:g('mins')===''?'':Number(g('mins')),run:''})}
+  await put('extra',id||newId(),base);closeM();const m=xMin(base);toast(base.title+(base.run?' gespeichert':m?' – '+fdur(m*6e4):''));schedule()}
+function helpBar(){return helpRuns().map(x=>`<div class="card stack-v" style="padding:12px 14px;gap:8px;margin-bottom:12px"><div><b>${esc(helpTitle(x))}</b> <span class="mute small">${esc([(x.was||[]).join(', '),x.plate].filter(Boolean).join(' · '))}</span></div><div class="row" style="gap:8px"><span class="badge b-info">Geholfen</span>${clockTick(0,x.run)}<button class="btn sm" data-act="xedit" data-id="${esc(x.id)}">Bearbeiten</button><button class="btn sm pri" data-act="helpstop" data-id="${esc(x.id)}">Fertig</button></div></div>`).join('')}
+function xRow(x){const m=xMin(x);const isH=x.kind===HELP;const ph=x.photos||[];const t=x.from?(x.from+(x.to?'–'+x.to:'')+' Uhr'):'';
+  return `<div class="li" style="${tint(x.createdBy)}">${ph[0]?`<img data-ph="${esc(ph[0])}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:6px;flex:none">`:`<span style="flex:none;width:56px;text-align:center;color:var(--m1)">${ic(isH?'users':'doc')}</span>`}
+  <button class="grow" data-act="xedit" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0"><b>${esc(x.title)}</b><div class="mute small">${isH&&x.run?'<span class="badge b-ok">läuft</span> ':''}${esc([isH?(x.was||[]).join(', '):x.kind,isH?x.plate:'',t,m?fdur(m*60000):'',!isH&&(x.helpers||[]).length?'mit '+x.helpers.join(', '):'',ph.length>1?ph.length+' Fotos':''].filter(Boolean).join(' · '))}</div>${x.details?`<div class="small" style="white-space:pre-wrap;margin-top:2px">${esc(x.details)}</div>`:''}</button></div>`}
 function xForm(id,date){const x=id?D.extra.find(y=>y.id===id):null;const dh=x?(x.helpers||[]):(dayHelpers()||[]);S.m={type:'xedit',id,photos:x?[...(x.photos||[])]:[],added:[]};
   modal(x?'Arbeit bearbeiten':'Andere Arbeit eintragen',`<form id="xf" class="stack-v" onsubmit="return false">
   <p class="mute small" style="margin:0">Für alles ohne Kundenfahrzeug – z. B. Schulung vom Chef, Montage in der Werkstatt, Aufräumen.</p>
@@ -538,8 +565,9 @@ V.statistik=()=>{const me1=meName();const mine=D.visits.filter(x=>x.type==='auft
     return `<h3 style="margin-top:12px">${esc(k)}</h3>${rs.map((r,i)=>`<div class="li"><span class="grow">${r.h==='allein'?'allein':r.h.split(' + ').map(h=>dot(h)+' '+esc(h)).join(' + ')}${i===0&&rs.length>1?' <span class="badge b-ok">am schnellsten</span>':''}</span><b>Ø ${fdur(r.a)}</b><span class="mute small">${r.c}×</span></div>`).join('')}`}).join(''):empty('Noch keine Aufträge mit erfasster Zeit.')}</div>
   <div class="card"><h2>Aufträge pro Tag</h2>${dk.length?dk.map(k=>`<details><summary><b>${fd(k)}</b> · ${dayTxt(k)}</summary>${(days[k]||[]).map(row).join('')}${xs(k).map(xRow).join('')}</details>`).join(''):empty('Noch keine erledigten Aufträge.')}</div></div>`};
 
-const HOME=[['reifen','reifen','Reifen','rim'],['reparatur','reparatur','Reparatur','wrench'],['schnell','schnellservice','Schnellservice','zap'],['stempel','stempeluhr','Stempeluhr','clock'],['wissen','gelernt','Gelernt','book'],['auftraege','auftraege','Auftrags\u00adhistorie','folder']];
+const HOME=[['reifen','reifen','Reifen','rim'],['reparatur','reparatur','Reparatur','wrench'],['schnell','schnellservice','Schnellservice','zap'],['helfen','start','Geholfen','users'],['stempel','stempeluhr','Stempeluhr','clock'],['wissen','gelernt','Gelernt','book'],['auftraege','auftraege','Auftrags\u00adhistorie','folder']];
 function homeSub(k){const oo=openOrders();if(k==='reifen'){const c=oo.filter(x=>!isRep(x.order)).length;return c?c+' offen':'Neuer Auftrag'}if(k==='reparatur'){const c=oo.filter(x=>isRep(x.order)&&!isQuick(x.order)).length;return c?c+' offen':'Neuer Auftrag'}if(k==='schnell'){const c=oo.filter(x=>isQuick(x.order)).length;return c?c+' offen':'Licht, Wischer & Co.'}
+  if(k==='helfen'){const h=helpRuns()[0];return h?'Läuft: '+(h.helpers||[]).join(', '):'Ohne eigenen Auftrag'}
   if(k==='stempel'){const c=clockCalc(clockDoc());return c.st==='aus'?'Nicht eingestempelt':c.st==='pause'?'In der Pause':c.st==='fertig'?'Feierabend':'Eingestempelt'}if(k==='wissen'){const c=D.wissen.length;return c+(c===1?' Anleitung':' Anleitungen')}
   const c=D.visits.filter(x=>x.type==='auftrag').length;return c+' Aufträge'}
 V.start=()=>`<div class="stack-v home"><section class="hero2"><span class="bolt tl"></span><span class="bolt tr"></span><span class="bolt bl"></span><span class="bolt br"></span><div class="mstr"></div>${isM()?LEDS:''}<h1 class="greet">${esc(greet())}</h1><p class="hdate">${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>${clockLine()}${isM()?'<img class="mcar mein" src="img/mein-auto.webp" width="1100" height="599" alt="Mein BMW">':''}</section>
@@ -1581,7 +1609,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     const bb=$('#dwPhB');if(bb)bb.innerHTML=phBtns(D.visits.find(y=>y.id===x.id),ph);toast(add.length>1?add.length+' Fotos gespeichert':'Foto gespeichert')}),
   dwshare:b=>busy(b,'Teile',async()=>{const x=D.visits.find(y=>y.id===b.dataset.id);const v=veh(x.vehicleId);await shareFiles((x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag').map(p=>p.id),`${v?.plate||''} ${fd(x.date)}`)}),
   design:b=>{const k=b.dataset.k==='m'?'m':'klassisch';LS.set('wa-design',k);document.documentElement.dataset.design=k;render()},
-  hometab:b=>{const h=HOME.find(x=>x[0]===b.dataset.t);location.hash=h?h[1]:'start'},
+  hometab:b=>{if(b.dataset.t==='helfen')return helpForm(helpRuns()[0]?.id||null);const h=HOME.find(x=>x[0]===b.dataset.t);location.hash=h?h[1]:'start'},
   hdall:()=>{S.hd='';render()},
   goback:()=>{let prev=S.hist.pop();while(prev&&prev===(location.hash||'#start'))prev=S.hist.pop();S.goingBack=true;const tgt=prev||'#start';if(tgt===(location.hash||'#start')){S.goingBack=false;render()}else location.hash=tgt},
   repnew:b=>repForm({plate:b.dataset.id?veh(b.dataset.id)?.plate||'':''}),rsave:b=>busy(b,'Speichere',()=>repSave()),rsavedone:b=>busy(b,'Speichere',()=>repSave(true)),quicknew:b=>repForm({quick:true,plate:b.dataset.id?veh(b.dataset.id)?.plate||'':''}),rdsave:b=>busy(b,'Speichere',()=>repDoneSave(false)),rdfinish:b=>busy(b,'Speichere',()=>repDoneSave(true)),
@@ -1590,7 +1618,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
   nanotest:b=>busy(b,'Prüfe',async()=>{const st=await nanoCheck(true);if(st==='ok'){const r=await nanoJSON('Antworte nur mit JSON: {"ok": true}');toast(r?.ok?'Handy-KI funktioniert.':'Handy-KI antwortet nicht richtig'+(S.nanoErr?': '+S.nanoErr:'.'),!r?.ok)}else toast(st==='loading'?'Die Handy-KI wird gerade vom Handy geladen – später nochmal prüfen.':'Die Handy-KI ist auf diesem Gerät nicht verfügbar.',st!=='loading');render()}),
   oqa:b=>busy(b,'…',()=>oqAnswer(b.dataset.id,b.dataset.k,b.dataset.v)),oqall:()=>oqModal(),
   oqin:b=>busy(b,'…',()=>{const i=document.querySelector(`[data-oqin="${b.dataset.id}|${b.dataset.k}"]`);return oqAnswer(b.dataset.id,b.dataset.k,i?.value)}),
-  xnew:()=>xForm(null),xedit:b=>xForm(b.dataset.id),xsave:b=>busy(b,'Speichere',xSave),
+  xnew:()=>xForm(null),xedit:b=>D.extra.find(y=>y.id===b.dataset.id)?.kind===HELP?helpForm(b.dataset.id):xForm(b.dataset.id),helpnew:()=>helpForm(null),helpgo:b=>busy(b,'Starte',()=>helpSave('go')),helpfin:b=>busy(b,'Speichere',()=>helpSave('fin')),helpsave:b=>busy(b,'Speichere',()=>helpSave('')),helpstop:b=>busy(b,'…',async()=>{const x=D.extra.find(y=>y.id===b.dataset.id);if(!x?.run)return;const e=helpEnd(x);await upd('extra',x.id,e);toast(helpTitle(x)+' – '+fdur(xMin({...x,...e})*6e4));schedule()}),xsave:b=>busy(b,'Speichere',xSave),
   xkind:b=>{const f=$('#xf');if(!f)return;const on=b.classList.contains('on');f.querySelectorAll('[data-act=xkind]').forEach(c=>c.classList.remove('on'));if(!on)b.classList.add('on');f.elements.kind.value=on?'':b.dataset.k;
     const t=f.elements.title;if(!on&&!t.value&&b.dataset.k.startsWith('Schulung')){t.value='Schulung vom Chef';t.select()}},
   xphoto:b=>busy(b,'Foto',()=>xAddPhotos(false)),xgal:b=>busy(b,'Lade',()=>xAddPhotos(true)),
