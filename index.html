@@ -229,6 +229,7 @@ html[data-design=m]{--bg:#050608;--card:#0e1014;--card2:#171a20;--line:#30353e;-
 .leds{display:flex;gap:6px;margin:0 0 16px}.leds i{flex:1;height:8px;border-radius:2px;background:var(--m1);box-shadow:0 0 9px var(--m1);transform:skewX(-24deg)}
 .leds i:nth-child(n+5){background:#4a63ea;box-shadow:0 0 9px #4a63ea}.leds i:nth-child(n+8){background:var(--m3);box-shadow:0 0 9px var(--m3)}
 .mcar{display:block;width:100%}.hero2 .mcar{max-width:440px;margin:2px auto 0;position:relative;z-index:1;filter:drop-shadow(0 8px 8px rgba(0,0,0,.75))}
+.hero2 .mcar.mein{height:auto;max-width:480px;margin:4px auto 6px}
 .akh .mcar{max-width:320px;filter:drop-shadow(0 6px 10px #000)}
 /* Kacheln: Carbon mit Rundinstrument */
 [data-design=m] .htile{border:0;border-radius:0;clip-path:var(--cut);min-height:164px;padding:16px 14px 18px 18px;background:linear-gradient(160deg,rgba(255,255,255,.1),transparent 42%),linear-gradient(114deg,transparent 18%,var(--m1) 18% 36%,transparent 36% 41%,var(--m2) 41% 59%,transparent 59% 64%,var(--m3) 64% 82%,transparent 82%) right 16px top 37px/70px 26px no-repeat,var(--twill);background-size:auto,70px 26px,auto}
@@ -253,10 +254,10 @@ html[data-design=m]{--bg:#050608;--card:#0e1014;--card2:#171a20;--line:#30353e;-
 [data-design=m] input:not([type=checkbox]),[data-design=m] select,[data-design=m] textarea{border-radius:2px;border-bottom-color:#5570ea}
 [data-design=m] .li.wt{border-radius:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
 [data-design=m] .tl:before{width:3px;background:linear-gradient(180deg,var(--m1),var(--m2) 50%,var(--m3))}
-/* Startknopf und untere Leiste */
+/* Untere Leiste (ohne Kamera-Taste) */
 [data-design=m] #bottom{background:linear-gradient(180deg,rgba(26,29,35,.98),rgba(5,6,8,.99))}[data-design=m] #bottom::before{height:4px;top:-2px;opacity:1}
 [data-design=m] #bottom a{font:italic 700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}[data-design=m] #bottom a.on{color:#fff;box-shadow:inset 0 -3px 0 var(--m3)}
-[data-design=m] #bottom a.cam .c{width:64px;height:64px;margin-top:-32px;background:radial-gradient(circle at 38% 28%,#ff6570,#d5121f 48%,#7e0710);box-shadow:0 0 0 3px #14161a,0 0 0 7px #aab2bd,0 0 0 8px #3b414a,0 0 20px 6px rgba(240,31,46,.4)}
+[data-design=m] #bottom{grid-template-columns:repeat(4,1fr)}
 [data-design=m] .sheet{border-radius:3px 3px 0 0}[data-design=m] .sheet::before{height:6px}
 [data-design=m] .sheet-h{background:linear-gradient(90deg,#14171c 55%,transparent),linear-gradient(114deg,transparent 62%,var(--m1) 62% 69%,transparent 69% 70%,var(--m2) 70% 77%,transparent 77% 78%,var(--m3) 78% 85%,transparent 85%),#14171c}
 [data-design=m] .sheet-h .icb{background:#14171c}[data-design=m] .sheet-h h2{text-shadow:0 1px 4px #000}

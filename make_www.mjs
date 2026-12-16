@@ -1,7 +1,7 @@
 // Kopiert nur die App-Dateien nach www/ (für die APK)
 import { cpSync, mkdirSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 rmSync('www', { recursive: true, force: true }); mkdirSync('www');
-for (const f of ['index.html', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'fonts', 'vendor'])
+for (const f of ['index.html', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'fonts', 'img', 'vendor'])
   cpSync(f, 'www/' + f, { recursive: true });
 // Capacitor-Brücke (für Kamera, Texterkennung, Teilen) passend zur installierten Version
 const core = 'node_modules/@capacitor/core/dist/capacitor.js';
