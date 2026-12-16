@@ -242,6 +242,54 @@ html[data-design=m]{--bg:#050608;--card:#0e1014;--card2:#171a20;--line:#30353e;-
 .mcar{display:block;width:100%}.hero2 .mcar{max-width:440px;margin:2px auto 0;position:relative;z-index:1;filter:drop-shadow(0 8px 8px rgba(0,0,0,.75))}
 .hero2 .mcar.mein{height:auto;max-width:480px;margin:4px auto 6px}
 .akh .mcar{max-width:320px;filter:drop-shadow(0 6px 10px #000)}
+/* Garage: Auftritte der Marken-Autos. --t = schon vergangene Zeit, damit ein Neuzeichnen nicht von vorn beginnt */
+.akh .mcar.garage{max-width:400px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.garage .dk{fill:#14171c;stroke:#0a0b0d;stroke-width:.8}.garage .fl{fill:#aab2bd}.garage .wagen{transform-origin:160px 104px}.garage .kipp{transform-origin:160px 104px}
+.garage .fahr{animation:gFahr 1.7s cubic-bezier(.12,.7,.25,1) var(--t) both}
+.garage .kipp{animation:gBrems 2.3s ease-out var(--t) both}
+.garage .rad{animation:gRad 1.7s cubic-bezier(.12,.7,.25,1) var(--t) both}
+.garage .lon{animation:gLicht 1s linear calc(var(--t) + 1.9s) both}
+.garage .kegel{opacity:.5;animation-name:gKegel}
+.garage .brems{opacity:0;animation:gRot 1.9s linear var(--t) both}
+.garage .flamme,.garage .qualm circle{opacity:0}
+.garage .qualm circle{transform-box:fill-box;transform-origin:center}
+.garage.a-drift .fahr,.garage.a-foto .fahr{animation-duration:2.2s}.garage.a-drift .rad{animation-duration:2.2s}
+.garage.a-drift .kipp,.garage.a-sprung .kipp{animation:none}.garage.a-drift .wagen{transform-origin:246px 104px;animation:gDrift 2.5s ease-in-out var(--t) both}
+.garage.a-drift .qualm circle{animation:gQualm 1.3s ease-out calc(var(--t) + .55s + var(--i)*.15s) 1 both}
+.garage.a-foto .fahr{animation-name:gFoto}.garage.a-foto .kipp{transform-origin:180px 180px;animation:gFotoK 2.5s ease-in-out var(--t) both}
+.garage.a-foto .qualm circle{animation:gQualm 1.3s ease-out calc(var(--t) + .7s + var(--i)*.15s) 1 both}
+.garage.a-burnout .fahr{animation:gStart 3.6s linear var(--t) both}.garage.a-burnout .rad{animation:gRad2 3.6s cubic-bezier(.2,.5,.3,1) var(--t) both}
+.garage.a-burnout .kipp{animation:gRuettel .12s linear var(--t) 11 both}
+.garage.a-burnout .qualm circle{animation:gQualm .75s ease-out calc(var(--t) + var(--i)*.12s) 2 both}
+.garage.a-burnout .flamme{animation:gFlamme .3s linear calc(var(--t) + .8s) 3 both}
+.garage.a-burnout .lon{animation-delay:calc(var(--t) + 3.3s)}.garage.a-burnout .brems{animation-duration:1.300s}
+.garage.a-licht .fahr,.garage.a-licht .rad{animation:none}.garage.a-licht .kipp{animation:gDunkel 2.6s linear var(--t) both}
+.garage.a-licht .lon{animation:gHupe 2.6s linear var(--t) both}.garage.a-licht .kegel{animation-name:gHupeK}
+.garage.a-licht .flamme{animation:gFlamme .3s linear calc(var(--t) + 2.5s) 2 both}
+.garage.a-sprung .wagen{animation:gSprung 2.3s ease-in-out var(--t) both}.garage.a-sprung .fahr{animation:gHuepf 2s linear var(--t) both}
+.garage.a-tief .kipp{animation:gTief 3.4s ease-in-out var(--t) both}.garage.a-tief .lon{animation-delay:calc(var(--t) + 2.8s)}
+.garage.a-ganz{animation:gFahr 1.7s cubic-bezier(.12,.7,.25,1) var(--t) both}
+@keyframes gFahr{from{transform:translateX(-380px)}}
+@keyframes gFoto{from{transform:translateX(400px)}}
+@keyframes gFotoK{0%{transform:rotate(-5deg) scaleX(.86)}45%{transform:rotate(-3deg) scaleX(.84)}75%{transform:rotate(1.4deg) scaleX(1.02)}100%{transform:none}}
+@keyframes gRad{from{transform:rotate(-1440deg)}}
+@keyframes gRad2{from{transform:rotate(-5760deg)}}
+@keyframes gBrems{0%,35%{transform:rotate(-.8deg)}62%{transform:rotate(1.4deg)}80%{transform:rotate(-.6deg)}100%{transform:none}}
+@keyframes gRot{0%,30%{opacity:0}36%,92%{opacity:1}100%{opacity:0}}
+@keyframes gLicht{0%{opacity:0}12%,20%{opacity:.9}26%,40%{opacity:.1}}
+@keyframes gKegel{0%{opacity:0}12%,20%{opacity:.8}26%,40%{opacity:0}}
+@keyframes gDrift{0%{transform:skewY(2deg) scaleX(.88)}40%{transform:skewY(3deg) scaleX(.74)}68%{transform:skewY(-2deg) scaleX(.94)}84%{transform:skewY(1deg)}100%{transform:none}}
+@keyframes gQualm{0%{opacity:0;transform:scale(.3)}25%{opacity:.6}100%{opacity:0;transform:translate(var(--dx),-26px) scale(2.600)}}
+@keyframes gStart{0%,36%{transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.5)}56%{transform:translateX(400px);animation-timing-function:step-end}57%{transform:translateX(-380px);animation-timing-function:cubic-bezier(.12,.7,.25,1)}100%{transform:none}}
+@keyframes gRuettel{0%,100%{transform:none}25%{transform:translate(.8px,-.8px)}75%{transform:translate(-.8px,.6px)}}
+@keyframes gFlamme{0%,100%{opacity:0}40%{opacity:1}70%{opacity:.4}}
+@keyframes gDunkel{0%,55%{filter:brightness(.28)}70%,100%{filter:brightness(1)}}
+@keyframes gHupe{0%,14%{opacity:0}16%,24%{opacity:1}26%,34%{opacity:0}36%,44%{opacity:1}46%,56%{opacity:0}66%{opacity:1}}
+@keyframes gHupeK{0%,14%{opacity:0}16%,24%{opacity:1}26%,34%{opacity:0}36%,44%{opacity:1}46%,56%{opacity:0}66%{opacity:.9}}
+@keyframes gHuepf{0%{transform:translate(-380px,0)}35%{transform:translate(-190px,0);animation-timing-function:ease-out}52%{transform:translate(-105px,-13px);animation-timing-function:ease-in}68%{transform:translate(-35px,0);animation-timing-function:ease-out}100%{transform:none}}
+@keyframes gSprung{0%,30%{transform:none}42%{transform:rotate(-5deg)}58%{transform:rotate(3deg)}68%{transform:translateY(5px)}80%{transform:translateY(-3px)}90%{transform:translateY(1.500px)}100%{transform:none}}
+@keyframes gTief{0%,50%{transform:translateY(-7px)}60%{transform:translateY(-7px) rotate(1.800deg)}70%{transform:translateY(-3px) rotate(-1.200deg)}84%{transform:translateY(1px)}92%{transform:translateY(-1.500px)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.garage,.garage *{animation:none!important}}
 /* Kacheln: Carbon mit Rundinstrument */
 [data-design=m] .htile{border:0;border-radius:0;clip-path:var(--cut);min-height:164px;padding:16px 14px 18px 18px;background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 34%,transparent),transparent 62%),linear-gradient(114deg,transparent 18%,color-mix(in srgb,var(--tc) 100%,#0b0c0f) 18% 36%,transparent 36% 41%,color-mix(in srgb,var(--tc) 65%,#0b0c0f) 41% 59%,transparent 59% 64%,color-mix(in srgb,var(--tc) 35%,#0b0c0f) 64% 82%,transparent 82%) right 16px top 37px/70px 26px no-repeat,var(--twill);background-size:auto,70px 26px,auto}
 [data-design=m] .htile::before{width:auto;right:0;bottom:auto;height:4px;background:var(--tc,var(--m1))}
