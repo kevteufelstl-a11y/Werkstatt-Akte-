@@ -151,6 +151,13 @@ click('[data-act=tstart][data-id="'+zo.id+'"]');await wait(80);let zv=(await doc
 ok(!!d.querySelector('.tick'),'Laufende Uhr sichtbar');click('[data-act=tdrive][data-id="'+zo.id+'"]');await wait(80);zv=(await docs('visits')).find(x=>x.id===zo.id).data;ok(zv.times.length===2&&zv.times[1].k==='fahrt'&&zv.times[0].e,'Einstellfahrt gestartet');
 click('[data-act=dwopen][data-id="'+zo.id+'"]');await wait(40);ok(!!d.querySelector('#dwTimer .tick'),'Uhr auch auf Gemachte Arbeit');click('[data-act=dwfinish]');await wait(150);zv=(await docs('visits')).find(x=>x.id===zo.id).data;ok(zv.status==='erledigt'&&zv.times.every(t=>t.e),'Fertig: Uhr gestoppt, Auftrag erledigt');
 w.location.hash='akte-BORZZ5';await wait(40);click('[data-act=tab][data-t=historie]');await wait(30);ok(/Zeit gesamt/.test(d.querySelector('#view').textContent)&&/Einstellfahrt/.test(d.querySelector('#view').textContent),'Historie zeigt Zeit gesamt und Einstellfahrt');
+{const get=async()=>(await docs('visits')).find(x=>x.id===zo.id).data;const n0=zv.times.length;
+ ok(!!d.querySelector('#view [data-act=reopen][data-id="'+zo.id+'"]'),'Historie: Knopf Auftrag weitermachen');
+ w.location.hash='auftraege';await wait(40);click('[data-act=dwopen][data-id="'+zo.id+'"]');await wait(40);d.querySelector('#dw [name=notes]').value='Notiz bleibt';
+ click('#dwTimer [data-act=reopen]');await wait(200);let r=await get();
+ ok(r.status==='offen'&&!r.doneAt&&r.times.length===n0+1&&!r.times[n0].e&&r.times.slice(0,n0).every(t=>t.e),'Weitermachen: Auftrag offen, alte Zeiten da, Uhr läuft');
+ ok(r.notes==='Notiz bleibt'&&d.querySelector('#dw [name=notes]').value==='Notiz bleibt'&&/Auftrag abschließen/.test(d.querySelector('[data-act=dwfinish]').textContent)&&!!d.querySelector('#dwTimer .tick'),'Weitermachen: Eingaben bleiben, Formular wieder offen');
+ click('[data-act=dwfinish]');await wait(150);r=await get();ok(r.status==='erledigt'&&!!r.doneAt&&r.times.every(t=>t.e),'Danach wieder normal abschließbar');}
 w.location.hash='statistik';await wait(40);const stt=d.querySelector('#view').textContent;ok(/Mit wem bist du am schnellsten/.test(stt)&&/Reifen neu \(4\)/.test(stt)&&/Kilian/.test(stt),'Statistik nach Arbeit und Helfer');ok(/Aufträge pro Tag/.test(stt),'Statistik: Aufträge pro Tag');
 // Räderwechsel aus dem Kofferraum -> erst wuchten
 w.location.hash='start';await wait(30);click('[data-act=hometab][data-t=reifen]');await wait(10);click('[data-act=auftragnew]');await wait(40);{const f=d.querySelector('#af');f.elements.plate.value='BOR-FE 1';
@@ -232,6 +239,8 @@ ok(/Noch nicht eingetragen, was gemacht wurde/.test(d.body.textContent),'Warnung
 {const f=d.querySelector('#rd');f.elements.done.value='Leuchtmittel getauscht, Scheinwerfer eingestellt';click('[data-act=rdfinish]');await wait(150);}
 {const r=(await docs('visits')).find(x=>x.data.vehicleId==='BORLI7');ok(r&&r.data.status==='erledigt'&&r.data.order.mode==='rep'&&r.data.parts==='1× H7 Leuchtmittel'&&/Gemacht: Leuchtmittel getauscht/.test(r.data.work)&&r.data.order.kind==='Licht / Elektrik','Reparatur gespeichert und abgeschlossen');
  ok((await docs('vehicles')).find(x=>x.id==='BORLI7')?.data.km===88000,'Akte mit km angelegt')}
+{const g=async()=>(await docs('visits')).find(x=>x.data.vehicleId==='BORLI7');const id=(await g()).id;w.location.hash='auftraege';await wait(40);click('[data-act=dwopen][data-id="'+id+'"]');await wait(40);click('#dwTimer [data-act=reopen]');await wait(200);
+ ok((await g()).data.status==='offen'&&/abschließen/.test(d.querySelector('[data-act=rdfinish]').textContent)&&d.querySelector('#rd').elements.done.value.startsWith('Leuchtmittel'),'Reparatur weitermachen');click('[data-act=rdfinish]');await wait(150);ok((await g()).data.status==='erledigt','Reparatur wieder abgeschlossen')}
 w.location.hash='akte-BORLI7';await wait(40);click('[data-act=tab][data-t=historie]');await wait(30);ok(/Reparatur.*Licht \/ Elektrik/.test(d.querySelector('#view').textContent)&&/H7 Leuchtmittel/.test(d.querySelector('#view').textContent),'Reparatur in der Historie mit Teilen');
 // Niederländische Kennzeichen gelb
 w.location.hash='start';await wait(20);click('[data-act=hometab][data-t=reifen]');await wait(20);click('[data-act=auftragnew]');await wait(30);d.querySelector('#af').elements.plate.value='12-ABC-3';click('[data-act=asave]');await wait(200);click('[data-act=close]');await wait(20);
