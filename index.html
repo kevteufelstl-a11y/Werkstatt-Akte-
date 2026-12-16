@@ -239,6 +239,7 @@ html[data-design=m]{--bg:#050608;--card:#0e1014;--card2:#171a20;--line:#30353e;-
 [data-design=m] .hero2>.row,[data-design=m] .hero2>.hcpause{position:relative;z-index:2;text-shadow:0 1px 4px #000}
 .leds{display:flex;gap:6px;margin:0 0 16px}.leds i{flex:1;height:8px;border-radius:2px;background:var(--m1);box-shadow:0 0 9px var(--m1);transform:skewX(-24deg)}
 .leds i:nth-child(n+5){background:#4a63ea;box-shadow:0 0 9px #4a63ea}.leds i:nth-child(n+8){background:var(--m3);box-shadow:0 0 9px var(--m3)}
+@media(prefers-reduced-motion:no-preference){.leds i{opacity:.14;will-change:opacity;animation:ledrun 5s linear infinite}}@keyframes ledrun{0%{opacity:.14;animation-timing-function:ease-in-out}10%{opacity:1;animation-timing-function:ease-in-out}30%,100%{opacity:.14}}
 .mcar{display:block;width:100%}.hero2 .mcar{max-width:440px;margin:2px auto 0;position:relative;z-index:1;filter:drop-shadow(0 8px 8px rgba(0,0,0,.75))}
 .hero2 .mcar.mein{height:auto;max-width:480px;margin:4px auto 6px}
 .akh .mcar{max-width:320px;filter:drop-shadow(0 6px 10px #000)}
