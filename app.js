@@ -468,7 +468,7 @@ async function xSave(){const f=new FormData($('#xf'));const g=k=>String(f.get(k)
 
 /* ---------- Arbeitsbericht (Akte) + Drucken ---------- */
 function repLines(x){const o=x.order?normOrder(x.order):null;const L=[];
-  if(o&&isRep(x.order)){for(const c of (o.cats||[]))L.push(c);if(o.task)L.push('Auftrag: '+o.task);if(o.befund)L.push('Befund: '+o.befund);if(o.done)L.push('Gemacht: '+o.done);for(const [k,l] of REPCHK)if(o.rchk?.[k])L.push(l)}
+  if(o&&isRep(x.order)){for(const c of (o.cats||[]))L.push(c);if(o.task)L.push('Auftrag: '+o.task);if(o.befund)L.push('Befund: '+o.befund);if(o.done)L.push('Gemacht: '+o.done);if((o.zus||[]).some(isAV))L.push(avTxt(o));for(const [k,l] of REPCHK)if(o.rchk?.[k])L.push(l)}
   else if(o){for(const t of jobTxt(o))L.push(t);for(const [k,l] of ARB)if(o.arb?.[k])L.push(l+(k==='rdks'&&o.kalib?` (${o.kalib} min Kalibrierungsfahrt)`:''));
     if((o.druckVA??'')!==''||(o.druckHA??'')!=='')L.push(`Reifendruck VA ${(o.druckVA??'')===''?'–':String(o.druckVA).replace('.',',')} / HA ${(o.druckHA??'')===''?'–':String(o.druckHA).replace('.',',')} bar`)}
   else L.push(...lines(x.work));
@@ -480,7 +480,7 @@ function repCard(x,v){const ph=[...(x.before||[]).map(p=>({...p,label:'vorher'})
   <ul class="repl">${repLines(x).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
   ${lines(x.parts).length?`<div class="small"><span class="mute">Teile:</span> ${esc(lines(x.parts).join(', '))}</div>`:''}${x.defects?`<div class="small"><span class="badge b-red">Mängel</span> ${esc(x.defects)}</div>`:''}${x.custNote?`<div class="small"><span class="mute">Bemerkung:</span> ${esc(x.custNote)}</div>`:''}${x.notes?`<div class="small"><span class="mute">Notiz:</span> ${esc(x.notes)}</div>`:''}
   ${ph.length?`<div class="thumbs" style="margin-top:8px">${ph.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="Foto"><small>${esc(p.label||'Foto')}</small></button>`).join('')}</div>`:''}
-  <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-act="repprint" data-id="${esc(v.id)}" data-o="${esc(x.id)}">🖨 Drucken</button>${x.type==='auftrag'?`<button class="btn sm ghost" data-act="dwopen" data-id="${esc(x.id)}">Bearbeiten</button>${x.status==='erledigt'?reopenBtn(x):''}`:''}</div></div>`}
+  <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-act="repprint" data-id="${esc(v.id)}" data-o="${esc(x.id)}">🖨 Drucken</button>${x.type==='auftrag'?`<button class="btn sm ghost" data-act="dwopen" data-id="${esc(x.id)}">Öffnen</button>${x.status==='erledigt'?reopenBtn(x):''}`:''}</div></div>`}
 function reportPanel(v){const vs=visitsOf(v.id).filter(x=>x.type==='auftrag'||x.work);
   return `<div class="card"><div class="row between"><h2>Gemachte Arbeiten (${vs.length})</h2>${vs.length?`<button class="btn sm pri" data-act="repprint" data-id="${esc(v.id)}">🖨 Alles drucken</button>`:''}</div>${vs.length?vs.map(x=>repCard(x,v)).join(''):empty('Hier stehen später alle Arbeiten an diesem Fahrzeug.')}</div>`}
 function reportHTML(v,list){const c=custOf(v);const firm=setting().name||'Kleinwerk';const by=[...new Set(list.map(repBy))].join(', ');
@@ -507,8 +507,8 @@ async function printReport(vid,oid){const v=veh(vid);if(!v)return;let list=visit
   f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)}}
 
 /* ---------- Statistik ---------- */
-const KINDS=['Reifen neu (4)','Reifen neu (2)','Räderwechsel','Vorbereitung (montieren)','Nur umschrauben','Räder umstecken','Reifen umziehen','Reifenreparatur','Felgenreparatur','Ventilreparatur','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
-function deriveKind(o){if(isRep(o))return o.kind||(o.cats||[])[0]||'Reparatur';o=normOrder(o);const J=o.jobs;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.felge&&!J.neu&&!J.wechsel)return 'Felgenreparatur';if(J.ventil&&!J.neu&&!J.wechsel)return 'Ventilreparatur';if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
+const KINDS=['Reifen neu (4)','Reifen neu (2)','Räderwechsel','Vorbereitung (montieren)','Nur umschrauben','Räder umstecken','Reifen umziehen','Reifenreparatur','Felgenreparatur','Ventilreparatur','Achsvermessung','Inspektion','Ölwechsel','Bremsen','Diagnose','Sonstiges'];
+function deriveKind(o){if(isRep(o))return o.kind||(o.cats||[])[0]||'Reparatur';o=normOrder(o);const J=o.jobs;if(avOn(o)&&!Object.values(J).some(Boolean))return AV;if(J.neu||J.vorb)return J.vorb&&!J.neu?'Vorbereitung (montieren)':`Reifen neu (${o.qty||4})`;if(J.felge&&!J.neu&&!J.wechsel)return 'Felgenreparatur';if(J.ventil&&!J.neu&&!J.wechsel)return 'Ventilreparatur';if(J.wechsel)return 'Räderwechsel';if(J.umschr)return 'Nur umschrauben';if(J.rep)return 'Reifenreparatur';if(BROUGHT.includes(o.art))return o.felge?'Räder umstecken':'Reifen umziehen';const a=o.arb||{};if(a.rep||o.raeder==='Reifenreparatur')return 'Reifenreparatur';if(a.aufab)return 'Reifen umziehen';if(a.umschr||['eingelagert','im Auto','lose','nur umschrauben'].includes(o.raeder))return 'Räder umstecken';return 'Sonstiges'}
 const kindOf=x=>x.order?.kind||deriveKind(x.order);
 V.statistik=()=>{const me1=meName();const mine=D.visits.filter(x=>x.type==='auftrag'&&n(x.createdBy)===n(me1));const done=mine.filter(x=>x.status==='erledigt');const dayOf=x=>x.doneAt||x.date;
   const row=x=>{const v=veh(x.vehicleId);return `<div class="li" style="${tint(x.createdBy)}"><b class="grow">${esc(v?.plate||'')} <span class="mute small">${esc(kindOf(x))}${(x.helpers||[]).length?' · mit '+esc(x.helpers.join(', ')):''}</span></b><span class="small">${x.times?.length?fdur(segMs(x.times)):'–'}</span></div>`};
@@ -539,16 +539,17 @@ V.schnellservice=()=>`<div class="stack-v"><h1>Schnellservice</h1><button class=
 V.stempeluhr=()=>`<div class="stack-v">${clockLine()}${clockView()}</div>`;
 V.gelernt=()=>`<div class="stack-v"><h1>Gelernt</h1>${wissenView()}</div>`;
 const JSHORT={neu:'Neue Reifen',wechsel:'Räderwechsel',vorb:'Vorbereitung',umschr:'Umschrauben',rep:'Reifenreparatur',felgeneu:'Neue Felge',felge:'Felgenreparatur',ventil:'Ventilreparatur'};
-function jobTitle(x){const o=x.order;if(!o)return String(x.work||'').split('\n')[0].slice(0,40)||'Arbeit';if(isRep(o))return (o.cats||[]).join(', ')||(isQuick(o)?'Schnellservice':'Reparatur');const J=normOrder(o).jobs||{};return Object.keys(JSHORT).filter(k=>J[k]).map(k=>JSHORT[k]).join(', ')||kindOf(x)}
+function jobTitle(x){const o=x.order;if(!o)return String(x.work||'').split('\n')[0].slice(0,40)||'Arbeit';if(isRep(o))return (o.cats||[]).join(', ')||(isQuick(o)?'Schnellservice':'Reparatur');const J=normOrder(o).jobs||{};return Object.keys(JSHORT).filter(k=>J[k]).map(k=>JSHORT[k]).join(', ')||extraWork(o).join(', ')||kindOf(x)}
 /* Farbe nach Art der Arbeit: Reifen blau, Reparatur rot, beides = beide Farben */
 const RQ=['Reifendruck prüfen','Ventilkappen'];
-function workType(x){const o=x.order;if(!o)return x.type==='messung'?'':'rep';if(isRep(o)){const c=o.cats||[];const t=c.some(k=>RQ.includes(k)),p=!c.length||c.some(k=>!RQ.includes(k));return t&&p?'both':t?'tire':'rep'}return extraWork(o).length?'both':'tire'}
-const extraWork=o=>[...(o.zus||[]).filter(k=>!RQ.includes(k)),o.zusTxt].filter(Boolean);
+function workType(x){const o=x.order;if(!o)return x.type==='messung'?'':'rep';if(isRep(o)){const c=o.cats||[];const t=c.some(k=>RQ.includes(k)),p=!c.length||c.some(k=>!RQ.includes(k));return t&&p?'both':t?'tire':'rep'}return extraWork(o).length?(hasJobs(o)?'both':'rep'):'tire'}
+const hasJobs=o=>Object.values(normOrder(o).jobs||{}).some(Boolean);
+const extraWork=o=>{const z=o.zus||[],q=z.filter(isQK);return zusLines(q.length&&q.every(k=>RQ.includes(k))?{...o,zus:z.filter(k=>k!==QS&&!isQK(k))}:o,false)};
 const wtCls=x=>{const t=workType(x);return t?' wt wt-'+t:''};
 const byDot=x=>x.createdBy&&n(x.createdBy)!==n(meName())?`<span class="mute small">${dot(x.createdBy)} ${esc(x.createdBy)}</span>`:'';
 const WTLEG=`<div class="wtleg small" aria-label="Farben"><span><i class="wt-tire"></i>Reifen</span><span><i class="wt-rep"></i>Reparatur</span><span><i class="wt-both"></i>Beides</span></div>`;
 function histRow(x){const v=veh(x.vehicleId);const o=normOrder(x.order||{});const fa=v?.fzart||x.order?.fzart;const car=fa&&fa!=='PKW'?(FZI[fa]||'')+' '+fa:[v?.make,v?.model].filter(Boolean).join(' ');const ic2=x.order&&isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 '):'';
-  return `<button class="li hrow${wtCls(x)}" data-act="dwopen" data-id="${esc(x.id)}"><b class="ordt">${esc(o.time||'––:––')}</b>${plate(v?.plate||o.plate||'',1)}<span class="hmid"><b>${ic2}${esc(jobTitle(x))}</b>${x.order&&!isRep(x.order)&&extraWork(x.order).length?`<span class="small">+ ${esc(extraWork(x.order).join(', '))}</span>`:''}${car?`<span class="mute small">${esc(car)}</span>`:''}${byDot(x)}</span><span class="hst ${x.status==='erledigt'?'ok':'op'}" title="${x.status}">${x.status==='erledigt'?'✓':'•'}</span></button>`}
+  return `<button class="li hrow${wtCls(x)}" data-act="dwopen" data-id="${esc(x.id)}"><b class="ordt">${esc(o.time||'––:––')}</b>${plate(v?.plate||o.plate||'',1)}<span class="hmid"><b>${ic2}${esc(jobTitle(x))}</b>${x.order&&!isRep(x.order)&&hasJobs(x.order)&&extraWork(x.order).length?`<span class="small">+ ${esc(extraWork(x.order).join(', '))}</span>`:''}${car?`<span class="mute small">${esc(car)}</span>`:''}${byDot(x)}</span><span class="hst ${x.status==='erledigt'?'ok':'op'}" title="${x.status}">${x.status==='erledigt'?'✓':'•'}</span></button>`}
 V.auftraege=()=>{const all=D.visits.filter(x=>x.type==='auftrag').sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.order?.time||'').localeCompare(String(a.order?.time||'')));
   const g={};for(const x of all)(g[x.date]=g[x.date]||[]).push(x);const xd={};for(const x of xMine())(xd[x.date]=xd[x.date]||[]).push(x);
   let keys=[...new Set([...Object.keys(g),...Object.keys(xd),today()])].sort().reverse();if(S.hd)keys=[S.hd];
@@ -586,11 +587,10 @@ V.akte=arg=>{const v=veh(arg);if(!v)return S.dbState==='ok'?empty('Diese Fahrzeu
   const T=[['uebersicht','Übersicht'],['historie','Historie'],['technik','Technik'],['schwachstellen','Schwachstellen'],['wartung','Wartung'],['fotos','Fotos']];
   const TT=T.filter(t=>!MODOF[t[0]]||has(MODOF[t[0]]));if(!TT.some(t=>t[0]===S.tab))S.tab='uebersicht';
   const panel={uebersicht:overview,historie:timeline,technik:techPanel,schwachstellen:weakPanel,wartung:remPanel,fotos:photoPanel}[S.tab]||overview;
-  return `<div class="stack-v"><section class="card akh"><div class="stack-v" style="gap:12px">${plate(v.plate)}<div><h1>${esc(vname(v))}</h1>
+  return `<div class="stack-v">${(()=>{const oo=openOrders(v.id);return oo.length?`<div class="card hint"><b>Offene Aufträge</b>${oo.map(x=>orderRow(x,false)).join('')}</div>`:''})()}<section class="card akh"><div class="stack-v" style="gap:12px">${plate(v.plate)}<div><h1>${esc(vname(v))}</h1>
   <p class="mute">${[v.series&&'Baureihe '+esc(v.series),v.year&&'Bj. '+esc(v.year),v.engineCode&&esc(v.engineCode),v.km!==''&&v.km!=null&&fkm(v.km)].filter(Boolean).join(' · ')}</p>
   ${c?`<p><b>${esc(c.name)}</b>${c.phone?` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}${c.email?` · <span class="mute">${esc(c.email)}</span>`:''}</p>`:''}</div>
   <div class="row">${has('werkstatt')?`<button class="btn" data-act="visitnew" data-id="${esc(v.id)}">${ic('doc')}Arbeit</button>`:''}<button class="btn pri" data-act="auftragnew" data-id="${esc(v.id)}">${ic('doc')}Auftrag</button><button class="btn" data-act="meas" data-id="${esc(v.id)}">${ic('gauge')}Reifen & km</button><button class="btn" data-act="tirelabel" data-id="${esc(v.id)}">${ic('cam')}Reifenaufkleber</button><button class="btn" data-act="notenew" data-id="${esc(v.id)}">${ic('cam')}Bemerkung</button>${S.sample?`<button class="btn" data-act="ai" data-id="${esc(v.id)}">${ic('ai')}KI fragen</button>`:''}<button class="btn ghost" data-act="vehedit" data-id="${esc(v.id)}">${ic('edit')}Bearbeiten</button></div></div>${isM()?MCAR:CAR}</section>
-  ${(()=>{const oo=openOrders(v.id);return oo.length?`<div class="card hint"><b>Offene Aufträge</b>${oo.map(x=>orderRow(x,false)).join('')}</div>`:''})()}
   ${notesCard(v)}
   ${v.nextHint?`<div class="card hint"><b>Hinweis für diesen Besuch</b><p style="white-space:pre-wrap">${esc(v.nextHint)}</p></div>`:''}
   ${reportPanel(v)}
@@ -800,12 +800,49 @@ function addPreview(sel,blob){const pv=$(sel);if(!pv)return;const i=document.cre
 
 /* ---------- Arbeitsauftrag vom Büro: Zettel fotografieren -> Akte + Auftrag ---------- */
 const ZUS_AV=['Achsvermessung – Eingangsvermessung','Achsvermessung – Ausgangsvermessung','Spur eingestellt','Sturz eingestellt','Lenkrad gerade gestellt'];
-function zusSection(o){const Z=o.zus||[];const n=Z.length+(o.zusTxt?1:0);const cb=k=>`<label class="chip${Z.includes(k)?' on':''}"><input type="checkbox" name="zus" value="${esc(k)}" data-chg="zuspick" style="display:none"${Z.includes(k)?' checked':''}>${esc(k)}</label>`;
-  return `<details class="c2 zus"${n?' open':''}><summary><b>➕ Zusätzliche Arbeiten</b> <span class="mute small">(Achsvermessung, Reparatur, Schnellservice …)</span>${n?` <span class="badge b-info">${n}</span>`:''}</summary>
-  <div class="small mute" style="margin:10px 0 6px">Achsvermessung</div><div class="row" style="gap:6px">${ZUS_AV.map(cb).join('')}</div>
-  <div class="small mute" style="margin:12px 0 6px">Schnellservice</div><div class="row" style="gap:6px">${QK.filter(k=>k!=='Sonstiges').map(cb).join('')}</div>
-  <div class="small mute" style="margin:12px 0 6px">Reparatur</div><div class="row" style="gap:6px">${REPK.filter(k=>k!=='Sonstiges').map(cb).join('')}</div>
-  <label class="f" style="margin-top:10px">Weitere Arbeit<input name="zusTxt" value="${esc(o.zusTxt||'')}" placeholder="z. B. Spurstangenkopf links erneuert"></label></details>`}
+/* Annahme kennt nur Überbegriffe, die einzelnen Schritte stehen im Protokoll „Gemachte Arbeit“ */
+const AV='Achsvermessung',QS='Schnellservice';const AVSET=ZUS_AV.slice(2),AVIN=ZUS_AV[0],AVOUT=ZUS_AV[1];
+const isQK=k=>QK.includes(k)&&k!=='Sonstiges';const isAV=k=>ZUS_AV.includes(k);
+const avOn=o=>(o?.zus||[]).some(k=>k===AV||isAV(k))||(o?.cats||[]).includes(AV);const qsOn=o=>(o?.zus||[]).some(k=>k===QS||isQK(k));
+const avTxt=(o,det=true)=>{const d=ZUS_AV.filter(k=>(o?.zus||[]).includes(k)).map(k=>k.replace(/^Achsvermessung – /,''));return AV+(det&&d.length?': '+[d.find(x=>/^Eingang/.test(x)),...d.filter(x=>!/^(Ein|Aus)gang/.test(x)),d.find(x=>/^Ausgang/.test(x))].filter(Boolean).join(', '):'')};
+function zusLines(o,det=true){const Z=o?.zus||[],L=[];if(Z.some(k=>k===AV||isAV(k)))L.push(avTxt(o,det));if(qsOn(o)){const d=Z.filter(isQK);L.push(QS+(d.length?': '+d.join(', '):''))}for(const k of Z)if(k!==AV&&k!==QS&&!isAV(k)&&!isQK(k))L.push(k);if(o?.zusTxt)L.push(o.zusTxt);return L}
+const zusKeep=(prev,U)=>[...new Set([...U,...(prev||[]).filter(k=>(isAV(k)&&U.includes(AV))||(isQK(k)&&U.includes(QS)))])];
+const zusDone=(prev,sel)=>[...new Set([...(prev||[]).filter(k=>k===AV||k===QS),...(sel.some(isAV)?[AV]:[]),...(sel.some(isQK)?[QS]:[]),...sel])];
+const zusChip=(k,on,l)=>`<label class="chip${on?' on':''}"><input type="checkbox" name="zus" value="${esc(k)}" data-chg="zuspick" style="display:none"${on?' checked':''}>${esc(l||k)}</label>`;
+function zusIntake(o){const Z=o.zus||[];return `<h3>Noch etwas dazu?</h3><div class="row" style="gap:8px">${zusChip(QS,qsOn(o))}${REPK.filter(k=>k!=='Sonstiges'&&k!==AV).map(k=>zusChip(k,Z.includes(k))).join('')}</div>
+  <label class="f">Genauer / weitere Arbeit<input name="zusTxt" value="${esc(o.zusTxt||'')}" placeholder="z. B. Wischer vorne, Spurstangenkopf links"></label>`}
+function avSection(o){const Z=o.zus||[],on=avOn(o);const ck=(k,l)=>`<label class="row"><input type="checkbox" name="zus" value="${esc(k)}"${Z.includes(k)?' checked':''}> <b>${l}</b></label>`;
+  return `<details class="c2 psec av"${on?' open':''}><summary><b>Achsvermessung</b>${on?' <span class="badge b-info">beauftragt</span>':''}</summary><div class="stack-v" style="gap:10px"><div class="chks">${ck(AVIN,'Eingangsvermessung')}</div>
+  <div><div class="small mute" style="margin-bottom:6px">Eingestellt</div><div class="row" style="gap:6px">${AVSET.map(k=>zusChip(k,Z.includes(k),k.replace(/ (ein)?gestellt$/,''))).join('')}</div></div>
+  <div class="chks">${ck(AVOUT,'Ausgangsvermessung')}</div></div></details>`}
+function zusDoneSec(o){const Z=o.zus||[];const q=qsOn(o),rp=REPK.filter(k=>k!=='Sonstiges'&&k!==AV),ro=rp.some(k=>Z.includes(k))||!!o.zusTxt;const b='<span class="badge b-info">beauftragt</span>';
+  return `<details class="c2 psec zus"${ro?' open':''}><summary><b>Reparatur</b>${ro?' '+b:''}</summary><div class="row" style="gap:6px">${rp.map(k=>zusChip(k,Z.includes(k))).join('')}</div><label class="f" style="margin-top:10px">Weitere Arbeit<input name="zusTxt" value="${esc(o.zusTxt||'')}" placeholder="z. B. Spurstangenkopf links erneuert"></label></details>
+  <details class="c2 psec zus"${q?' open':''}><summary><b>Schnellservice</b>${q?' '+b:''}</summary><div class="row" style="gap:6px">${QK.filter(isQK).map(k=>zusChip(k,Z.includes(k))).join('')}</div></details>`}
+/* ---------- Auftrag antippen: Auswahl Arbeitsanweisung & Daten / Gemachte Arbeit ---------- */
+const ordOf=id=>D.visits.find(y=>y.id===id);
+const ordHead=x=>{const v=veh(x.vehicleId),o=x.order||{};const c=custOf(v);return {v,o,nm:c?.name||o.name||'',ph:c?.phone||o.phone||''}};
+const ordWork=o=>isRep(o)?[...(o.cats||[]),...(o.task?String(o.task).split('\n').map(t=>t.trim()).filter(Boolean):[])]:jobTxt(o,false);
+const ordTabs=(id,on)=>`<div class="otabs" role="tablist"><button type="button" role="tab" aria-selected="${on==='info'}" class="${on==='info'?'on':''}" data-act="dwinfo" data-id="${esc(id)}">${ic('doc')}<span>Arbeitsanweisung & Daten</span></button><button type="button" role="tab" aria-selected="${on==='done'}" class="${on==='done'?'on':''}" data-act="dwdone" data-id="${esc(id)}">${ic('check')}<span>Gemachte Arbeit</span></button></div>`;
+function orderMenu(id){const x=ordOf(id);if(!x)return;const {v,o,nm,ph}=ordHead(x);S.m={type:'omenu',id};
+  modal('Auftrag',`<div id="om" class="stack-v"><div>${plate(v?.plate||o.plate||'')}<p style="margin-top:10px"><b>${esc(nm||'Kunde nicht eingetragen')}</b>${ph?` · <a href="tel:${esc(ph)}">${esc(ph)}</a>`:''}</p><p class="mute">${esc([v&&vname(v)!==v.plate?vname(v):'',fd(x.date)+(o.time?' '+o.time+' Uhr':''),x.status==='erledigt'?'erledigt':'offen'].filter(Boolean).join(' · '))}</p><p>${esc(ordWork(o).slice(0,4).join(' · ')||'Noch keine Arbeit eingetragen')}</p></div>
+  <button class="bigcam" data-act="dwinfo" data-id="${esc(id)}">${ic('doc')}<span>Arbeitsanweisung & Daten</span></button>
+  <button class="bigcam alt" data-act="dwdone" data-id="${esc(id)}">${ic('check')}<span>Gemachte Arbeit</span></button>
+  <div class="row"><button class="btn sm ghost" data-act="goakte" data-id="${esc(x.vehicleId)}" data-o="${esc(x.id)}">Fahrzeugakte öffnen</button></div></div>`)}
+function infoForm(id){const x=ordOf(id);if(!x)return;const {v,o,nm,ph}=ordHead(x);S.m={type:'info',id};const no=isRep(o)?o:normOrder(o);const W=ordWork(o);
+  const kv=(l,val)=>val||val===0?`<div><span>${l}</span><b>${esc(val)}</b></div>`:'';const bar=p=>p?String(p).replace('.',',')+(/bar/i.test(p)?'':' bar'):'';
+  const T=techOf(x.vehicleId),N=notesOf(x.vehicleId).filter(y=>!y.done),P=(x.photos||[]).filter(p=>['Arbeitsauftrag','Arbeitskarte','Fehlerspeicher'].includes(p.label));
+  modal((v?.plate||o.plate||'')+(nm?' – '+nm:''),`<div id="oi" class="stack-v">${ordTabs(id,'info')}
+  <section class="c2"><h3>Das soll gemacht werden</h3><ul class="todo">${W.map(t=>`<li>${esc(t)}</li>`).join('')||'<li class="mute">Noch nichts eingetragen</li>'}</ul>${o.note?`<p class="hintbox" style="white-space:pre-wrap"><b>Bemerkung:</b> ${esc(o.note)}</p>`:''}
+  <button type="button" class="btn sm" data-act="dwedit" data-id="${esc(id)}" style="margin-top:10px">${ic('edit')}Auftrag bearbeiten</button></section>
+  ${felgeHint(no)?'<div class="banner err" style="margin:0"><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b></div>':''}
+  ${openQs(o).length?`<div class="c2 stack-v" style="border-color:var(--amber);gap:8px"><b style="color:var(--amber)">Noch offen – beim Büro nachfragen</b>${openQs(o).map(q=>oqHTML(x.id,q)).join('')}</div>`:''}
+  <section class="c2"><h3>Kunde & Termin</h3><div class="kv" style="margin-top:10px">${kv('Kunde',nm)}${ph?`<div><span>Telefon</span><b><a href="tel:${esc(ph)}">${esc(ph)}</a></b></div>`:''}${kv('Datum',fd(x.date))}${kv('Termin',o.time?o.time+' Uhr':'')}${kv('Auftrags-Nr.',o.auftrNr)}${kv('Angenommen von',x.createdBy)}</div></section>
+  <section class="c2"><div class="row between"><h3>Fahrzeugdaten</h3><button type="button" class="btn sm ghost" data-act="goakte" data-id="${esc(x.vehicleId)}" data-o="${esc(x.id)}">Akte öffnen</button></div><div class="kv" style="margin-top:10px">${kv('Fahrzeug',v&&[v.make,v.model,v.series].filter(Boolean).join(' '))}${kv('Motor',v&&[v.engine,v.engineCode].filter(Boolean).join(' · '))}${kv('Erstzulassung',v?.ez?fd(v.ez):v?.year)}${kv('HSN / TSN',v?.hsn?v.hsn+' / '+(v.tsn||'–'):'')}${kv('FIN',v?.vin)}${kv('Kilometerstand',x.km!==''&&x.km!=null?fkm(x.km):v?.km!==''&&v?.km!=null?fkm(v.km):'')}${kv('Reifen',v?.tire)}${kv('Soll-Druck vorne',bar(v?.pressVA))}${kv('Soll-Druck hinten',bar(v?.pressHA))}</div></section>
+  ${T.length?`<section class="c2"><h3>Technische Werte</h3>${T.map(e=>`<div class="li"><span class="grow">${esc(e.name||e.cat)}<span class="mute small"> · ${esc(e.cat)}</span></span><b>${esc(e.value)} ${esc(e.unit||'')}</b><span class="badge ${STAT[e.status]?.[1]||'b-mute'}">${STAT[e.status]?.[0]||'?'}</span></div>`).join('')}</section>`:''}
+  ${N.length?`<section class="c2"><h3>Bemerkungen zum Fahrzeug</h3>${N.map(y=>`<p style="white-space:pre-wrap">${esc(y.text||'(Foto)')} <span class="mute small">${fd(y.date)}</span></p>`).join('')}</section>`:''}
+  ${P.length?`<section class="c2"><h3>Fotos zum Auftrag</h3><div class="thumbs" style="margin-top:8px">${P.map(p=>`<button data-act="photo" data-id="${esc(p.id)}"><img data-ph="${esc(p.id)}" alt="${esc(p.label)}"><small>${esc(p.label)}</small></button>`).join('')}</div></section>`:''}
+  <button class="bigcam alt" data-act="dwdone" data-id="${esc(id)}">${ic('check')}<span>Weiter zu Gemachte Arbeit</span></button></div>`)}
+async function showInfo(id){const t=S.m?.type;if((t==='done'||t==='repdone')&&S.m.id===id&&$('#dw,#rd'))await ($('#rd')?repDoneSave(false):doneSave(false));infoForm(id)}
 const ARB=[['wheber','Wagenhebermodus an'],['aufab','Auf-/Abziehen'],['wuchten','Wuchten'],['rep','Reifenreparatur'],['felgerep','Felge repariert'],['ventilrep','Ventil erneuert / repariert'],['umschr','Räder umgeschraubt'],['entsorg','Altreifenentsorgung'],['rdks','RDKS zurückgestellt'],['nachgez','Räder nachgezogen (Drehmoment)'],['naben','Nabendeckel richtig drauf'],['hinweis50','Hinweis Nachziehen nach 50 km gegeben'],['schloss','Felgenschloss im Auto']];
 const RART=['','Neu','Lager','bestellt/reserviert','im Auto','vom Kunden mitgebracht'];const BROUGHT=['im Auto','vom Kunden mitgebracht'];
 const felgeHint=o=>!!o&&((o.jobs?.wechsel&&['im Auto','lose'].includes(o.quelle))||(BROUGHT.includes(o.art)&&o.felge));const RORT=['','eingelagert','im Auto','lose','nur umschrauben','Reifenreparatur'];
@@ -914,10 +951,10 @@ function normOrder(o){o={...(o||{})};if(!o.neuWo&&o.neuSt==='bestellt/reserviert
   if(a==='im Auto'||a==='vom Kunden mitgebracht'||r==='im Auto'){j.wechsel=true;o.quelle='im Auto'}
   if(r==='lose'){j.wechsel=true;o.quelle='lose'}if(r==='nur umschrauben')j.umschr=true;if(r==='Reifenreparatur')j.rep=true;o.jobs=j;return o}
 const fmtSize=s=>{s=String(s||'').trim();const m=s.match(/(\d{3})\s*[\/ ,.-]?\s*(\d{2})\s*[ ,.\/-]?\s*(?:Z?R|-)?\s*(\d{2})(?!\d)/i);return m?s.replace(m[0],`${m[1]}/${m[2]} R${m[3]}`):s};
-const jobTxt=o=>{o=normOrder(o);const t=[];const J=o.jobs;const rf=o.mix?o.spec:`${o.qty?o.qty+'× ':''}${o.spec||''}`.trim();
+const jobTxt=(o,det=true)=>{o=normOrder(o);const t=[];const J=o.jobs;const rf=o.mix?o.spec:`${o.qty?o.qty+'× ':''}${o.spec||''}`.trim();
   if(J.neu)t.push(`Neue Reifen${rf?': '+rf:''}${o.neuWo?' ('+(NEUWO.find(w=>w[0]===o.neuWo)?.[1]||o.neuWo)+')':o.neuSt?' ('+o.neuSt+')':''}`);if(J.vorb)t.push(`Vorbereitung: Reifen vorab montieren${!J.neu&&rf?': '+rf:''}`);
   if(J.wechsel)t.push(`Räderwechsel${o.quelle?' – '+(QUELLEN.find(q=>q[0]===o.quelle)?.[1]||o.quelle):''}${o.lagerort?' (Lagerort '+o.lagerort+')':''}`);
-  if(J.umschr)t.push('Nur umschrauben');if(J.rep)t.push('Reifenreparatur'+(o.repWo?' – '+o.repWo:''));if(J.felgeneu)t.push('Neue Felge(n)'+(o.felgeNeuWo?' – '+o.felgeNeuWo:''));if(J.felge)t.push('Felgenreparatur'+(o.felgeWo?' – '+o.felgeWo:''));for(const z of (o.zus||[]))t.push(z);if(o.zusTxt)t.push(o.zusTxt);if(J.ventil)t.push('Ventilreparatur'+(o.ventilWo?' – '+o.ventilWo:''));
+  if(J.umschr)t.push('Nur umschrauben');if(J.rep)t.push('Reifenreparatur'+(o.repWo?' – '+o.repWo:''));if(J.felgeneu)t.push('Neue Felge(n)'+(o.felgeNeuWo?' – '+o.felgeNeuWo:''));if(J.felge)t.push('Felgenreparatur'+(o.felgeWo?' – '+o.felgeWo:''));if(J.ventil)t.push('Ventilreparatur'+(o.ventilWo?' – '+o.ventilWo:''));t.push(...zusLines(o,det));
   if(o.alt)t.push('Alte Reifen: '+(ALT.find(a=>a[0]===o.alt)?.[1]||o.alt)+(o.alt==='einlagern'&&o.altPlatz?' (Platz '+o.altPlatz+')':''));return t};
 const NEUWO=[['Vorbereitung','in der Vorbereitung (unten)'],['Lager oben','im Lager (oben)'],['bestellt','noch bestellt / kommt noch'],['kunde','bringt Kunde mit (lose Reifen)']];
 const ALT=[['entsorgen','entsorgen'],['mitnehmen','Kunde nimmt mit'],['einlagern','einlagern']];
@@ -931,7 +968,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div id="aMatch">${xid?'':aMatch(o.plate)}</div>
   ${landChips(o.plate)}${fzChips(o.fzart||veh(pk(o.plate))?.fzart)}
   <div class="fgrid">${inp('name','Kunde')}${inp('phone','Telefon','tel')}</div>
-  <h3>Was wird gemacht?</h3><div class="chks">${JOBS.map(([k,l])=>`<label class="row${!xid&&J[k]?' ai':''}"><input type="checkbox" name="job" value="${k}" data-chg="ajob"${J[k]?' checked':''}> ${l}</label>`).join('')}</div>
+  <h3>Was wird gemacht?</h3><div class="chks">${JOBS.map(([k,l])=>`<label class="row${!xid&&J[k]?' ai':''}"><input type="checkbox" name="job" value="${k}" data-chg="ajob"${J[k]?' checked':''}> ${l}</label>`).join('')}<label class="row${!xid&&avOn(o)?' ai':''}"><input type="checkbox" name="zus" value="${AV}"${avOn(o)?' checked':''}> ${AV}</label></div>
   <div id="jbReifen" class="c2 stack-v"${J.neu||J.vorb?'':' hidden'}><b>Reifen</b><div class="fgrid">${inp('qty','Wie viele?','number',' inputmode="numeric" min="1" max="20" placeholder="4"')}<span id="jbNeuSt">${opt('neuWo','Wo liegen die neuen Reifen?',NEUWO)}</span>
     <label class="f full">Welche? (Größe, Modell)<span class="row" style="flex-wrap:nowrap;gap:6px"><input name="spec" value="${esc(o.mix?(o.specExtra||''):(o.spec||''))}"${mk('spec')} placeholder="z. B. 185/55 R15 Hifly AS"><button type="button" class="btn sm" data-act="alabel" title="Reifenaufkleber fotografieren">${ic('cam')}Aufkleber</button></span></label></div>
     <label class="row" style="gap:8px"><input type="checkbox" name="mix" value="1" data-chg="mixtog"${o.mix?' checked':''}> <b>Mischbereifung</b> <span class="mute small">– vorne und hinten unterschiedliche Größe</span></label>
@@ -944,7 +981,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
   <div id="jbFelge" class="c2 stack-v"${J.felge?'':' hidden'}>${inp('felgeWo','Felgenreparatur – wo / was?','text',' placeholder="z. B. VL, Bordsteinschaden ausbessern"')}<div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="ajph" data-l="Felge vorher">${ic('cam')}Foto vorher</button><button type="button" class="btn sm ghost" data-act="ajph" data-g="1" data-l="Felge vorher">Aus Galerie</button><span id="jphFelge" class="row" style="gap:6px">${jphThumbs('Felge vorher')}</span></div></div>
   <div id="jbVentil" class="c2 stack-v"${J.ventil?'':' hidden'}>${inp('ventilWo','Ventilreparatur – wo / was?','text',' placeholder="z. B. HR, Ventil undicht / RDKS-Ventil"')}</div>
   <div id="jbFelgeneu" class="c2 stack-v"${J.felgeneu?'':' hidden'}>${inp('felgeNeuWo','Neue Felge(n) – welche / wie viele?','text',' placeholder="z. B. 1× VL, Alufelge 18 Zoll"')}</div>
-  ${zusSection(o)}
+  ${zusIntake(o)}
   <label class="f">Bemerkung<textarea name="note"${mk('note')} placeholder="z. B. alte Reifen entsorgen">${esc(o.note||'')}</textarea></label>
   ${o._raw?`<details class="small"><summary class="mute">Erkannter Text anzeigen</summary><pre style="white-space:pre-wrap;font-size:12px;background:#0c0e0f;padding:8px;border-radius:6px;user-select:text">${esc(o._raw)}</pre></details>`:''}
   ${blob?`<div class="row"><button type="button" class="btn sm" data-act="akeep">${ic('cam')}Foto speichern</button><span class="mute small">Sonst wird das Foto vom Zettel nur zum Auslesen benutzt.</span></div>`:''}
@@ -952,7 +989,7 @@ function auftragForm(o={},xid=null,blob=null,info=''){const x=xid?D.visits.find(
 function jphThumbs(l){return (S.m?.jph||[]).filter(j=>j.label===l).map(j=>`<img src="${j.url}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:4px">`).join('')}
 function phThumb(p){const im=`<img data-ph="${esc(p.id)}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:4px">`;if(p.label==='Fehlerspeicher'||p.label==='Achsvermessung')return `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:2px">${im}<span class="small b-info">${p.label==='Achsvermessung'?'Messprotokoll':'Fehlerspeicher'}</span></span>`;return /vorher|nachher/.test(p.label||'')?`<span style="display:inline-flex;flex-direction:column;align-items:center;gap:2px">${im}<span class="small ${/nachher/.test(p.label)?'b-ok':'b-warn'}">${/nachher/.test(p.label)?'nachher':'vorher'}</span></span>`:im}
 function phBtns(x,ph){const J=x.order?.jobs||{};const B=(l,t)=>`<span class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="btn sm" data-act="dwphoto" data-id="${esc(x.id)}"${l?` data-l="${l}"`:''}>${ic('cam')}${t}</button><button type="button" class="btn sm ghost" data-act="dwphoto" data-g="1" data-id="${esc(x.id)}"${l?` data-l="${l}"`:''} aria-label="${t} aus Galerie">Galerie</button></span>`;
-  return (J.felge?B('Felge vorher','Felge vorher')+B('Felge nachher','Felge nachher'):'')+(isRep(x.order)?B('Fehlerspeicher','Foto Fehlerspeicher'):'')+((x.order?.zus||[]).some(z=>/Achsvermessung/.test(z))?B('Achsvermessung','Foto Messprotokoll'):'')+B('','Foto machen')+(ph.length?`<button type="button" class="btn sm" data-act="dwshare" data-id="${esc(x.id)}">An Firmen-App senden (${ph.length})</button>`:'')}
+  return (J.felge?B('Felge vorher','Felge vorher')+B('Felge nachher','Felge nachher'):'')+(isRep(x.order)?B('Fehlerspeicher','Foto Fehlerspeicher'):'')+(avOn(x.order)?B('Achsvermessung','Foto Messprotokoll'):'')+B('','Foto machen')+(ph.length?`<button type="button" class="btn sm" data-act="dwshare" data-id="${esc(x.id)}">An Firmen-App senden (${ph.length})</button>`:'')}
 function ajobUpd(){const f=$('#af');if(!f)return;const J=Object.fromEntries([...f.querySelectorAll('input[name=job]')].map(i=>[i.value,i.checked]));const q=f.elements.quelle.value;
   $('#jbReifen').hidden=!(J.neu||J.vorb);$('#jbNeuSt').hidden=!J.neu;$('#jbWechsel').hidden=!J.wechsel;$('#jbRep').hidden=!J.rep;$('#jbFelge').hidden=!J.felge;$('#jbVentil').hidden=!J.ventil;$('#jbFelgeneu').hidden=!J.felgeneu;$('#jbLager').hidden=q!=='eingelagert';$('#jbAlt').hidden=!(J.neu||J.wechsel);$('#jbAltP').hidden=f.elements.alt.value!=='einlagern';$('#felgeHint').hidden=!(J.wechsel&&(q==='im Auto'||q==='lose'))}
 function auftragText(o){if(isRep(o))return repText(o);o=normOrder(o);const r=[`Arbeitsauftrag${o.time?' '+o.time+' Uhr':''}`];for(const t of jobTxt(o))r.push('- '+t);if(felgeHint(o))r.push('- ACHTUNG: Kompletträder vom Kunden – erst wuchten!');
@@ -967,7 +1004,7 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const plateV=old?(veh(old.vehicleId)?.plate||''):g('plate').toUpperCase().replace(/\s+/g,' ');const key=old?old.vehicleId:pk(plateV);
   if(!key)throw new Error('Bitte das Kennzeichen eintragen.');const jobs=Object.fromEntries(JOBS.map(([k])=>[k,fd.getAll('job').includes(k)]));
   const qty=g('qty')===''?'':Number(g('qty'));const prev=old?normOrder(old.order):(m.pre||{});
-  const order={...prev,jobs,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),qty,neuWo:jobs.neu?g('neuWo'):'',neuSt:jobs.neu?(g('neuWo')==='bestellt'?'bestellt/reserviert':g('neuWo')==='kunde'?'vom Kunden mitgebracht':g('neuWo')?'vorrätig':''):'',alt:jobs.neu||jobs.wechsel?g('alt'):'',altPlatz:(jobs.neu||jobs.wechsel)&&g('alt')==='einlagern'?g('altPlatz'):'',spec:g('spec'),quelle:jobs.wechsel?g('quelle'):'',lagerort:jobs.wechsel&&g('quelle')==='eingelagert'?g('lagerort'):'',fzart:g('fzart')||'PKW',repWo:jobs.rep?g('repWo'):'',felgeWo:jobs.felge?g('felgeWo'):'',felgeNeuWo:jobs.felgeneu?g('felgeNeuWo'):'',zus:fd.getAll('zus'),zusTxt:g('zusTxt'),ventilWo:jobs.ventil?g('ventilWo'):'',note:g('note'),label:m.label||prev.label||null};
+  const order={...prev,jobs,time:g('time'),plate:plateV,name:g('name'),phone:g('phone'),qty,neuWo:jobs.neu?g('neuWo'):'',neuSt:jobs.neu?(g('neuWo')==='bestellt'?'bestellt/reserviert':g('neuWo')==='kunde'?'vom Kunden mitgebracht':g('neuWo')?'vorrätig':''):'',alt:jobs.neu||jobs.wechsel?g('alt'):'',altPlatz:(jobs.neu||jobs.wechsel)&&g('alt')==='einlagern'?g('altPlatz'):'',spec:g('spec'),quelle:jobs.wechsel?g('quelle'):'',lagerort:jobs.wechsel&&g('quelle')==='eingelagert'?g('lagerort'):'',fzart:g('fzart')||'PKW',repWo:jobs.rep?g('repWo'):'',felgeWo:jobs.felge?g('felgeWo'):'',felgeNeuWo:jobs.felgeneu?g('felgeNeuWo'):'',zus:zusKeep(prev.zus,fd.getAll('zus')),zusTxt:g('zusTxt'),ventilWo:jobs.ventil?g('ventilWo'):'',note:g('note'),label:m.label||prev.label||null};
   delete order._raw;delete order.art;delete order.raeder;delete order.felge;order.arb=order.arb||{};if(felgeHint(order))order.arb.wuchten=order.arb.wuchten||false;
   for(const k of ['druckVA','druckHA'])if(order[k]==null)order[k]='';order.kind=(old&&old.order?.kindSet)?old.order.kind:deriveKind(order);
   const date=g('date')||today();let v=veh(key);const isNew=!v;const km=old?old.km:(prev.km??'');
@@ -980,14 +1017,14 @@ async function auftragSave(){const fd=new FormData($('#af'));const g=k=>String(f
   const id=m.xid||newId('visits');
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:old?.status||'offen',date,km:km===''||km==null?'':Number(km),helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:auftragText(order),parts:jobs.neu&&order.spec?`${order.qty?order.qty+'× ':''}${order.spec} (neu)`:'',custNote:order.note,order,photos,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
   await put('visits',id,doc);if(doc.km!=='')await vehAfterVisit(veh(key),date,doc.km);
-  S.cur=key;toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, Auftrag hinterlegt':'Auftrag in der bestehenden Akte hinterlegt');schedule();doneForm(id)}
+  S.cur=key;toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, Auftrag hinterlegt':'Auftrag in der bestehenden Akte hinterlegt');schedule();m.xid?infoForm(id):orderMenu(id)}
 /* ---------- Reparaturauftrag: 1. Auftrag anlegen, 2. Gemachte Arbeit ---------- */
-const REPK=['Licht / Elektrik','Bremsen','Motor','Getriebe / Kupplung','Fahrwerk / Lenkung','Abgasanlage','Klima / Heizung','Inspektion / Service','Diagnose / Fehlerspeicher','Karosserie / Glas','Sonstiges'];
+const REPK=['Licht / Elektrik','Achsvermessung','Bremsen','Motor','Getriebe / Kupplung','Fahrwerk / Lenkung','Abgasanlage','Klima / Heizung','Inspektion / Service','Diagnose / Fehlerspeicher','Karosserie / Glas','Sonstiges'];
 const REPCHK=[['probe','Probefahrt gemacht'],['funktion','Funktion geprüft – alles i. O.'],['fs','Fehlerspeicher ausgelesen / gelöscht'],['info','Kunde informiert']];
 const isRep=o=>o?.mode==='rep';const isQuick=o=>o?.mode==='rep'&&!!o.quick;
 const QK=['Leuchtmittel / Birne','Lichtanlage prüfen','Scheibenwischer','Scheibenwaschwasser','Kühlflüssigkeit prüfen / auffüllen','Öl prüfen / nachfüllen','AdBlue auffüllen','Reifendruck prüfen','Batterie prüfen','Batterie wechseln','Fehlerspeicher lesen','Fehlerspeicher löschen','Bremsflüssigkeit prüfen','Innenraumfilter','Kennzeichen montieren','Ventilkappen','Sonstiges'];
 const repSum=o=>[(o.cats||[]).join(', '),o.task].filter(Boolean).join(' – ');
-function repText(o){const r=[`${o.quick?'Schnellservice':'Reparatur'}${o.time?' '+o.time+' Uhr':''}${(o.cats||[]).length?': '+o.cats.join(', '):''}`];if(o.task)r.push('- Auftrag: '+o.task);if(o.auftrNr)r.push('- Auftrags-Nr.: '+o.auftrNr);if(o.befund)r.push('- Befund: '+o.befund);if(o.done)r.push('- Gemacht: '+o.done);
+function repText(o){const r=[`${o.quick?'Schnellservice':'Reparatur'}${o.time?' '+o.time+' Uhr':''}${(o.cats||[]).length?': '+o.cats.join(', '):''}`];if(o.task)r.push('- Auftrag: '+o.task);if(o.auftrNr)r.push('- Auftrags-Nr.: '+o.auftrNr);if(o.befund)r.push('- Befund: '+o.befund);if(o.done)r.push('- Gemacht: '+o.done);if((o.zus||[]).some(isAV))r.push('- '+avTxt(o));
   const c=REPCHK.filter(([k])=>o.rchk?.[k]).map(x=>x[1]);if(c.length)r.push('- '+c.join(', '));return r.join('\n')}
 /* ---------- Arbeitskarte / Werkstatt-Auftrag (Reparatur) lesen ---------- */
 const KL={typ:/fahrzeug-?\s*typ/i,plate:/amtl\.?\s*kenn[a-z]*\.?/i,vin:/(fahrzeug-?\s*)?ident[a-z.-]*nr\.?|fahrgestell[a-z.-]*/i,motor:/motor-?\s*nr\.?/i,kba:/kba-?\s*nr\.*/i,ez:/zul\.?\s*-?\s*dat[a-z]*\.?/i,km:/km-?\s*stand/i,auftr:/auftr[a-z]*\.?\s*-?\s*nr\.?/i,tel:/^telefon/i,mobil:/(kunde-?\s*)?mobil:?/i,kdnr:/kd\.?\s*-?\s*nr\.?|kunden-?nr\.?/i,annahme:/annahme\s*datum|annahme/i,hu:/n[äa]chste\s*hu\s*\/?\s*(au)?/i,berater:/kd-?\s*berater|berater/i};
@@ -1022,7 +1059,7 @@ function parseKarte(text,res){const rows=ocrRows(res)||String(text||'').split('\
   return k}
 function karteCats(pos){const t=pos.join(' ').toLowerCase();const C=[];const add=(re,c)=>{if(re.test(t)&&!C.includes(c))C.push(c)};
   add(/scheibe|glas|spiegel|karosser|delle|stoßfänger|tür/,'Karosserie / Glas');add(/brems/,'Bremsen');add(/licht|lampe|birne|elektr|batter|steuerger/,'Licht / Elektrik');add(/inspektion|service|ölwechsel|öl\b|filter/,'Inspektion / Service');
-  add(/klima|heizung/,'Klima / Heizung');add(/auspuff|abgas|kat\b|dpf/,'Abgasanlage');add(/kupplung|getriebe/,'Getriebe / Kupplung');add(/fahrwerk|lenk|stoßd|feder|achs|querlenker|spur/,'Fahrwerk / Lenkung');
+  add(/klima|heizung/,'Klima / Heizung');add(/auspuff|abgas|kat\b|dpf/,'Abgasanlage');add(/kupplung|getriebe/,'Getriebe / Kupplung');add(/achsverm|vermessung|spur\s*einst/,'Achsvermessung');add(/fahrwerk|lenk|stoßd|feder|achs(?!verm)|querlenker|spurst/,'Fahrwerk / Lenkung');
   add(/motor|zahnriemen|steuerkette|zündkerz/,'Motor');add(/fehler|diagnose/,'Diagnose / Fehlerspeicher');return C}
 async function karteScan(src){let shot;try{shot=src==='gal'?(await choosePhotos(false))[0]:await takePhoto()}catch(e){return toast(e.message,true)}if(!shot)return;
   modal('Arbeitskarte',`<div class="row"><span class="spin"></span>Arbeitskarte wird gelesen …</div>`);let k={},info='';
@@ -1062,13 +1099,14 @@ async function repSave(qd=false){const fd=new FormData($('#rf'));const g=k=>Stri
   const doc={...(old?clean(old):{}),vehicleId:key,type:'auftrag',status:qd?'erledigt':old?.status||'offen',...(qd?{doneAt:date}:{}),date,km,helpers:old?(old.helpers||[]):(dayHelpers()||[]),work:repText(order),custNote:order.note,order,photos:rph,createdAt:old?.createdAt||now(),updatedAt:now()};delete doc.id;
   await put('visits',id,doc);if(km!=='')await vehAfterVisit(veh(key),date,km);S.cur=key;
   if(qd){closeM();toast('Schnellservice erledigt ✓'+(isNew?' – neue Akte angelegt':''));schedule();return}
-  const W=q?'Schnellservice':'Reparatur';toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, '+W+' hinterlegt':W+' in der bestehenden Akte hinterlegt');schedule();repDone(id)}
+  const W=q?'Schnellservice':'Reparatur';toast(m.xid?'Auftrag gespeichert':isNew?'Neue Akte angelegt, '+W+' hinterlegt':W+' in der bestehenden Akte hinterlegt');schedule();m.xid?infoForm(id):orderMenu(id)}
 function repDone(id){const x=D.visits.find(y=>y.id===id);if(!x)return;const v=veh(x.vehicleId);const o=x.order||{};S.m={type:'repdone',id};
   const hl=[...new Set([...others(),...(x.helpers||[])])].filter(h=>n(h)!==n(x.createdBy||meName()));const ph=(x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag');
-  modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="rd" class="stack-v" onsubmit="return false">
+  modal((v?.plate||'')+' – Gemachte Arbeit',`<form id="rd" class="stack-v" onsubmit="return false">${ordTabs(id,'done')}
   <div class="c2 small" style="${tint(x.createdBy)}"><b>${o.quick?'Schnellservice':'Reparatur'}${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}${(o.cats||[]).length?`<div><b>${esc(o.cats.join(', '))}</b></div>`:''}${o.task?`<div style="white-space:pre-wrap">${esc(o.task)}</div>`:''}${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
     <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><button type="button" class="btn sm ghost" data-act="goakte" data-id="${esc(x.vehicleId)}" data-o="${esc(x.id)}">Akte öffnen</button></div></div>
   <div class="row" id="dwTimer" style="gap:6px">${timerCtl(x,true)}</div>
+  ${o.quick?'':avSection(o)}
   <label class="f">Befund / Ursache<textarea name="befund" placeholder="z. B. Leuchtmittel H7 links defekt, Masse am Rücklicht korrodiert">${esc(o.befund||'')}</textarea></label>
   <label class="f">Was wurde gemacht?<textarea name="done" placeholder="z. B. Leuchtmittel getauscht, Massepunkt gereinigt, Scheinwerfer eingestellt">${esc(o.done||'')}</textarea></label>
   <label class="f">Teile (eine Zeile pro Teil)<textarea name="parts" placeholder="z. B. 1× H7 Leuchtmittel&#10;1× Stecker Rücklicht">${esc(x.parts||'')}</textarea></label>
@@ -1082,11 +1120,13 @@ function repDone(id){const x=D.visits.find(y=>y.id===id);if(!x)return;const v=ve
   <div class="row" id="dwPhB">${phBtns(x,ph)}</div>
   <label class="f">Bemerkung zur Arbeit<textarea name="notes">${esc(x.notes||'')}</textarea></label>
   <div class="row"><button type="button" class="btn pri" data-act="rdfinish">${x.status==='erledigt'?'Speichern':'Fertig – Auftrag abschließen'}</button>${x.status==='erledigt'?'':'<button type="button" class="btn" data-act="rdsave">Zwischenspeichern</button>'}<button type="button" class="btn ghost" data-act="close">Schließen</button></div></form>`);hydrate()}
+function avCheck(finish,x,zs){if(finish&&avOn({cats:x.order?.cats,zus:zs})&&!zs.includes(AVOUT)&&!S.m.avWarned){S.m.avWarned=true;throw new Error('Achsvermessung: Ausgangsvermessung ist noch nicht abgehakt. Nochmal tippen zum Abschließen.')}}
 async function repDoneSave(finish){const fd=new FormData($('#rd'));const g=k=>String(fd.get(k)||'').trim();const x=D.visits.find(y=>y.id===S.m.id);
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');
-  if(finish&&!g('done')&&!S.m.warned){S.m.warned=true;throw new Error('Noch nicht eingetragen, was gemacht wurde. Nochmal tippen zum Abschließen.')}
+  const zs=zusDone(x.order?.zus,fd.getAll('zus'));avCheck(finish,x,zs);
+  if(finish&&!g('done')&&!zs.some(isAV)&&!S.m.warned){S.m.warned=true;throw new Error('Noch nicht eingetragen, was gemacht wurde. Nochmal tippen zum Abschließen.')}
   const sel=fd.getAll('rchk');const kind=g('kind')||(x.order?.cats||[])[0]||'Reparatur';
-  const order={...x.order,befund:g('befund'),done:g('done'),rchk:Object.fromEntries(REPCHK.map(([k])=>[k,sel.includes(k)])),kind,kindSet:kind!==((x.order?.cats||[])[0]||'Reparatur')};
+  const order={...x.order,zus:zs,befund:g('befund'),done:g('done'),rchk:Object.fromEntries(REPCHK.map(([k])=>[k,sel.includes(k)])),kind,kindSet:kind!==((x.order?.cats||[])[0]||'Reparatur')};
   const ch={order,km,parts:g('parts'),defects:g('defects'),notes:g('notes'),helpers:$('#rd input[name=helper]')?fd.getAll('helper'):(x.helpers||[]),work:repText(order)};
   if(finish&&x.status!=='erledigt'){ch.times=closeSegs(x);ch.status='erledigt';ch.doneAt=today()}
   await upd('visits',x.id,ch);if(km!=='')await vehAfterVisit(veh(x.vehicleId),x.date,km);
@@ -1095,8 +1135,8 @@ async function repDoneSave(finish){const fd=new FormData($('#rd'));const g=k=>St
 function doneForm(id){const x=D.visits.find(y=>y.id===id);if(!x)return;if(isRep(x.order))return repDone(id);const v=veh(x.vehicleId);const o=normOrder(x.order);const A=o.arb||{};S.m={type:'done',id};
   const f=val=>val==null?'':String(val).replace('.',',');const hl=[...new Set([...others(),...(x.helpers||[])])].filter(h=>n(h)!==n(x.createdBy||meName()));
   const ph=(x.photos||[]).filter(p=>p.label!=='Arbeitsauftrag');
-  modal('Gemachte Arbeit – '+(v?.plate||''),`<form id="dw" class="stack-v" onsubmit="return false">
-  <div class="c2 small" style="${tint(x.createdBy)}"><b>Auftrag${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}<ul style="margin:.4em 0 0 1.1em;padding:0">${jobTxt(o).map(t=>`<li>${esc(t)}</li>`).join('')||'<li>keine Angabe</li>'}</ul>${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
+  modal((v?.plate||'')+' – Gemachte Arbeit',`<form id="dw" class="stack-v" onsubmit="return false">${ordTabs(id,'done')}
+  <div class="c2 small" style="${tint(x.createdBy)}"><b>Auftrag${o.time?' '+esc(o.time)+' Uhr':''}</b>${esc(custOf(v)?.name||o.name||'')?' · '+esc(custOf(v)?.name||o.name):''}<ul style="margin:.4em 0 0 1.1em;padding:0">${jobTxt(o,false).map(t=>`<li>${esc(t)}</li>`).join('')||'<li>keine Angabe</li>'}</ul>${o.note?`<div class="mute" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}
     <div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-act="dwedit" data-id="${esc(id)}">Auftrag bearbeiten</button><button type="button" class="btn sm ghost" data-act="goakte" data-id="${esc(x.vehicleId)}" data-o="${esc(x.id)}">Akte öffnen</button></div></div>
   ${openQs(o).length?`<div class="c2 stack-v" style="border-color:var(--amber);gap:8px"><b style="color:var(--amber)">Noch offen – beim Büro nachfragen</b>${openQs(o).map(q=>oqHTML(x.id,q)).join('')}</div>`:''}
   ${felgeHint(o)?'<div class="banner err"><b>Achtung: Kompletträder vom Kunden – erst wuchten!</b></div>':''}
@@ -1105,12 +1145,13 @@ function doneForm(id){const x=D.visits.find(y=>y.id===id);if(!x)return;if(isRep(
   <div class="c2 stack-v" style="gap:8px"><button type="button" class="bigcam alt" id="dvMic" data-act="dvmic">${ic('mic')}<span>Ansagen</span></button>
     <span class="mute small">z. B. „Kilometerstand 53.000, Wagenhebermodus ist drin, Luftdruck vorne 2,5, hinten 2,7 bar, gewuchtet, nachgezogen“</span>
     <textarea id="dvText" data-inp="dvtext" placeholder="Angesagt …" style="min-height:56px" hidden></textarea><div id="dvPrev" class="stack-v small" style="gap:2px">${dvMissing(o,x)}</div></div>
-  <h3>Erledigt</h3><div class="chks">${ARB.map(([k,l])=>`<label class="row"><input type="checkbox" name="arb" value="${k}"${A[k]?' checked':''}${k==='wuchten'&&felgeHint(o)&&!A[k]?' data-must="1"':''}> ${l}</label>`).join('')}</div>
-  ${zusSection(o)}
+  ${avOn(o)||!hasJobs(o)?avSection(o):''}
+  <details class="c2 psec"${hasJobs(o)||!zusLines(o).length?' open':''}><summary><b>Reifen & Räder</b>${hasJobs(o)?' <span class="badge b-info">beauftragt</span>':''}</summary><div class="stack-v" style="gap:12px"><div class="chks">${ARB.map(([k,l])=>`<label class="row"><input type="checkbox" name="arb" value="${k}"${A[k]?' checked':''}${k==='wuchten'&&felgeHint(o)&&!A[k]?' data-must="1"':''}> ${l}</label>`).join('')}</div>
   <div class="fgrid"><label class="f">RDKS: Minuten Kalibrierungsfahrt<input name="kalib" inputmode="numeric" value="${esc(o.kalib??'')}"></label>
     <label class="f">Reifendruck VA (bar)<input name="druckVA" inputmode="decimal" value="${esc(f(o.druckVA))}" placeholder="${v?.pressVA?'Soll '+esc(v.pressVA):''}"></label>
-    <label class="f">Reifendruck HA (bar)<input name="druckHA" inputmode="decimal" value="${esc(f(o.druckHA))}" placeholder="${v?.pressHA?'Soll '+esc(v.pressHA):''}"></label>
-    <label class="f">Kilometerstand<input name="km" type="number" inputmode="numeric" value="${esc(x.km??'')}"></label><label class="f">Monteur<input name="monteur" value="${esc(o.monteur||'')}"></label></div>
+    <label class="f">Reifendruck HA (bar)<input name="druckHA" inputmode="decimal" value="${esc(f(o.druckHA))}" placeholder="${v?.pressHA?'Soll '+esc(v.pressHA):''}"></label></div></div></details>
+  ${avOn(o)||!hasJobs(o)?'':avSection(o)}${zusDoneSec(o)}
+  <h3>Abschluss</h3><div class="fgrid"><label class="f">Kilometerstand<input name="km" type="number" inputmode="numeric" value="${esc(x.km??'')}"></label><label class="f">Monteur<input name="monteur" value="${esc(o.monteur||'')}"></label></div>
   <h3>Wer hat mitgearbeitet?</h3><div class="small">${dot(x.createdBy||meName())} <b>${esc(x.createdBy||meName())}</b></div>
   ${hl.length?`<div class="chks">${hl.map(h=>`<label class="row"><input type="checkbox" name="helper" value="${esc(h)}"${(x.helpers||[]).includes(h)?' checked':''}> ${dot(h)} ${esc(h)}</label>`).join('')}</div>`:'<p class="mute small">Kollegen und Lehrlinge trägst du unter Mehr → Team & Farben ein.</p>'}
   <label class="f">Art der Arbeit (für die Statistik)<input name="kind" list="kindList" value="${esc(o.kind||deriveKind(o))}"></label><datalist id="kindList">${KINDS.map(k=>`<option value="${k}">`).join('')}</datalist>
@@ -1122,9 +1163,10 @@ async function doneSave(finish){const fd=new FormData($('#dw'));const g=k=>Strin
   const dec=k=>{const s2=g(k).replace(',','.');if(s2==='')return '';const y=Number(s2);if(!isFinite(y)||y<0.5||y>6)throw new Error('Reifendruck unplausibel: '+g(k));return y};
   const km=g('km')===''?'':Math.round(Number(g('km')));if(km!==''&&(!isFinite(km)||km<0))throw new Error('Ungültiger Kilometerstand.');const sel=fd.getAll('arb');
   const o=normOrder(x.order);const kind=g('kind')||deriveKind(o);
-  const P=S.m.patch||{};const order={...o,...P,jobs:{...(o.jobs||{}),...(P.jobs||{})},arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),zus:fd.getAll('zus'),zusTxt:g('zusTxt'),kalib:g('kalib'),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),kind,kindSet:kind!==deriveKind(o)};
+  const zs=zusDone(o.zus,fd.getAll('zus'));const P=S.m.patch||{};const order={...o,...P,jobs:{...(o.jobs||{}),...(P.jobs||{})},arb:Object.fromEntries(ARB.map(([k])=>[k,sel.includes(k)])),zus:zs,zusTxt:g('zusTxt'),kalib:g('kalib'),druckVA:dec('druckVA'),druckHA:dec('druckHA'),monteur:g('monteur'),kind,kindSet:kind!==deriveKind(o)};
   if(finish&&felgeHint(order)&&!order.arb.wuchten&&!S.m.warned){S.m.warned=true;throw new Error('Achtung: Kompletträder vom Kunden – Wuchten ist noch nicht abgehakt. Nochmal tippen zum Abschließen.')}
   if(finish&&order.arb.wheber&&!S.m.whWarned){S.m.whWarned=true;throw new Error('Wagenhebermodus wieder ausgeschaltet? Nochmal tippen zum Abschließen.')}
+  avCheck(finish,x,zs);
   if(P.quelle||P.lagerort||P.alt||P.neuWo||P.jobs)order.kind=order.kindSet?order.kind:deriveKind(order);
   const ch={order,km,helpers:$('#dw input[name=helper]')?fd.getAll('helper'):(x.helpers||[]),notes:g('notes'),work:auftragText(order)};
   if(finish&&x.status!=='erledigt'){ch.times=closeSegs(x);ch.status='erledigt';ch.doneAt=today()}
@@ -1135,12 +1177,12 @@ async function shareFiles(ids,title){const FS=plug('Filesystem'),SH=plug('Share'
   for(const [i,id] of ids.entries()){const bl=await idbGet('files',id);if(!bl)continue;const p=`teilen-${i+1}-${id}`;await FS.writeFile({path:p,data:await blobB64(bl),directory:'CACHE'});files.push((await FS.getUri({path:p,directory:'CACHE'})).uri)}
   if(!files.length)throw new Error('Keine Fotos gefunden.');try{await SH.share({title,files,dialogTitle:'An Firmen-App senden'})}catch(e){if(!isCancel(e))throw e}}
 const openOrders=id=>D.visits.filter(x=>x.type==='auftrag'&&x.status==='offen'&&(!id||x.vehicleId===id)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.order?.time||'99').localeCompare(String(b.order?.time||'99')));
-function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=normOrder(x.order);const c=v?custOf(v):null;const what=isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 ')+repSum(x.order):[felgeHint(o)?'⚠ erst wuchten –':'',jobTxt(o).join(' · ')].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
-  return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${fzTag(v?.fzart||x.order?.fzart)} ${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><button class="btn sm" data-act="dwopen" data-id="${esc(x.id)}">Gemachte Arbeit</button>${oqLine(x)}<div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
+function orderRow(x,withPlate=true){const v=veh(x.vehicleId);const o=normOrder(x.order);const c=v?custOf(v):null;const what=isRep(x.order)?(isQuick(x.order)?'⚡ ':'🔧 ')+repSum(x.order):[felgeHint(o)?'⚠ erst wuchten –':'',jobTxt(o,false).join(' · ')].filter(Boolean).join(' ')||String(x.work||'').split('\n')[1]||'';
+  return `<div class="li" style="${tint(x.createdBy)};flex-wrap:wrap"><b class="ordt">${esc(o.time||'––:––')}</b><button class="grow" data-act="dwopen" data-id="${esc(x.id)}" style="all:unset;flex:1;cursor:pointer;min-width:0">${withPlate?`<b>${esc(v?.plate||o.plate||'')}</b> `:''}${fzTag(v?.fzart||x.order?.fzart)} ${esc(c?.name||o.name||'')}<div class="mute small">${esc(what)}${x.date!==today()?' · '+fd(x.date):''}${whoTxt(x)?' · von '+esc(whoTxt(x)):''}</div></button><div class="obtn"><button class="btn sm" data-act="dwinfo" data-id="${esc(x.id)}">${ic('doc')}Anweisung & Daten</button><button class="btn sm pri" data-act="dwdone" data-id="${esc(x.id)}">${ic('check')}Gemachte Arbeit</button></div>${oqLine(x)}<div class="row" style="width:100%;gap:6px">${timerCtl(x)}</div></div>`}
 
 /* ---------- Offene Fragen zum Auftrag (beim Büro nachfragen, mit einem Tipp beantworten) ---------- */
 function openQs(o){if(isRep(o))return [];o=normOrder(o);const J=o.jobs||{},q=[];
-  if(!JOBS.some(([k])=>J[k]))q.push({k:'job',t:'Was wird gemacht?',a:JOBS.filter(j=>j[0]!=='vorb').map(([k,l])=>[k,l])});
+  if(!JOBS.some(([k])=>J[k])&&!zusLines(o).length)q.push({k:'job',t:'Was wird gemacht?',a:JOBS.filter(j=>j[0]!=='vorb').map(([k,l])=>[k,l])});
   if(J.neu&&!o.qty)q.push({k:'qty',t:'Wie viele neue Reifen?',a:[['4','4'],['2','2'],['1','1']]});
   if(J.neu&&!o.neuWo)q.push({k:'neuWo',t:'Wo liegen die neuen Reifen?',a:[['Vorbereitung','Vorbereitung (unten)'],['Lager oben','Lager (oben)'],['bestellt','noch bestellt']]});
   if(J.wechsel&&!o.quelle)q.push({k:'quelle',t:'Wo sind die Räder?',a:[['eingelagert','bei uns eingelagert'],['im Auto','im Kofferraum'],['lose','lose mitgebracht']]});
@@ -1154,7 +1196,7 @@ async function oqAnswer(id,k,v){const x=D.visits.find(y=>y.id===id);if(!x)return
   if(k==='job')o.jobs={...o.jobs,[v]:true};else if(k==='qty')o.qty=Number(v);else o[k]=v;
   if(k==='neuWo')o.neuSt=v==='bestellt'?'bestellt/reserviert':'vorrätig';if(!o.kindSet)o.kind=deriveKind(o);
   await upd('visits',id,{order:o,work:auftragText(o),parts:o.jobs?.neu&&o.spec?`${o.mix?'':o.qty?o.qty+'× ':''}${o.spec} (neu)`:(x.parts||'')});
-  const t=S.m?.type;if(t==='done'&&S.m.id===id)doneForm(id);else if(t==='oq')oqModal();schedule()}
+  const t=S.m?.type;if(t==='done'&&S.m.id===id)doneForm(id);else if(t==='info'&&S.m.id===id)infoForm(id);else if(t==='oq')oqModal();schedule()}
 function oqModal(){S.m={type:'oq'};const l=openOrders().map(x=>({x,q:openQs(x.order)})).filter(y=>y.q.length);
   modal('Beim Büro nachfragen',`<div class="stack-v">${l.length?l.map(({x,q})=>{const v=veh(x.vehicleId);const o=normOrder(x.order);return `<div class="c2 stack-v" style="gap:8px;${tint(x.createdBy)}"><b>${esc(o.time||'––:––')} · ${esc(v?.plate||o.plate||'')} ${esc(custOf(v)?.name||o.name||'')}</b><div class="mute small">${esc(jobTxt(o).join(' · ')||'noch nichts eingetragen')}</div>${q.map(y=>oqHTML(x.id,y)).join('')}</div>`}).join(''):'<p>Alles geklärt – keine offenen Fragen mehr. 👍</p>'}
   <div class="row"><button class="btn" data-act="close">Schließen</button></div></div>`)}
@@ -1212,6 +1254,7 @@ function parseSpoken(text,mode='auftrag'){const done=mode==='done';const raw=Str
   if(/nagelneu|\bneue?n?\s+(?:\w+\s+)?reifen|reifen\s+(?:erneuern|neu)|neureifen|erneuern|reifen\s+tauschen/.test(L))o.jobs.neu=true;
   if(/eingelagerte?n?\s+(?:reifen|räder)|räderwechsel|reifenwechsel|räder\s+(?:wechseln|umstecken|tauschen|drauf)|umstecken|\bwechsel\b|sommerräder|winterräder|kompletträder/.test(L))o.jobs.wechsel=true;
   if(/vorab\s+montier|vormontier|vorbereiten\b/.test(L))o.jobs.vorb=true;if(/umschrauben/.test(L))o.jobs.umschr=true;
+  if(!done&&/vermess|spur\s*einstell/.test(L))o.zus=[AV];
   if(/reparatur|reparieren|flicken|\bnagel\b|\bloch\b|platten/.test(L))o.jobs.rep=true;
   m=L.match(/(\d{1,2})\s*(?:x|mal|stück)?\s*(?:neue?n?\s+)?(?:\w+\s+)?(?:reifen|räder|rad)\b/)||L.match(/reifen\s*(\d{1,2})\s*(?:x|mal|stück)/);if(m&&Number(m[1])>0&&Number(m[1])<=20)o.qty=Number(m[1]);
   if(o.jobs.neu){if(/bestellt|kommt noch|kommen noch|reserviert/.test(L))o.neuWo='bestellt';else if(/vorbereitung|\bunten\b/.test(L))o.neuWo='Vorbereitung';else if(/\boben\b|lager\s+oben|im\s+lager/.test(L)&&!o.jobs.wechsel)o.neuWo='Lager oben'}
@@ -1271,6 +1314,7 @@ function dvApply(){const f=$('#dw'),ta=$('#dvText');if(!f||!ta||S.m?.type!=='don
   const setv=(k,v)=>{const el=f.elements[k];if(el&&v!=null&&v!==''){el.value=String(v);el.classList.add('ai')}};
   setv('km',o.km);setv('druckVA',o.druckVA!=null?String(o.druckVA).replace('.',','):null);setv('druckHA',o.druckHA!=null?String(o.druckHA).replace('.',','):null);setv('kalib',o.kalib);setv('monteur',o.monteur);
   for(const [k,v] of Object.entries(o.arb||{}))if(v){const cb=f.querySelector(`input[name=arb][value="${k}"]`);if(cb&&!cb.checked){cb.checked=true;cb.closest('label')?.classList.add('ai')}}
+  const avT=ta.value.toLowerCase();for(const [re,k] of [[/eingangs?\s*-?(ver)?messung/,AVIN],[/ausgangs?\s*-?(ver)?messung/,AVOUT],[/spur\s*(ist\s*|wurde\s*)?(neu\s*)?einge?stell/,AVSET[0]],[/sturz\s*(ist\s*|wurde\s*)?(neu\s*)?einge?stell/,AVSET[1]],[/lenkrad\s*(ist\s*|wurde\s*)?gerade/,AVSET[2]]])if(re.test(avT)){const cb=[...f.querySelectorAll('input[name=zus]')].find(i=>i.value===k);if(cb&&!cb.checked){cb.checked=true;cb.closest('label')?.classList.add(isAV(k)&&AVSET.includes(k)?'on':'ai');cb.closest('details').open=true}}
   const P={};const J={};for(const [k,v] of Object.entries(o.jobs||{}))if(v)J[k]=true;if(Object.keys(J).length)P.jobs=J;for(const k of ['qty','spec','neuWo','quelle','lagerort','alt','altPlatz'])if(o[k])P[k]=o[k];S.m.patch=P;
   const it=[];vMore(o,it);if(o.km)it.unshift(['Km',o.km]);const pj=JOBS.filter(([k])=>J[k]).map(y=>y[1]);if(pj.length)it.push(['Arbeit',pj.join(', ')]);if(P.quelle)it.push(['Räder',QUELLEN.find(q=>q[0]===P.quelle)?.[1]]);if(P.lagerort)it.push(['Lagerort',P.lagerort]);if(P.neuWo)it.push(['Neue Reifen',NEUWO.find(w=>w[0]===P.neuWo)?.[1]]);if(P.alt)it.push(['Alte Reifen',ALT.find(a=>a[0]===P.alt)?.[1]]);
   const merged={...normOrder(x.order),...P,jobs:{...(normOrder(x.order).jobs||{}),...J}};
@@ -1511,7 +1555,7 @@ Antworte ausschließlich mit JSON: {"schwachstellen":[{"titel":"","kategorie":"e
     LS.set('wa-user',{...u,first:f,last:$('#pLast').value.trim(),mods,done:true,dev:u.dev||newId()});S.greet=null;kiCheck();render();toast('Profil gespeichert')},
   syncsend:b=>busy(b,'Erstelle Datei',syncSend),
   auftragnew:b=>auftragForm({plate:b.dataset.id?veh(b.dataset.id)?.plate||'':''}),
-  dwopen:b=>doneForm(b.dataset.id),dwedit:b=>{const x=D.visits.find(y=>y.id===b.dataset.id);isRep(x?.order)?repForm({},b.dataset.id):auftragForm({},b.dataset.id)},dwsave:b=>busy(b,'Speichere',()=>doneSave(false)),dwfinish:b=>busy(b,'Speichere',()=>doneSave(true)),
+  dwopen:b=>orderMenu(b.dataset.id),dwdone:b=>{if(!(['done','repdone'].includes(S.m?.type)&&S.m.id===b.dataset.id))doneForm(b.dataset.id)},dwinfo:b=>{if(S.m?.type!=='info'||S.m.id!==b.dataset.id)busy(b,'Öffne',()=>showInfo(b.dataset.id))},dwedit:b=>{const x=D.visits.find(y=>y.id===b.dataset.id);isRep(x?.order)?repForm({},b.dataset.id):auftragForm({},b.dataset.id)},dwsave:b=>busy(b,'Speichere',()=>doneSave(false)),dwfinish:b=>busy(b,'Speichere',()=>doneSave(true)),
   dwscan:b=>busy(b,'Lese',async()=>{const shot=await takePhoto();if(!shot)return;const r=await readAuftrag(shot);const o=r.o||{};const f=$('#dw');if(!f)return;let c=0;
     for(const [k] of ARB)if(o.arb?.[k]){const i=f.querySelector(`input[name=arb][value=${k}]`);if(i&&!i.checked){i.checked=true;i.closest('label').classList.add('ai');c++}}
     for(const [k,val] of [['druckVA',o.druckVA],['druckHA',o.druckHA],['km',o.km],['monteur',o.monteur]])if(val!=null&&val!==''&&!f.elements[k].value){f.elements[k].value=String(val).replace(k.startsWith('druck')?'.':'§',',');f.elements[k].classList.add('ai');c++}

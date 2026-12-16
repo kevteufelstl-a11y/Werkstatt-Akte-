@@ -16,7 +16,8 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   w.Capacitor={isNativePlatform:()=>true,registerPlugin:n=>P[n],convertFileSrc:x=>x};}});
 const w=dom.window,d=w.document;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
 for(const code of [jszip,app]){const s=d.createElement('script');s.textContent=code;d.body.append(s)}
-const wait=ms=>new Promise(r=>setTimeout(r,ms));let fail=0;const ok=(c,m)=>{console.log((c?'OK      ':'FEHLER  ')+m);if(!c)fail++};
+// Nach Anlegen/Antippen kommt die Auswahl – die bisherigen Tests gehen gleich weiter zu „Gemachte Arbeit“
+let autoDone=true;const wait=async ms=>{await new Promise(r=>setTimeout(r,ms));const b=autoDone&&d.querySelector('#om [data-act=dwdone]');if(b){b.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await new Promise(r=>setTimeout(r,20))}};let fail=0;const ok=(c,m)=>{console.log((c?'OK      ':'FEHLER  ')+m);if(!c)fail++};
 const click=sel=>{const el=d.querySelector(sel);if(!el)throw new Error('fehlt: '+sel);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const docs=async col=>{const db=await new Promise(r=>{const q=w.indexedDB.open('werkstatt-akte',1);q.onsuccess=()=>r(q.result)});return new Promise(r=>{const q=db.transaction('docs').objectStore('docs').getAll();q.onsuccess=()=>r(q.result.filter(x=>x.col===col))})};
 (async()=>{await wait(150);
@@ -189,6 +190,20 @@ click('[data-act=hometab][data-t=auftraege]');await wait(30);ok(w.location.hash=
  ok(t({jobs:{neu:true}})==='tire'&&t({jobs:{rep:true}})==='tire','Farbe: nur Reifen');ok(t({mode:'rep',cats:['Bremsen']})==='rep'&&t({mode:'rep',cats:[],task:'Licht'})==='rep','Farbe: nur Reparatur');
  ok(t({jobs:{wechsel:true},zus:['Bremsen']})==='both'&&t({jobs:{wechsel:true},zusTxt:'Spurstangenkopf'})==='both','Farbe: beides');ok(t({jobs:{wechsel:true},zus:['Reifendruck prüfen']})==='tire','Reifendruck zählt zu Reifen');
  ok(!!d.querySelector('.hrow.wt')&&d.querySelectorAll('.wtleg i').length===3,'Historie mit Farben und Erklärung')}
+// Annahme: nur Überbegriffe – Protokoll: Einzelschritte – Auswahl beim Antippen
+{autoDone=false;w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(30);const f=d.querySelector('#af');
+ ok(!!f.querySelector('input[name=zus][value=Achsvermessung]')&&!/Eingangsvermessung|Ausgangsvermessung/.test(f.innerHTML),'Annahme: Achsvermessung nur als Überbegriff');
+ f.elements.plate.value='BOR-AV 1';f.elements.name.value='Vera Spur';f.querySelector('input[name=job][value=wechsel]').checked=true;f.querySelector('input[name=zus][value=Achsvermessung]').checked=true;click('[data-act=asave]');await wait(200);
+ ok(!!d.querySelector('#om [data-act=dwinfo]')&&!!d.querySelector('#om [data-act=dwdone]')&&/Vera Spur/.test(d.querySelector('#om').textContent),'Auswahl: Arbeitsanweisung & Daten oder Gemachte Arbeit');
+ click('#om [data-act=dwinfo]');await wait(60);const t=d.querySelector('#oi').textContent;ok(/Räderwechsel/.test(t)&&/Achsvermessung/.test(t)&&!/Eingangsvermessung/.test(t)&&/Vera Spur/.test(t),'Arbeitsanweisung zeigt Auftrag und Kundendaten');
+ click('#oi .otabs [data-act=dwdone]');await wait(40);const dw=d.querySelector('#dw');ok(dw.querySelector('details.av').open&&/Eingangsvermessung/.test(dw.textContent)&&/Ausgangsvermessung/.test(dw.textContent),'Protokoll: Eingangs- und Ausgangsvermessung');
+ dw.querySelector('input[name=zus][value="Achsvermessung – Eingangsvermessung"]').checked=true;click('#dw .otabs [data-act=dwinfo]');await wait(200);
+ const gv=async()=>(await docs('visits')).map(x=>({id:x.id,...x.data})).find(x=>x.order?.plate==='BOR-AV 1');let v=await gv();ok(!!d.querySelector('#oi')&&v.order.zus.includes('Achsvermessung')&&v.order.zus.includes('Achsvermessung – Eingangsvermessung'),'Umschalten speichert Eingaben im Protokoll');
+ click('#oi [data-act=dwedit]');await wait(40);d.querySelector('#af').elements.note.value='Kunde wartet';click('[data-act=asave]');await wait(200);v=await gv();ok(v.order.zus.includes('Achsvermessung – Eingangsvermessung')&&/Kunde wartet/.test(d.querySelector('#oi').textContent),'Auftrag ändern behält Protokoll');
+ click('#oi .otabs [data-act=dwdone]');await wait(40);click('[data-act=dwfinish]');await wait(100);ok((await gv()).status==='offen','Warnt ohne Ausgangsvermessung');d.querySelector('#dw input[name=zus][value="Achsvermessung – Ausgangsvermessung"]').checked=true;click('[data-act=dwfinish]');await wait(200);v=await gv();ok(v.status==='erledigt'&&/Achsvermessung: Eingangsvermessung, Ausgangsvermessung/.test(v.work),'Achsvermessung im Protokoll abgeschlossen');
+ w.location.hash='reparatur';await wait(30);click('[data-act=repnew]');await wait(30);{const q=d.querySelector('#rf');q.elements.plate.value='BOR-AV 2';q.querySelector('input[name=cat][value=Achsvermessung]').checked=true;click('[data-act=rsave]');await wait(200);click('#om [data-act=dwdone]');await wait(40);
+ ok(d.querySelector('#rd details.av').open,'Reparatur: Achsvermessung im Protokoll offen');for(const i of d.querySelectorAll('#rd .av .chks input'))i.checked=true;click('[data-act=rdfinish]');await wait(200);const y=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='BOR-AV 2');ok(y.status==='erledigt'&&/Ausgangsvermessung/.test(y.work),'Reparatur mit Achsvermessung abgeschlossen')}
+ autoDone=true}
 // Design umschalten
 {w.location.hash='start';await wait(30);ok(d.documentElement.dataset.design==='m'&&!!d.querySelector('.hero2 .mcar')&&!!d.querySelector('.leds'),'Design M Motorsport ist Standard');ok(d.querySelectorAll('#bottom a').length===4&&!d.querySelector('#bottom .cam')&&fs.existsSync(root+'/'+d.querySelector('.hero2 img.mein').getAttribute('src')),'Eigenes Auto auf der Startseite, untere Leiste ohne Kamera');
  w.location.hash='einstellungen';await wait(30);click('[data-act=design][data-k=klassisch]');await wait(20);ok(d.documentElement.dataset.design==='klassisch'&&w.localStorage.getItem('wa-design')==='"klassisch"','Zurück auf Klassisch, gespeichert');
@@ -313,7 +328,7 @@ w.location.hash='start';await wait(20);w.location.hash='schnellservice';await wa
 w.location.hash='start';await wait(20);w.location.hash='reifen';await wait(30);click('[data-act=auftragnew]');await wait(40);
 {const f=d.querySelector('#af');f.elements.plate.value='AH-CM 66';for(const k of ['neu','felgeneu']){const i=f.querySelector(`input[name=job][value=${k}]`);i.checked=true;i.dispatchEvent(new w.Event('change',{bubbles:true}))}await wait(10);
  ok(!d.querySelector('#jbFelgeneu').hidden,'Neue Felge wählbar');f.elements.felgeNeuWo.value='1× VL';click('[data-act=asave]');await wait(200);
- const dw=d.querySelector('#dw');ok(!!dw&&!!dw.querySelector('details.zus input[name=zus][value="Achsvermessung – Eingangsvermessung"]')&&!!dw.querySelector('input[name=zus][value="Bremsen"]')&&!!dw.querySelector('input[name=zus][value="Fehlerspeicher lesen"]'),'Gemachte Arbeit: Zusätzliche Arbeiten aus Reparatur/Schnellservice');
+ const dw=d.querySelector('#dw');ok(!!dw&&!!dw.querySelector('details.av input[name=zus][value="Achsvermessung – Eingangsvermessung"]')&&!!dw.querySelector('input[name=zus][value="Bremsen"]')&&!!dw.querySelector('input[name=zus][value="Fehlerspeicher lesen"]'),'Gemachte Arbeit: Zusätzliche Arbeiten aus Reparatur/Schnellservice');
  dw.querySelector('input[name=zus][value="Achsvermessung – Eingangsvermessung"]').checked=true;dw.elements.zusTxt.value='Spurstangenkopf links';click('[data-act=dwsave]');await wait(200);
  const v=(await docs('visits')).map(x=>x.data).find(x=>x.order?.plate==='AH-CM 66');ok(v&&v.order.zus.includes('Achsvermessung – Eingangsvermessung')&&v.order.zusTxt==='Spurstangenkopf links'&&v.order.jobs.felgeneu,'Zusatzarbeit gespeichert');
 }
