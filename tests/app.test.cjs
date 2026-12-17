@@ -8,7 +8,9 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',befo
   w.setImmediate=(f,...a)=>setTimeout(()=>f(...a),0);w.indexedDB=FIDB.indexedDB;w.IDBKeyRange=FIDB.IDBKeyRange;w.requestAnimationFrame=f=>setTimeout(f,0);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
   w.createImageBitmap=async()=>{throw 1};let u=0;w.URL.createObjectURL=()=>'blob:'+(++u);w.URL.revokeObjectURL=()=>{};
   w.WA_BUILD={code:3,name:'1.0.3'};w.open=u=>{w.__opened=u};w.fetch=async u=>/api\.github/.test(u)?{ok:true,json:async()=>({tag_name:'v1.0.5',body:'Neu',assets:[{name:'Werkstatt-Akte.apk',browser_download_url:'https://github.com/x/Werkstatt-Akte.apk'}]})}:{blob:async()=>new Blob(['jpeg-daten'],{type:'image/jpeg'})};
-  const P={Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
+  w.__geoMs=40;w.__geo={};
+  const P={Hinweise:{requestPermissions:async()=>({})},BackgroundGeolocation:{addWatcher:async(o,f)=>{const id='g'+(w.__gi=(w.__gi||0)+1);w.__geo[id]={o,f};setTimeout(()=>{if(w.__geoPos)f(w.__geoPos)},5);return id},removeWatcher:async({id})=>{delete w.__geo[id]},openSettings:async()=>{}},
+    Camera:{takePhoto:async o=>{if(o.saveToGallery!==false)throw new Error('Galerie!');return {uri:'file:///cache/x.jpg',webPath:'https://localhost/_capacitor_file_/x.jpg'}},chooseFromGallery:async()=>({results:[{uri:'content://1',webPath:'https://localhost/1'}]})},
     TextRecognition:{processImage:async()=>{const t=(w.__ocrQ&&w.__ocrQ.length)?w.__ocrQ.shift():ocrNext;return typeof t==='object'?t:({text:t,blocks:[]})}},
     Filesystem:{writeFile:async o=>{if(/^ocr-/.test(o.path)){w.__ocrFiles=(w.__ocrFiles||0)+1;return {uri:'file:///cache/'+o.path}}w.__zip=o.data;return {uri:'file:///cache/'+o.path}},getUri:async o=>({uri:'file:///cache/'+o.path}),deleteFile:async()=>{}},Share:{share:async o=>{shared.push(o)}},
     GenAiPrompt:{checkFeatureStatus:async()=>({featureStatus:'AVAILABLE'}),downloadFeature:async()=>{},generateContent:async o=>{if(!(o.maxOutputTokens>=1&&o.maxOutputTokens<=256))throw new Error('maxOutputTokens must be between 1 and 256');w.__nanoCalls=(w.__nanoCalls||0)+1;w.__nanoImg=o.imagePath;return {text:w.__nano||'{}'}}},
@@ -242,6 +244,29 @@ if(new Date().getHours()>=2){autoDone=false;w.location.hash='start';await wait(4
   x=(await all()).find(y=>y.id===x.id);ok(x.times.length===1&&Date.now()-Date.parse(x.times[0].s)<=6*6e4+5e3&&x.times[0].s>=b0&&!x.times[0].e,'Arbeitsbeginn geändert, Uhr läuft weiter')}
  else ok(true,'(heute schon Feierabend oder Pause gestempelt – kein Autostart)');
  click('[data-act=close]');w.location.hash='start';await wait(40);for(let i=0;i<5&&d.querySelector('[data-act=tpause]');i++){click('[data-act=tpause]');await wait(120)}autoDone=true}
+// Probefahrten automatisch erkennen
+{const S=w.eval('geoStep');const H={lat:51.85,lon:6.86};const at=m=>({lat:H.lat+m/111195,lon:H.lon});const T0=Date.now();
+ const run=pts=>{const g={};return pts.map(([sec,m,spd,acc])=>{const r=S(g,{t:T0+sec*1000,...at(m),acc:acc??15,spd},H);return r&&r.ev+Math.round((r.t-T0)/1000)}).filter(Boolean).join()};
+ ok(run([[0,10,0],[8,60,6],[16,160,9],[24,240,10],[120,900,14],[300,180,9],[308,90,6],[316,40,3],[324,10,0]])==='los8,zurueck308','Fahrt erkannt: Beginn und Ende');
+ ok(run([[0,10,0],[60,120,1.4],[120,200,1.4],[180,260,1.3],[240,120,1.4],[300,20,0]])==='','Zu Fuß zählt nicht');
+ ok(run([[0,10,0],[8,400,30,300],[16,12,0],[24,180,9,20],[32,15,0]])==='','GPS-Sprünge zählen nicht');
+ ok(run([[0,10,0],[8,160,null],[16,260,null],[24,380,null],[60,50,null],[68,30,null]]).startsWith('los'),'Geht auch ohne Tempo vom GPS');
+ autoDone=false;click('[data-act=close]');w.location.hash='einstellungen';await wait(40);ok(/noch nicht eingerichtet/.test(d.querySelector('#geoCard').textContent),'Einstellung Probefahrten erkennen');
+ w.__geoPos={latitude:H.lat,longitude:H.lon,accuracy:80,time:Date.now()};click('[data-act=geohome]');await wait(400);ok(!w.localStorage.getItem('wa-geo'),'Ungenauer Standort wird nicht gespeichert');
+ w.__geoPos.accuracy=9;click('[data-act=geohome]');await wait(400);ok(JSON.parse(w.localStorage.getItem('wa-geo')).lat===H.lat&&Object.keys(w.__geo).length===0,'Werkstatt gespeichert, ohne Auftrag keine Ortung');w.__geoPos=null;
+ w.location.hash='stempeluhr';await wait(40);if(d.querySelector('[data-act=clkweiter]')){click('[data-act=clkweiter]');await wait(120)}
+ {const c=w.eval('clockDoc')();c.events=c.events.filter(e=>Date.parse(e.at)<=Date.now()&&e.k!=='ende')}
+ w.location.hash='reparatur';await wait(30);click('[data-act=repnew]');await wait(30);{const q=d.querySelector('#rf');q.elements.plate.value='BOR-GP 5';q.querySelector('input[name=cat][value=Bremsen]').checked=true;click('[data-act=rsave]')}await wait(250);
+ const V=async()=>(await docs('visits')).map(x=>({id:x.id,...x.data})).find(x=>x.order?.plate==='BOR-GP 5');let x=await V();if(!(x.times||[]).some(t=>!t.e)){click('#om [data-act=dwdone]');await wait(40);click('#dwTimer [data-act=tstart]');await wait(150);x=await V()}
+ const ids=Object.keys(w.__geo);ok(ids.length===1&&/automatisch/.test(w.__geo[ids[0]].o.backgroundMessage),'Auftrag läuft – Ortung an, genau einmal');
+ // laufenden Auftrag um 20 min zurückdatieren, dann Fahrt abspielen
+ if(d.querySelector('#om')){click('#om [data-act=dwdone]');await wait(40)}click('[data-act=close]');
+ const f=w.__geo[ids[0]].f;const base=Date.now()+1000;const P=async(sec,m,spd)=>{f({latitude:at(m).lat,longitude:H.lon,accuracy:12,speed:spd,time:base+sec*1000});await wait(60)};
+ await P(0,10,0);await P(8,60,6);await P(16,170,9);await P(24,260,10);x=await V();ok(x.times[x.times.length-1].k==='fahrt'&&!x.times[x.times.length-1].e&&x.times[x.times.length-1].auto==='?','Losgefahren: Probefahrt läuft von selbst');
+ await P(400,200,8);await P(408,90,5);await P(416,20,2);await wait(80);x=await V();const ft=x.times.find(t=>t.k==='fahrt');ok(ft.e&&Math.round((Date.parse(ft.e)-Date.parse(ft.s))/1000)===400&&x.times[x.times.length-1].k==='arbeit'&&!x.times[x.times.length-1].e,'Zurück: Fahrt beendet, Werkstattzeit läuft weiter');
+ ok(/Probefahrt erkannt/.test(d.querySelector('.geoask')?.textContent||''),'Nachfrage nach der Fahrt');click('.geoask [data-act=geoyes]');await wait(120);x=await V();ok(!d.querySelector('.geoask')&&x.times.find(t=>t.k==='fahrt').auto==='ja','Fahrt bestätigt');
+ await P(1000,10,0);await P(1008,170,9);await P(1016,260,10);await P(1400,90,5);await P(1408,20,2);await wait(80);click('.geoask [data-act=geono]');await wait(120);x=await V();ok(x.times.filter(t=>t.k==='fahrt').length===1&&x.times.length===3,'Abgelehnte Fahrt wird Werkstattzeit');
+ w.location.hash='start';await wait(40);click('[data-act=tpause]');await wait(150);ok(Object.keys(w.__geo).length===0,'Auftrag angehalten – Ortung aus');w.eval('clockDoc')().events.push({k:'ende',at:new Date(Date.now()+36e5).toISOString()});autoDone=true}
 // Design umschalten
 {w.location.hash='start';await wait(30);ok(d.documentElement.dataset.design==='m'&&!!d.querySelector('.hero2 .mcar')&&!!d.querySelector('.leds'),'Design M Motorsport ist Standard');ok(d.querySelectorAll('#bottom a').length===4&&!d.querySelector('#bottom .cam')&&fs.existsSync(root+'/'+d.querySelector('.hero2 img.mein').getAttribute('src')),'Eigenes Auto auf der Startseite, untere Leiste ohne Kamera');
  w.location.hash='einstellungen';await wait(30);click('[data-act=design][data-k=klassisch]');await wait(20);ok(d.documentElement.dataset.design==='klassisch'&&w.localStorage.getItem('wa-design')==='"klassisch"','Zurück auf Klassisch, gespeichert');

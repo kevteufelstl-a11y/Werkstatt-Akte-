@@ -92,6 +92,28 @@ public class PrinterPlugin extends Plugin {
     }
 }
 ''')
+# Erlaubnis für Benachrichtigungen (Android 13+), nötig für die Anzeige während der Probefahrt-Erkennung
+open(jd + '/HinweisePlugin.java', 'w', encoding='utf-8').write('''package de.kevin.werkstattakte;
+
+import com.getcapacitor.Plugin;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+
+@CapacitorPlugin(name = "Hinweise", permissions = { @Permission(strings = { "android.permission.POST_NOTIFICATIONS" }, alias = "hinweise") })
+public class HinweisePlugin extends Plugin {}
+''')
+# Ortung sparsamer: alle 8 Sekunden statt jede Sekunde
+svc = 'node_modules/@capacitor-community/background-geolocation/android/src/main/java/com/equimaps/capacitor_background_geolocation/BackgroundGeolocationService.java'
+t = open(svc, encoding='utf-8').read()
+assert t.count('setInterval(1000)') == 1 and t.count('setMaxWaitTime(1000)') == 1, 'Ortungs-Plugin hat sich geaendert'
+t = t.replace('setInterval(1000)', 'setInterval(8000)').replace('setMaxWaitTime(1000)', 'setMaxWaitTime(8000)')
+open(svc, 'w', encoding='utf-8').write(t)
+# Name des Benachrichtigungs-Kanals
+st = res + '/values/strings.xml'
+x = open(st, encoding='utf-8').read()
+x = x.replace('</resources>', '    <string name="capacitor_background_geolocation_notification_channel_name">Probefahrt-Erkennung</string>\n</resources>')
+open(st, 'w', encoding='utf-8').write(x)
+
 ma = jd + '/MainActivity.java'
 open(ma, 'w', encoding='utf-8').write('''package de.kevin.werkstattakte;
 
@@ -102,6 +124,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PrinterPlugin.class);
+        registerPlugin(HinweisePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
