@@ -244,6 +244,15 @@ if(new Date().getHours()>=2){autoDone=false;w.location.hash='start';await wait(4
   x=(await all()).find(y=>y.id===x.id);ok(x.times.length===1&&Date.now()-Date.parse(x.times[0].s)<=6*6e4+5e3&&x.times[0].s>=b0&&!x.times[0].e,'Arbeitsbeginn geändert, Uhr läuft weiter')}
  else ok(true,'(heute schon Feierabend oder Pause gestempelt – kein Autostart)');
  click('[data-act=close]');w.location.hash='start';await wait(40);for(let i=0;i<5&&d.querySelector('[data-act=tpause]');i++){click('[data-act=tpause]');await wait(120)}autoDone=true}
+// Vergessen zu beenden: Ende nachträglich eintragen
+{const all=async()=>(await docs('visits')).map(x=>({id:x.id,...x.data}));const p2=n=>String(n).padStart(2,'0'),hmL=t=>p2(t.getHours())+':'+p2(t.getMinutes()),dsL=t=>t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate());
+ autoDone=false;const v=(await all()).find(z=>z.status==='erledigt'&&(z.times||[]).length);w.eval('orderMenu')(v.id);await wait(30);click('#om [data-act=dwdone]');await wait(40);click('#dwTimer [data-act=reopen]');await wait(150);
+ let x=(await all()).find(z=>z.id===v.id);ok(x.status==='offen'&&x.times.some(t=>!t.e),'Auftrag läuft wieder');click('[data-act=close]');await wait(20);w.eval('orderMenu')(v.id);await wait(30);
+ ok(/Ende eintragen/.test(d.querySelector('#om').textContent),'Laufender Auftrag zeigt „Ende eintragen“');click('#om [data-act=endnew]');const f=d.querySelector('#om .fend');ok(!f.hidden,'Ende eintragen öffnet Eingabe');
+ const t0=new Date(x.times[0].s),nw=new Date();f.querySelector('[data-f=d]').value=dsL(nw);f.querySelector('[data-f=t]').value=hmL(t0)<hmL(nw)?hmL(nw):'00:00';f.querySelector('[data-act=endset]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await wait(200);
+ x=(await all()).find(z=>z.id===v.id);if(hmL(t0)<hmL(nw)){ok(x.status==='erledigt'&&x.times.every(t=>t.e&&t.e<=nw.toISOString()),'Auftrag nachträglich beendet');ok(!d.querySelector('#om .badge.b-ok'),'Uhr läuft nicht mehr')}
+ else ok(x.status==='offen'&&/vor dem Arbeitsbeginn/.test(d.body.textContent),'Ende vor Beginn wird abgelehnt');click('[data-act=close]');await wait(20);
+ if(x.status==='offen'){w.location.hash='start';await wait(40);for(let i=0;i<5&&d.querySelector('[data-act=tpause]');i++){click('[data-act=tpause]');await wait(120)}}autoDone=true}
 // Probefahrten automatisch erkennen
 {const S=w.eval('geoStep');const H={lat:51.85,lon:6.86};const at=m=>({lat:H.lat+m/111195,lon:H.lon});const T0=Date.now();
  const run=pts=>{const g={};return pts.map(([sec,m,spd,acc])=>{const r=S(g,{t:T0+sec*1000,...at(m),acc:acc??15,spd},H);return r&&r.ev+Math.round((r.t-T0)/1000)}).filter(Boolean).join()};
